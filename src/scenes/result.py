@@ -56,9 +56,9 @@ class ResultScene(Scene):
         target.blit(image("backgrounds/amber.jpg" if self.won else "backgrounds/red.jpg"), (0, 0))
         target.blit(theme.veil(120), (0, 0))
         self.effects.draw(target)
-        rect = pygame.Rect(330, 80, 1260, 900)
+        rect = pygame.Rect(330, 40, 1260, 1000)
         theme.panel(target, rect, theme.INK, theme.YELLOW if self.won else theme.RED, 240, 30)
-        title = "FEIERABEND!" if self.won else "Ende der Dienstreise"
+        title = "ÜBERLEBT!" if self.won else "Ende der Reise"
         theme.text(
             target,
             title,
@@ -80,7 +80,7 @@ class ResultScene(Scene):
         if self.best and self.time > 1.4:
             theme.text(
                 target,
-                "Neuer Rekord! Die Urkunde klemmt im Drucker.",
+                "Neuer Rekord! Er wird auf den Grabstein graviert.",
                 (rect.x + 480, y + 14),
                 24,
                 theme.YELLOW,
@@ -93,8 +93,8 @@ class ResultScene(Scene):
             ("Sprünge", tally.jumps),
             ("Zerstörte Schiffe", tally.ships_destroyed),
             ("Gesammelter Schrott", tally.scrap_total),
-            ("Erlebnisse", tally.events),
-            ("Verlorene Kollegen", tally.crew_lost),
+            ("Begegnungen", tally.events),
+            ("Verlorene Crew", tally.crew_lost),
             ("Fluchten", tally.escapes),
         )
         for i, (label, value) in enumerate(rows):
@@ -127,7 +127,7 @@ class ResultScene(Scene):
             y = self._awards(target, ui, rect, y)
         if self.goals and y < rect.bottom - 250:
             theme.text(
-                target, "Beim nächsten Mal vielleicht:", (rect.x + 90, y), 22, theme.MUTED, "head"
+                target, "Im nächsten Leben vielleicht:", (rect.x + 90, y), 22, theme.MUTED, "head"
             )
             for i, (name, goal) in enumerate(self.goals[: 4 if y < rect.bottom - 340 else 2]):
                 column, row = i % 2, i // 2
