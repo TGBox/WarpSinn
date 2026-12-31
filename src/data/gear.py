@@ -1,0 +1,77 @@
+"""Drones and augments."""
+
+from __future__ import annotations
+
+from src.core.defs import AugmentDef, DroneDef
+
+_DRONES = [
+    DroneDef("combat_1", "Wespe", "combat", 2, 50,
+             "Umkreist den Gegner und sticht. Mag keinen Kuchen, will aber trotzdem ran.", 9),
+    DroneDef("combat_2", "Hornisse", "combat", 4, 75,
+             "Wie die Wespe, nur doppelt so schnell beleidigt.", 5, rarity=3),
+    DroneDef("beam_1", "Glühwürmchen", "beam", 2, 50,
+             "Kratzt mit kleinen Strahlen über die Hülle. Romantisch und teuer.", 12, rarity=2),
+    DroneDef("ion_1", "Haartrockner", "ion", 2, 55,
+             "Pustet Ionen auf zufällige Systeme.", 11, rarity=3),
+    DroneDef("defense_1", "Türsteher", "defense", 2, 50,
+             "Schießt Raketen ab. »Du kommst hier nicht rein.«", 9),
+    DroneDef("defense_2", "Türsteher mit Bruder", "defense", 3, 70,
+             "Schießt Raketen und Laser ab. Der Bruder guckt nur.", 6, rarity=3),
+    DroneDef("repair_1", "Hausmeister", "repair", 1, 30,
+             "Repariert Systeme im Schiff. Pfeift dabei. Immer dasselbe Lied."),
+    DroneDef("guard_1", "Wachhund (Blech)", "guard", 2, 35,
+             "Beißt Eindringlinge. Stubenrein ab Werk."),
+    DroneDef("boarder_1", "Staubsaugervertreter", "boarder", 3, 70,
+             "Bohrt sich ins Gegnerschiff und lässt sich nicht abwimmeln.", rarity=2),
+    DroneDef("hull_1", "Spachtelmasse", "hull", 2, 85,
+             "Repariert im Kampf bis zu drei Hüllenpunkte pro Einsatz, dann ist die Tube leer.", 7,
+             rarity=3),
+    DroneDef("shield_1", "Luftpolsterfolie", "shield", 2, 60,
+             "Baut langsam eine Zusatzschicht um die Schilde. Plopp.", 14, rarity=2),
+]
+DRONES: dict[str, DroneDef] = {d.id: d for d in _DRONES}
+
+_AUGMENTS = [
+    AugmentDef("scrap_arm", "Pfandflaschen-Arm", 50, "10 % mehr Schrott. Bückt sich für jeden Cent.",
+               {"scrap": 0.1}, stackable=True),
+    AugmentDef("reloader", "Espresso-Direktleitung", 40, "Waffen laden 10 % schneller.",
+               {"reload": 0.1}, 2, True),
+    AugmentDef("shield_boost", "Seifenlauge Premium", 45, "Schilde laden 15 % schneller.",
+               {"shield_recharge": 0.15}, 1, True),
+    AugmentDef("stealth_wpn", "Leise Socken", 60, "Waffen beenden die Tarnung nicht vorzeitig.",
+               {"silent": 1}, 3),
+    AugmentDef("pre_igniter", "Vorgeglüht", 110, "Waffen starten jeden Kampf fertig geladen. Prost.",
+               {"preload": 1}, 4),
+    AugmentDef("repair_arm", "Dritte Hand", 40,
+               "Nach jedem Kampf und Fund wird für etwas Schrott 1 Hülle repariert.", {"repair_arm": 1}, 2),
+    AugmentDef("long_scan", "Fernglas auf Stativ", 30,
+               "Zeigt auf der Karte, wo Schiffe und Gefahren lauern.", {"scan": 1}),
+    AugmentDef("jump_recharger", "Fluchtinstinkt", 50, "Sprungantrieb lädt 25 % schneller.",
+               {"jump": 0.25}, 1, True),
+    AugmentDef("drone_recovery", "Drohnen-Pfandsystem", 45,
+               "Drohnenteile kommen nach dem Kampf zurück, wenn die Drohne überlebt.", {"drone_back": 1}, 2),
+    AugmentDef("missile_saver", "Bumerang-Zünder", 45, "50 % Chance, keine Rakete zu verbrauchen.",
+               {"missile_save": 0.5}, 2),
+    AugmentDef("lifeform", "Lauschangriff", 40, "Zeigt Lebensformen auf dem Gegnerschiff.",
+               {"lifeforms": 1}),
+    AugmentDef("o2_masks", "Taucherbrillen", 45, "Besatzung verliert ohne Sauerstoff nur halb so viel Leben.",
+               {"masks": 0.5}, 2),
+    AugmentDef("fire_supp", "Sprinkler mit Gefühl", 55, "Löscht Feuer automatisch, wenn auch langsam.",
+               {"sprinkler": 1}, 2),
+    AugmentDef("weapon_haggle", "Rabattheftchen", 35, "Läden sind 15 % billiger. Bitte Punkte kleben.",
+               {"discount": 0.15}),
+    AugmentDef("nano_med", "Hühnersuppe im Lüftungsschacht", 60, "Besatzung heilt überall langsam.",
+               {"regen": 0.6}, 3),
+    AugmentDef("hull_plate", "Zweite Lage Klebeband", 55, "15 % Chance, einen Hüllentreffer zu ignorieren.",
+               {"plating": 0.15}, 2),
+    AugmentDef("tele_heal", "Wellness-Teleporter", 50, "Teleportieren heilt 25 Leben. Mit Gurkenscheiben.",
+               {"tele_heal": 25}, 2),
+    AugmentDef("ion_armor", "Gummistiefel", 50, "50 % Chance, Ionenschaden zu ignorieren.",
+               {"ion_resist": 0.5}, 2),
+    AugmentDef("fuel_saver", "Siebträger", 40, "20 % Chance, beim Sprung keinen Espresso zu verbrauchen.",
+               {"fuel_save": 0.2}, 2),
+    AugmentDef("shield_bubble", "Knallerbsen-Panzer", 65,
+               "Beginnt jeden Kampf mit einer Zusatzschicht der Stärke 3.", {"supershield": 3}, 3),
+]
+AUGMENTS: dict[str, AugmentDef] = {a.id: a for a in _AUGMENTS}
+MAX_AUGMENTS = 3
