@@ -36,9 +36,10 @@ class Hud:
     def __init__(self, scene: PlayScene) -> None:
         self.scene = scene
         self.shown_scrap = float(scene.run.ship.res.scrap)
-        self.pulse: dict[str, float] = {}
+        self.time = 0.0
 
     def update(self, dt: float) -> None:
+        self.time += dt
         target = self.scene.run.ship.res.scrap
         self.shown_scrap += (target - self.shown_scrap) * min(1.0, dt * 7)
         if abs(target - self.shown_scrap) < 0.6:

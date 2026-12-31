@@ -456,6 +456,7 @@ class PlayScene(Scene):
         self.hud.draw_weapons(target, ui)
         self.hud.draw_drones(target, ui)
         self._status(target)
+        self._warnings(target)
         if not blocked:
             self._commands(target, ui)
             self.tutorial.draw(target, ui)
@@ -725,6 +726,34 @@ class PlayScene(Scene):
         )
         pygame.draw.line(target, color, tail, (x, y), 4 + 2 * shot.definition.damage)
         pygame.draw.line(target, (255, 255, 255), tail, (x, y), 2)
+
+    def warnings(self) -> list[tuple[str, str]]:
+        """Dangers on the own ship as (icon, text)."""
+        ship = self.run.ship
+        found = []
+        if ship.effective("oxygen") == 0 and any(c.species.needs_air for c in ship.own_crew):
+            found.append(("oxygen", "Kein Sauerstoff!"))
+        if any(r.fires for r in ship.layout.rooms):
+            found.append(("fire", "Feuer!"))
+        if any(r.breaches for r in ship.layout.rooms):
+            found.append(("breach", "Hüllenbruch!"))
+        if ship.intruders:
+            found.append(("combat", "Eindringlinge!"))
+        if ship.effective("pilot") == 0 and self.run.in_fight:
+            found.append(("pilot", "Cockpit ausgefallen!"))
+        return found
+
+    def _warnings(self, target: pygame.Surface) -> None:
+        blink = 0.55 + 0.45 * math.sin(self.hud.time * 6)
+        for i, (name, label) in enumerate(self.warnings()):
+            rect = pygame.Rect(1000, 104 + i * 40, 222, 36)
+            theme.panel(
+                target, rect, (52, 16, 24), theme.mix((120, 40, 50), theme.RED, blink), 235, 8
+            )
+            target.blit(icon(name, 24, theme.RED), (rect.x + 10, rect.y + 6))
+            theme.text(
+                target, label, (rect.x + 44, rect.centery), 20, theme.TEXT, "head", "midleft"
+            )
 
     def _status(self, target: pygame.Surface) -> None:
         run = self.run
