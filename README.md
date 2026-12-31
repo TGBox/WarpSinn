@@ -9,7 +9,8 @@ ewige Dauerbesprechung zwingen. Du hast das Protokoll, das beweist: Es hätte au
 - **8 Sektoren** mit zufälliger Sternenkarte, verfolgender Flotte und einem Endgegner in drei Phasen
 - **Echtzeitkampf mit Pause:** Schilde, Energieverteilung, Feuer, Hüllenbrüche, Sauerstoff, Entern, Hacking, Tarnung, Drohnen, Ohrwürmer
 - **9 Schiffe in je 2 Varianten**, die durch Erfolge freigeschaltet werden, und 8 spielbare Spezies
-- Läden, Aufrüstungen, Erfahrung der Besatzung, Ereignisse mit Spezialantworten, Aufträge
+- Läden, Aufrüstungen, Erfahrung der Besatzung, über 100 Ereignisse mit Spezialantworten, Aufträge
+- 27 Auszeichnungen, die über Reisen hinweg erhalten bleiben
 - 3 Schwierigkeitsgrade, Einführung, Handbuch, Bestenliste und automatisches Speichern
 
 ## Steuerung
