@@ -29,11 +29,11 @@ STYLES: dict[str, tuple[Color, Color, Color, float, float]] = {
     "feierabend": ((190, 194, 202), (146, 156, 172), (255, 138, 48), 0.8, 0.5),
     "toast": ((166, 174, 186), (122, 132, 146), (214, 128, 70), 0.55, 1.0),
     "crab": ((206, 66, 52), (150, 38, 40), (255, 176, 96), 0.75, 0.7),
-    "dumpling": ((206, 176, 126), (196, 160, 104), (120, 158, 72), 1.3, 0.35),
+    "dumpling": ((122, 114, 126), (96, 88, 102), (104, 140, 76), 1.3, 0.35),
     "lumen": ((104, 176, 122), (60, 118, 92), (255, 226, 110), 0.9, 0.7),
     "slime": ((158, 92, 206), (106, 56, 160), (128, 244, 168), 1.2, 1.1),
     "vacuum": ((66, 126, 140), (40, 78, 92), (255, 92, 92), 0.75, 0.8),
-    "clerk": ((186, 172, 140), (146, 130, 100), (188, 52, 48), 0.45, 0.25),
+    "clerk": ((112, 104, 128), (82, 74, 98), (188, 52, 48), 0.45, 0.25),
     "stealth": ((58, 66, 84), (38, 44, 60), (84, 200, 255), 0.6, 0.6),
     "zob": ((122, 136, 158), (84, 96, 118), (244, 200, 60), 0.5, 0.4),
     "pirate": ((142, 104, 76), (100, 70, 54), (222, 70, 60), 0.6, 0.35),
@@ -374,8 +374,9 @@ def render(ship_id: str, style: str, plan: tuple[str, ...]) -> Image.Image:
         paint((cx > w * 0.75) & (np.abs(cy - mid) > mid - 0.1), accent, 0.45)
         paint(np.sin(cx * 4.4) > 0.86, second, 0.6)
     elif style == "dumpling":
-        paint(fine > 0.62, accent, 0.6)  # parsley
-        paint(fine < 0.33, (168, 124, 76), 0.45)
+        paint(fine > 0.66, accent, 0.6)  # moss
+        paint(fine < 0.33, (66, 60, 74), 0.5)
+        paint(np.abs(noise - 0.5) < 0.012, (255, 128, 44), 0.95)  # glowing cracks
     elif style == "lumen":
         paint(np.abs(np.sin((cx + np.abs(cy - mid)) * 1.5)) > 0.965, accent, 0.95)
     elif style == "slime":
@@ -442,13 +443,13 @@ def decorate(
     unit, w, h = canvas.scale, canvas.w, canvas.h
     text = {
         "zob": "ZOB",
-        "boss": "TOP 1",
+        "boss": "SUMME 0",
         "feierabend": "FEIERABEND",
-        "clerk": "§ 27b",
-        "toast": "3000",
+        "clerk": "R.I.P. § 1",
+        "toast": "TEILE",
         "pirate": "HARR",
-        "vacuum": "SAUG",
-        "auto": "24/7",
+        "vacuum": "LEER",
+        "auto": "KILL 04",
     }.get(style)
     if text:
         # Shrink the lettering until it fits completely on a free strip of the hull.
