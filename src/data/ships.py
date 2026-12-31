@@ -48,13 +48,15 @@ _FEIERABEND = ShipDef(
     crew=("human", "human", "human"),
     missiles=8,
     airlocks=("A", "K", "D", "N"),
-    tagline="Solide. Verlässlich. Riecht nach Kaffee.",
-    desc="Der Allrounder der Feierabend-Föderation. Dreischuss-Laser, Rakete, drei Menschen und eine "
-    "Kaffeemaschine, die älter ist als das Schiff.",
+    tagline="Solide. Verlässlich. Schon zweimal gesunken.",
+    desc=(
+        "Der Allrounder der Freien Randwelten. Dreischuss-Laser, Rakete, drei Menschen. Unter dem "
+        "Lack stehen noch die Namen der letzten Crew."
+    ),
 )
 _TOASTMASTER = ShipDef(
     "toastmaster",
-    "Toastmaster 3000",
+    "Ersatzteillager",
     "toast",
     (
         "AABBCC.......",
@@ -90,8 +92,11 @@ _TOASTMASTER = ShipDef(
     missiles=2,
     drone_parts=12,
     airlocks=("A", "J", "O"),
-    tagline="Vier Scheiben, zwei Drohnen, null Krümel.",
-    desc="Ein Forschungsschiff der Toastoide. Legt Schilde mit Ionen lahm und lässt Drohnen die Arbeit machen.",
+    tagline="Nichts wird weggeworfen. Niemand.",
+    desc=(
+        "Bergungsschiff der Schrottlinge. Legt Schilde mit Ionen lahm und lässt Drohnen die "
+        "Arbeit machen. Verletzte werden repariert, ob sie wollen oder nicht."
+    ),
     unlock="Erreiche Sektor 3.",
 )
 _ZWICKMUEHLE = ShipDef(
@@ -129,13 +134,16 @@ _ZWICKMUEHLE = ShipDef(
     weapon_slots=3,
     missiles=5,
     airlocks=("C", "M", "G"),
-    tagline="Kommt vorbei. Klingelt nicht.",
-    desc="Enterschiff der Krabblonier mit Viererteleporter. Ideal für alle, die Konflikte gern persönlich klären.",
+    tagline="Kommt vorbei. Klopft nicht. Frisst.",
+    desc=(
+        "Enterschiff der Krabblonier mit Teleporter. Ideal für alle, die ihren Feinden gern in "
+        "die Augen sehen, bevor sie sie essen."
+    ),
     unlock="Besiege 3 Schiffe, indem du die gesamte Besatzung ausschaltest.",
 )
 _KLOSSBRUEHE = ShipDef(
     "klossbruehe",
-    "Klar wie Kloßbrühe",
+    "Grabstein",
     "dumpling",
     (
         "....AABB....",
@@ -168,8 +176,11 @@ _KLOSSBRUEHE = ShipDef(
     crew=("dumpling", "dumpling", "dumpling"),
     missiles=20,
     airlocks=("C", "L", "G"),
-    tagline="Rund, schwer, unaufhaltsam.",
-    desc="Ein Kampfkloß voller Raketen. Weicht selten aus, verzeiht aber viel. Feuer ist hier ein Garprogramm.",
+    tagline="Hier ruht bald jemand anders.",
+    desc=(
+        "Ein bewaffneter Felsbrocken voller Raketen. Weicht selten aus, verzeiht aber viel. Wenn "
+        "es brennt, wird es drinnen erst gemütlich."
+    ),
     unlock="Gewinne einen Kampf, während auf deinem Schiff Feuer brennt.",
 )
 _LICHTBLICK = ShipDef(
@@ -206,13 +217,16 @@ _LICHTBLICK = ShipDef(
     crew=("lumen", "lumen", "lumen", "lumen"),
     missiles=2,
     airlocks=("A", "O", "F"),
-    tagline="Erleuchtung ab Werk.",
-    desc="Die Lumenauten versorgen das Schiff selbst mit Strom. Ion knackt die Schilde, der Rotstift erledigt den Rest.",
+    tagline="Am Ende des Tunnels. Mit Strahlenwaffe.",
+    desc=(
+        "Die Lumenauten versorgen das Schiff mit ihrem eigenen Leben. Ion knackt die Schilde, der "
+        "Strahl trennt den Rest in Hälften."
+    ),
     unlock="Erreiche Sektor 5.",
 )
 _SCHNECKENPOST = ShipDef(
     "schneckenpost",
-    "Die Schneckenpost",
+    "Fremde Gedanken",
     "slime",
     (
         "....AABB.....",
@@ -246,13 +260,16 @@ _SCHNECKENPOST = ShipDef(
     missiles=6,
     drone_parts=6,
     airlocks=("C", "N", "H"),
-    tagline="Liest deine Post, bevor du sie schreibst.",
-    desc="Spionageschiff der Glibberaner. Hackt Systeme und schickt Ohrwürmer auf die Reise. Etwas klebrig.",
+    tagline="Es wusste, dass du das hier liest.",
+    desc=(
+        "Spionageschiff der Glibberaner. Hackt Systeme und flüstert gegnerischen Crews ein, wen "
+        "sie schon immer nicht mochten."
+    ),
     unlock="Durchquere 2 Nebelsektoren in einem Durchlauf.",
 )
 _STAUBWOLKE = ShipDef(
     "staubwolke",
-    "Staubwolke 7",
+    "Atemlos",
     "vacuum",
     (
         "AA......BB...",
@@ -284,13 +301,16 @@ _STAUBWOLKE = ShipDef(
     crew=("vacuum", "vacuum", "vacuum", "human"),
     missiles=10,
     airlocks=("A", "R", "H", "B", "S"),
-    tagline="Hier ist gleich dicke Luft. Ach nein.",
-    desc="Die Saugoide brauchen keine Luft und lassen das auch andere spüren. Lüfte großzügig.",
+    tagline="Luft gibt es am Nachbarschiff.",
+    desc=(
+        "Die Leerlinge brauchen keine Luft und bringen auch anderen bei, darauf zu verzichten. "
+        "Öffne großzügig die Türen."
+    ),
     unlock="Ersticke 5 Gegner im Vakuum.",
 )
 _AMTSSCHIMMEL = ShipDef(
     "amtsschimmel",
-    "Der Amtsschimmel",
+    "Erbschleicher",
     "clerk",
     (
         "AABBCCDD.....",
@@ -323,13 +343,16 @@ _AMTSSCHIMMEL = ShipDef(
     crew=("clerk", "clerk", "human"),
     missiles=8,
     airlocks=("A", "N", "E"),
-    tagline="Bitte nehmen Sie Platz. Für immer.",
-    desc="Mobile Außenstelle der Paragrafianer. Wer hier entert, muss erst einen Termin machen.",
-    unlock="Besiege die Tagesordnung mit einem beliebigen Schiff.",
+    tagline="Nehmen Sie Platz. Zur letzten Ruhe.",
+    desc=(
+        "Mobiles Nachlassgericht der Paragrafianer. Wer hier entert, hinterlässt vorher bitte "
+        "eine Unterschrift."
+    ),
+    unlock="Besiege die Endabrechnung mit einem beliebigen Schiff.",
 )
 _LEISETRETER = ShipDef(
     "leisetreter",
-    "Der Leisetreter",
+    "Fahnenflucht",
     "stealth",
     (
         "...AABB......",
@@ -360,8 +383,11 @@ _LEISETRETER = ShipDef(
     weapon_slots=3,
     missiles=4,
     airlocks=("C", "J"),
-    tagline="Hat keine Schilde. Hat Turnschuhe.",
-    desc="Tarnschiff auf Filzpantoffeln. Weicht aus, versteckt sich und hofft das Beste.",
+    tagline="Hat keine Schilde. Hat Angst.",
+    desc=(
+        "Gestohlenes ZOB-Tarnschiff mit drei Deserteuren. Weicht aus, versteckt sich und schläft "
+        "mit offenen Augen."
+    ),
     unlock="Springe 5-mal aus einem laufenden Kampf in einem Durchlauf.",
 )
 
@@ -375,57 +401,60 @@ _VARIANT_B = [
         missiles=6,
         systems={**_FEIERABEND.systems, "weapons": 4},
         reactor=8,
-        desc="Vier kleine Waffen, bunte Besatzung, ungeklärter Freizeitausgleich.",
-        tagline="Bezahlt wird das natürlich nicht.",
+        desc=(
+            "Vier kleine Waffen, bunt zusammengewürfelte Überlebende. Gestorben wird nach "
+            "Dienstschluss."
+        ),
+        tagline="Tot umfallen erst nach Schichtende.",
     ),
     replace(
         _TOASTMASTER,
         id="toastmaster_b",
-        name="Sandwichmaker Deluxe",
+        name="Organspender",
         weapons=("swarm", "ion_1"),
         drones=("defense_1", "guard_1"),
         crew=("toast", "toast", "toast"),
-        desc="Schrot und Ionen, dazu ein Türsteher. Beidseitig geröstet.",
-        tagline="Drückt fest zu.",
+        desc="Schrot und Ionen, dazu ein Leibwächter. Gebaut aus den Spendern der letzten Reise.",
+        tagline="Dein Teil lebt weiter.",
     ),
     replace(
         _ZWICKMUEHLE,
         id="zwickmuehle_b",
-        name="Der Taschenkrebs",
+        name="Letzte Häutung",
         weapons=("laser_2", "bomb_small"),
         crew=("crab", "crab", "crab", "crab"),
         systems={**_ZWICKMUEHLE.systems, "sensors": 1, "engines": 3},
         missiles=14,
-        desc="Vier Krabblonier, eine Bombe, kein Plan.",
-        tagline="Plan? Welcher Plan?",
+        desc="Vier Krabblonier, eine Bombe, kein Rückflugplan.",
+        tagline="Wer übrig bleibt, isst.",
     ),
     replace(
         _KLOSSBRUEHE,
         id="klossbruehe_b",
-        name="Gulaschkanone",
+        name="Krematorium",
         weapons=("bomb_fire", "laser_2"),
         augments=("fire_supp",),
         crew=("dumpling", "dumpling", "dumpling", "dumpling"),
         systems={**_KLOSSBRUEHE.systems, "teleporter": 1},
         reactor=8,
         missiles=14,
-        desc="Erst anzünden, dann entern. Knödel mögen es heiß.",
-        tagline="Heute: Eintopf.",
+        desc="Erst anzünden, dann entern. Basaltlinge gehen durchs Feuer wie andere durch Regen.",
+        tagline="Asche zu Asche, Schiff zu Schlacke.",
     ),
     replace(
         _LICHTBLICK,
         id="lichtblick_b",
-        name="Kronleuchter",
+        name="Kernschmelze",
         weapons=("ion_heavy", "beam_pike"),
         systems={**_LICHTBLICK.systems, "weapons": 4},
         reactor=6,
-        desc="Großer Auftritt, langer Strahl, wackelige Aufhängung.",
-        tagline="Nicht hin- und herschwingen.",
+        desc="Kurzes Leben, langer Strahl. Bitte Abstand halten, vor allem die eigene Crew.",
+        tagline="Brennt lichterloh. Mit Absicht.",
     ),
     replace(
         _SCHNECKENPOST,
         id="schneckenpost_b",
-        name="Einschleimer",
+        name="Kopfweh",
         weapons=("laser_2", "beam_bio"),
         crew=("slime", "slime", "slime", "crab"),
         systems={
@@ -440,41 +469,41 @@ _VARIANT_B = [
             "mind": 1,
             "medbay": 1,
         },
-        desc="Verletzt ausschließlich Gefühle. Und Besatzungen.",
-        tagline="Schöne Frisur übrigens!",
+        desc="Lässt Schiffe ganz und Besatzungen nicht.",
+        tagline="Denk jetzt nicht an deinen Tod. Zu spät.",
     ),
     replace(
         _STAUBWOLKE,
         id="staubwolke_b",
-        name="Beutellos",
+        name="Letzter Atemzug",
         weapons=("ion_stun", "hull_1"),
         crew=("vacuum", "vacuum", "vacuum", "crab"),
         missiles=4,
-        desc="Ganz ohne Folgekosten. Betäubt, lüftet, wartet.",
-        tagline="Nie wieder Saugkraftverlust.",
+        desc="Betäubt, öffnet, wartet. Es wird dann von allein still.",
+        tagline="Einatmen. Ausatmen. Fertig.",
     ),
     replace(
         _AMTSSCHIMMEL,
         id="amtsschimmel_b",
-        name="Widerspruchsstelle",
+        name="Nachlassgericht",
         weapons=("beam_halberd", "charge_1"),
         crew=("clerk", "clerk", "lumen"),
         systems={**_AMTSSCHIMMEL.systems, "weapons": 4},
         reactor=10,
         augments=("ion_armor",),
-        desc="Korrigiert Schiffe mit rotem Strahl.",
-        tagline="Frist: gestern.",
+        desc="Teilt Schiffe gerecht unter den Erben auf. Mit einem Strahl.",
+        tagline="Verstorbene haben das letzte Wort. Kurz.",
     ),
     replace(
         _LEISETRETER,
         id="leisetreter_b",
-        name="Der Filzpantoffel",
+        name="Letzte Kugel",
         weapons=("beam_glaive",),
         systems={**_LEISETRETER.systems, "weapons": 4, "engines": 3},
         reactor=10,
         crew=("human", "human", "slime"),
-        desc="Ein einziger, endgültiger Bescheid. Bis dahin: verstecken.",
-        tagline="Geduld ist eine Waffe.",
+        desc="Ein einziger, endgültiger Schuss. Bis dahin: nicht gefunden werden.",
+        tagline="Einmal reicht.",
     ),
 ]
 _VARIANT_B = [
@@ -580,7 +609,7 @@ _ENEMIES = [
     ),
     _enemy(
         "zob_fighter",
-        "ZOB-Mahnwache",
+        "ZOB-Vollstrecker",
         "zob",
         _FIGHTER,
         _MAP_FIGHTER,
@@ -592,7 +621,7 @@ _ENEMIES = [
     ),
     _enemy(
         "zob_cruiser",
-        "ZOB-Ausschuss",
+        "ZOB-Räumkommando",
         "zob",
         _CRUISER,
         _MAP_CRUISER,
@@ -605,7 +634,7 @@ _ENEMIES = [
     ),
     _enemy(
         "zob_long",
-        "ZOB-Untersuchungsausschuss",
+        "ZOB-Sternlöscher",
         "zob",
         _LONG,
         _MAP_LONG,
@@ -618,7 +647,7 @@ _ENEMIES = [
     # Pirates
     _enemy(
         "pirate_scout",
-        "Piraten-Schaluppe »Leihwagen«",
+        "Piraten-Schaluppe »Witwenmacher«",
         "pirate",
         _FIGHTER,
         _MAP_FIGHTER,
@@ -630,7 +659,7 @@ _ENEMIES = [
     ),
     _enemy(
         "pirate_raider",
-        "Piratenschiff »Rostlaube«",
+        "Piratenschiff »Offene Rechnung«",
         "pirate",
         _CRUISER,
         _MAP_CRUISER,
@@ -643,7 +672,7 @@ _ENEMIES = [
     ),
     _enemy(
         "pirate_big",
-        "Piratenkreuzer »Steuerflucht«",
+        "Piratenkreuzer »Kein Zeuge«",
         "pirate",
         _FORK,
         _MAP_FORK,
@@ -656,7 +685,7 @@ _ENEMIES = [
     # Species ships
     _enemy(
         "toast_bomber",
-        "Toastoiden-Frühstücksbomber",
+        "Schrottlings-Ausschlachter",
         "toast",
         _SCOUT,
         _MAP_SCOUT,
@@ -669,7 +698,7 @@ _ENEMIES = [
     ),
     _enemy(
         "toast_cruiser",
-        "Toastoiden-Backstraße",
+        "Schrottlings-Schredder",
         "toast",
         _CRUISER,
         _MAP_CRUISER,
@@ -694,7 +723,7 @@ _ENEMIES = [
     ),
     _enemy(
         "crab_boarder",
-        "Krabblonier-Kutter",
+        "Krabblonier-Schlachtkahn",
         "crab",
         _CRUISER,
         _MAP_CRUISER,
@@ -707,7 +736,7 @@ _ENEMIES = [
     ),
     _enemy(
         "dumpling_scout",
-        "Knödel-Kombüse",
+        "Basaltlings-Brocken",
         "dumpling",
         _SCOUT,
         _MAP_SCOUT,
@@ -719,7 +748,7 @@ _ENEMIES = [
     ),
     _enemy(
         "dumpling_big",
-        "Knödel-Großküche",
+        "Basaltlings-Mausoleum",
         "dumpling",
         _LONG,
         _MAP_LONG,
@@ -731,7 +760,7 @@ _ENEMIES = [
     ),
     _enemy(
         "lumen_scout",
-        "Lumenauten-Laterne",
+        "Lumenauten-Irrlicht",
         "lumen",
         _FIGHTER,
         _MAP_FIGHTER,
@@ -744,7 +773,7 @@ _ENEMIES = [
     ),
     _enemy(
         "lumen_big",
-        "Lumenauten-Leuchtturm",
+        "Lumenauten-Supernova",
         "lumen",
         _FORK,
         _MAP_FORK,
@@ -757,7 +786,7 @@ _ENEMIES = [
     ),
     _enemy(
         "slime_scout",
-        "Glibber-Gleiter",
+        "Glibber-Lauscher",
         "slime",
         _SCOUT,
         _MAP_SCOUT,
@@ -769,7 +798,7 @@ _ENEMIES = [
     ),
     _enemy(
         "slime_big",
-        "Glibber-Gala",
+        "Glibber-Albtraum",
         "slime",
         _LONG,
         _MAP_LONG,
@@ -781,7 +810,7 @@ _ENEMIES = [
     ),
     _enemy(
         "vacuum_scout",
-        "Saugoiden-Handgerät",
+        "Leerlings-Hülle",
         "vacuum",
         _FIGHTER,
         _MAP_FIGHTER,
@@ -793,7 +822,7 @@ _ENEMIES = [
     ),
     _enemy(
         "vacuum_big",
-        "Saugoiden-Industriesauger",
+        "Leerlings-Schlund",
         "vacuum",
         _CRUISER,
         _MAP_CRUISER,
@@ -806,7 +835,7 @@ _ENEMIES = [
     ),
     _enemy(
         "clerk_scout",
-        "Paragrafen-Reiter",
+        "Paragrafen-Henker",
         "clerk",
         _SCOUT,
         _MAP_SCOUT,
@@ -818,7 +847,7 @@ _ENEMIES = [
     ),
     _enemy(
         "clerk_big",
-        "Paragrafen-Dschungel",
+        "Paragrafen-Gruft",
         "clerk",
         _FORK,
         _MAP_FORK,
@@ -831,7 +860,7 @@ _ENEMIES = [
     # Automated
     _enemy(
         "auto_scout",
-        "Automatische Umfrage",
+        "Verwaiste Killerdrohne",
         "auto",
         _FIGHTER,
         _MAP_FIGHTER,
@@ -843,7 +872,7 @@ _ENEMIES = [
     ),
     _enemy(
         "auto_big",
-        "Warteschleife 24/7",
+        "Vergessene Todesmaschine",
         "auto",
         _SCOUT,
         _MAP_SCOUT,
@@ -859,7 +888,7 @@ ENEMIES: dict[str, ShipDef] = {e.id: e for e in _ENEMIES}
 
 BOSS = ShipDef(
     "boss",
-    "TOP 1 – Die Große Dauerbesprechung",
+    "Die Endabrechnung",
     "boss",
     (
         "WW.AABB.XX...",
@@ -891,18 +920,18 @@ BOSS = ShipDef(
     weapons=("boss_laser", "boss_missile", "boss_beam", "boss_ion"),
     faction="zob",
     sprite="boss",
-    desc="Das Flaggschiff der ZOB. Drei Tagesordnungspunkte trennen dich vom Feierabend.",
+    desc="Das Flaggschiff der ZOB. Hat 212 Welten gelöscht und rechnet gerade mit dir ab.",
 )
 
 FACTION_NAMES = {
     "zob": "Zentrale Ordnungsbehörde",
     "pirate": "Piraten",
-    "toast": "Toastoide",
+    "toast": "Schrottlinge",
     "crab": "Krabblonier",
-    "dumpling": "Knödeloide",
+    "dumpling": "Basaltlinge",
     "lumen": "Lumenauten",
     "slime": "Glibberaner",
-    "vacuum": "Saugoide",
+    "vacuum": "Leerlinge",
     "clerk": "Paragrafianer",
     "auto": "Automaten",
 }
