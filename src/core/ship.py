@@ -41,6 +41,7 @@ class System:
     cooldown: float = 0.0
     active: float = 0.0  # remaining duration of an activated ability
     bonus: int = 0  # power supplied by Lumenauts
+    lost: int = 0  # bars cut by damage that return after the repair
 
     @property
     def definition(self) -> SystemDef:
@@ -98,6 +99,7 @@ class Weapon:
     chain: int = 0
     recoil: float = 0.0
     room: str | None = None  # boss artillery room that must be intact
+    cut: bool = False  # switched off by damage, returns after the repair
 
     @property
     def id(self) -> str:
@@ -126,6 +128,7 @@ class Drone:
     uses: int = 3
     body: Crew | None = None
     flash: float = 0.0
+    cut: bool = False  # switched off by damage, returns after the repair
 
     @property
     def id(self) -> str:
@@ -273,6 +276,7 @@ class Ship:
         if room < step or self.power_free < step:
             return False
         system.power += step
+        system.lost = max(0, system.lost - step)
         return True
 
     def remove_power(self, system_id: str) -> bool:
@@ -297,6 +301,7 @@ class Ship:
         if system_id == "shields":
             step = 2 if (system.power + system.bonus) % 2 == 0 else 1
         system.power = max(0, system.power - step)
+        system.lost = 0
         return True
 
     def _power_next_weapon(self) -> bool:
@@ -319,6 +324,7 @@ class Ship:
     def _toggle(self, system: System | None, items: list, item: Weapon | Drone) -> bool:
         if system is None or system.locked:
             return False
+        item.cut = False
         if item.powered:
             item.powered = False
             system.power = max(0, self._slot_power(items) - system.bonus)
@@ -340,6 +346,7 @@ class Ship:
                 continue
             limit = max(0, system.level - system.damage - system.bonus)
             if system.id not in ("weapons", "drones"):
+                system.lost += max(0, system.power - limit)
                 system.power = min(system.power, limit)
         for system_id, items in (("weapons", self.weapons), ("drones", self.drones)):
             system = self.systems.get(system_id)
@@ -349,6 +356,7 @@ class Ship:
             for item in reversed(items):
                 if self._slot_power(items) <= capacity:
                     break
+                item.cut |= item.powered
                 item.powered = False
             system.power = min(max(0, self._slot_power(items) - system.bonus), capacity)
         order = (
@@ -359,9 +367,9 @@ class Ship:
             "drones",
             "medbay",
             "engines",
-            "oxygen",
             "weapons",
             "shields",
+            "oxygen",
         )
         for system_id in order:
             while (
@@ -373,13 +381,28 @@ class Ship:
                 items = {"weapons": self.weapons, "drones": self.drones}.get(system_id)
                 if items is None:
                     system.power -= 1
+                    system.lost += 1
                     continue
                 powered = [i for i in items if i.powered]
                 if not powered:
                     system.power = 0
                     break
                 powered[-1].powered = False
+                powered[-1].cut = True
                 system.power = max(0, self._slot_power(items) - system.bonus)
+
+    def restore_power(self) -> None:
+        """Gives repaired systems back the power they had before the damage."""
+        for system in self.systems.values():
+            if system.lost > 0 and not system.locked:
+                room = system.level - system.damage - system.power - system.bonus
+                bars = max(0, min(system.lost, room, self.power_free))
+                system.power += bars
+                system.lost -= bars
+        for items, toggle in ((self.weapons, self.toggle_weapon), (self.drones, self.toggle_drone)):
+            for item in items:
+                if item.cut and not item.powered and not toggle(item):  # type: ignore[operator]
+                    item.cut = True
 
     def default_power(self) -> None:
         """Sensible power distribution for a fresh ship."""
@@ -646,6 +669,7 @@ class Ship:
             elif system.cooldown > 0 and (system.effective > 0 or system.subsystem):
                 system.cooldown = max(0.0, system.cooldown - dt)
         self.cloaked = max(0.0, self.cloaked - dt)
+        self.restore_power()
 
     def _ability_ended(self, system: System) -> None:
         system.active = 0.0

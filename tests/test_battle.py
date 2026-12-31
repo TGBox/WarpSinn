@@ -143,3 +143,18 @@ def test_cloak_and_hack_and_mind() -> None:
     victim = battle.enemy.own_crew[0]
     assert battle.mind_control("player", victim) is None
     assert victim.fights_for == "player"
+
+
+def test_repaired_systems_get_their_power_back() -> None:
+    ship = Ship(PLAYER_SHIPS["feierabend"], "player", random.Random(1))
+    ship.default_power()
+    before = {s.id: s.power for s in ship.systems.values()}
+    guns = [w.powered for w in ship.weapons]
+    for name in ("oxygen", "weapons", "shields"):
+        ship.damage_system(ship.layout.room_of(name), 3)
+    assert ship.effective("oxygen") == 0
+    for system in ship.systems.values():
+        system.damage = 0
+    ship.tick(0.1)
+    assert {s.id: s.power for s in ship.systems.values()} == before
+    assert [w.powered for w in ship.weapons] == guns
