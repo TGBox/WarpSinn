@@ -33,7 +33,9 @@ class Game:
         self.screen_width = SCREEN_WIDTH
         self.screen_height = SCREEN_HEIGHT
         self.is_fullscreen = False
-        self.screen = pygame.display.set_mode((self.screen_width, self.screen_height), pygame.RESIZABLE)
+        self.screen = pygame.display.set_mode(
+            (self.screen_width, self.screen_height), pygame.RESIZABLE
+        )
         self.clock = pygame.time.Clock()
         self.running = True
         self.font = pygame.font.SysFont(None, 36)
@@ -44,7 +46,9 @@ class Game:
         if self.is_fullscreen:
             self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
         else:
-            self.screen = pygame.display.set_mode((self.screen_width, self.screen_height), pygame.RESIZABLE)
+            self.screen = pygame.display.set_mode(
+                (self.screen_width, self.screen_height), pygame.RESIZABLE
+            )
 
     def handle_events(self) -> None:
         for event in pygame.event.get():
@@ -63,11 +67,17 @@ class Game:
         self.screen.fill(COLOR_BACKGROUND)
 
         title_surf = self.font.render("Willkommen bei WarpSinn!", True, COLOR_PRIMARY)
-        title_rect = title_surf.get_rect(center=(self.screen.get_width() // 2, self.screen.get_height() // 2 - 40))
+        title_rect = title_surf.get_rect(
+            center=(self.screen.get_width() // 2, self.screen.get_height() // 2 - 40)
+        )
         self.screen.blit(title_surf, title_rect)
 
-        hint_surf = self.info_font.render("F11: Vollbild umschalten | ESC: Beenden", True, COLOR_TEXT)
-        hint_rect = hint_surf.get_rect(center=(self.screen.get_width() // 2, self.screen.get_height() // 2 + 20))
+        hint_surf = self.info_font.render(
+            "F11: Vollbild umschalten | ESC: Beenden", True, COLOR_TEXT
+        )
+        hint_rect = hint_surf.get_rect(
+            center=(self.screen.get_width() // 2, self.screen.get_height() // 2 + 20)
+        )
         self.screen.blit(hint_surf, hint_rect)
 
         pygame.display.flip()
@@ -86,6 +96,7 @@ class Game:
 def main() -> None:
     game = Game()
     game.run()
+
 
 if __name__ == "__main__":
     main()

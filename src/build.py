@@ -1,10 +1,10 @@
-from datetime import datetime
 import os
-from pathlib import Path
 import re
 import sys
 import tempfile
 import tomllib
+from datetime import datetime
+from pathlib import Path
 
 import PyInstaller.__main__
 
@@ -75,9 +75,7 @@ def _render_version_info(meta: dict[str, str], exe_name: str) -> str:
     year = datetime.now().year
     holder = meta["author"] or meta["name"]
     legal_copyright = (
-        f"© {year} {holder} ({meta['license']})"
-        if meta["license"]
-        else f"© {year} {holder}"
+        f"© {year} {holder} ({meta['license']})" if meta["license"] else f"© {year} {holder}"
     )
     comments = " – ".join(p for p in (meta["license"], meta["author_email"]) if p)
 
