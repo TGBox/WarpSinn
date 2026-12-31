@@ -759,17 +759,11 @@ class PlayScene(Scene):
         run = self.run
         y = 104
         if run.battle.hazard and run.in_fight:
-            theme.text(
-                target,
-                HAZARD_TEXT[run.battle.hazard],
-                (712, y),
-                22,
-                theme.ACCENT,
-                "head",
-                "midtop",
-                True,
-            )
-            y += 28
+            surface = theme.render(HAZARD_TEXT[run.battle.hazard], 21, theme.ACCENT, "head")
+            rect = surface.get_rect(midtop=(640, y))
+            theme.panel(target, rect.inflate(32, 10), theme.INK, theme.ACCENT, 225, 8)
+            target.blit(surface, rect)
+            y += 44
             if run.battle.hazard_warning > 0 and math.sin(self.player_view.time * 12) > 0:
                 theme.text(target, "ACHTUNG!", (712, y), 32, theme.RED, "title", "midtop", True)
                 y += 36
