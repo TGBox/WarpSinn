@@ -184,12 +184,11 @@ def scrap(g: Glyph) -> None:
 
 
 def fuel(g: Glyph) -> None:
-    g.box(16, 42, 70, 82, 14)
-    g.box(16, 42, 70, 56, 0)
-    g.ring(72, 58, 15, 8)
-    g.box(8, 87, 80, 94, 3)
-    for x in (30, 45, 60):
-        g.line((x, 34), (x + 5, 25), (x - 3, 17), (x + 2, 8), width=5)
+    g.box(38, 4, 62, 14, 3)
+    g.box(20, 17, 80, 31, 5)
+    g.box(26, 35, 74, 77, 2)
+    g.box(20, 81, 80, 95, 5)
+    g.poly((56, 37), (36, 59), (48, 59), (43, 76), (64, 53), (52, 53), fill=CLEAR)
 
 
 def missiles(g: Glyph) -> None:
