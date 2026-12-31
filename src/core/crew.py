@@ -10,6 +10,7 @@ from src.core.defs import SpeciesDef
 from src.core.layout import Cell
 from src.data.species import SKILL_XP, SKILLS, SPECIES
 
+HUMAN_LOOKS = 6
 BASE_SPEED = 1.9  # cells per second
 
 
@@ -48,6 +49,14 @@ class Crew:
     @property
     def species(self) -> SpeciesDef:
         return SPECIES[self.species_id]
+
+    @property
+    def look(self) -> str:
+        """Sprite name. Humans come in several looks that stay with the name."""
+        if self.species_id != "human" or self.from_drone:
+            return self.species_id
+        variant = sum(map(ord, self.name)) % HUMAN_LOOKS
+        return f"human_{variant + 1}" if variant else "human"
 
     @property
     def max_hp(self) -> float:
