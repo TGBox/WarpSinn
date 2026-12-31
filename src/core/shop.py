@@ -20,16 +20,16 @@ from src.data.systems import (
 from src.data.weapons import WEAPONS
 
 SHOP_NAMES = (
-    "Rudis Resterampe",
-    "Schrott & Söhne (Söhne nicht im Angebot)",
-    "Alles Muss Raus GmbH",
-    "Zum Rostigen Bolzen",
-    "Discount-Durst",
-    "Tante Emma Dreitausend",
-    "Der Billige Jakob (gar nicht so billig)",
-    "Schraubenparadies Sigma",
-    "Umtausch Ausgeschlossen KG",
-    "Kasse 3 öffnet gleich",
+    "Rudis Restposten-Welten",
+    "Schrott & Söhne (Söhne verstorben)",
+    "Alles Muss Weg, Bevor Der Stern Ausgeht",
+    "Zum Rostigen Sarg",
+    "Letzter Halt vor dem Nichts",
+    "Nachlass & Niete",
+    "Der Tote Händler (Selbstbedienung)",
+    "Organe, Orden, Oxidation",
+    "Umtausch Nur Zu Lebzeiten KG",
+    "Trümmerfrau Sigma",
 )
 MAX_WEAPONS_CARGO = 4
 MAX_CREW = 8
