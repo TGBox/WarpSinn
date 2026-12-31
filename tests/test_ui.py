@@ -1,0 +1,216 @@
+"""Headless smoke tests that drive the real scenes with synthetic input."""
+
+import os
+import random
+from pathlib import Path
+
+os.environ["SDL_VIDEODRIVER"] = "dummy"
+os.environ["SDL_AUDIODRIVER"] = "dummy"
+
+import pygame
+import pytest
+
+from src.core.profile import Profile
+from src.core.run import Run
+from src.main import Game
+from src.scenes.menu import MenuScene
+from src.scenes.play import PlayScene
+from src.scenes.result import ResultScene
+from src.ui import theme
+
+KEYS = [
+    getattr(pygame, "K_" + k)
+    for k in [
+        "SPACE",
+        "m",
+        "TAB",
+        "l",
+        "f",
+        "ESCAPE",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "v",
+        "t",
+        "c",
+        "h",
+        "g",
+        "b",
+        "a",
+        "s",
+        "d",
+        "w",
+        "x",
+        "z",
+        "RETURN",
+        "F1",
+        "F2",
+    ]
+]
+
+
+class Driver:
+    """Sends frames, clicks and keys to the application."""
+
+    def __init__(self, folder: Path) -> None:
+        self.game = Game(Profile(folder))
+
+    def frame(
+        self, events: list[pygame.event.Event] | None = None, mouse: tuple[int, int] = (5, 1075)
+    ) -> None:
+        self.game.frame(events or [], mouse, 1 / 30)
+
+    def click(self, pos: tuple[int, int], button: int = 1) -> None:
+        for kind in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+            self.frame([pygame.event.Event(kind, button=button, pos=pos)], pos)
+
+    def key(self, key: int, text: str = "") -> None:
+        self.frame([pygame.event.Event(pygame.KEYDOWN, key=key, unicode=text, mod=0)])
+
+    def wait(self, seconds: float) -> None:
+        for _ in range(round(seconds * 30)):
+            self.frame()
+
+
+@pytest.fixture
+def driver(tmp_path: Path) -> Driver:
+    return Driver(tmp_path)
+
+
+def start(driver: Driver, ship: str = "feierabend", seed: int = 1) -> PlayScene:
+    scene = PlayScene(driver.game, Run(ship, 1, seed))
+    scene.tutorial.calm, scene.tutorial.fight = [], []
+    driver.game.switch(scene)
+    driver.frame()
+    return scene
+
+
+def test_new_campaign_from_menu(driver: Driver) -> None:
+    driver.click((300, 410))
+    driver.click((1690, 926))
+    scene = driver.game.scene
+    assert isinstance(scene, PlayScene)
+    assert scene.run.view is not None
+    driver.wait(0.5)
+    driver.key(pygame.K_1)
+    assert scene.run.view is None
+    assert scene.tutorial.calm
+
+
+def test_weapon_hits_enemy_after_aiming(driver: Driver) -> None:
+    scene = start(driver)
+    scene.run._start_fight("pirate_scout")
+    driver.frame()
+    assert scene.paused, "fights start paused"
+    driver.key(pygame.K_1)
+    assert scene.mode == "weapon"
+    room = scene.enemy_view.ship.layout.room_of("weapons")
+    driver.click(tuple(map(int, scene.enemy_view.room_rect(room).center)))
+    assert scene.run.ship.weapons[0].target_room == room.id
+    before = scene.enemy_view.ship.shields + scene.enemy_view.ship.hull
+    driver.key(pygame.K_SPACE)
+    driver.wait(16)
+    enemy = scene.enemy_view.ship
+    assert enemy.hull + enemy.shields < before or scene.run.ship.weapons[0].target_room is None
+
+
+def test_jump_on_map(driver: Driver) -> None:
+    scene = start(driver)
+    scene.run.ship.jump_charge = 1.0
+    driver.key(pygame.K_m)
+    goal = scene.run.star_map.neighbours()[0]
+    driver.click(scene.window.position(goal))
+    assert scene.run.star_map.current == goal.id
+    assert scene.run.ship.res.fuel == 15
+
+
+def test_crew_order_by_mouse(driver: Driver) -> None:
+    scene = start(driver)
+    member = scene.run.ship.crew[0]
+    scene.select(member)
+    room = scene.run.ship.layout.room_of("medbay")
+    driver.click(tuple(map(int, scene.player_view.room_rect(room).center)), 3)
+    assert member.target in room.cells
+
+
+def test_give_up_leads_to_result_and_menu(driver: Driver) -> None:
+    scene = start(driver)
+    driver.game.profile.save_run(scene.run)
+    scene.run.give_up()
+    driver.wait(4)
+    assert isinstance(driver.game.scene, ResultScene)
+    assert not driver.game.profile.has_run
+    driver.key(pygame.K_ESCAPE)
+    assert isinstance(driver.game.scene, MenuScene)
+
+
+def test_mouse_mapping_with_letterbox(driver: Driver) -> None:
+    driver.game.screen = pygame.Surface((1000, 1000))
+    rect = driver.game.viewport
+    assert rect.size == (1000, 562)
+    assert driver.game.to_canvas(rect.center) == pytest.approx(
+        (theme.WIDTH / 2, theme.HEIGHT / 2), abs=2
+    )
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_random_input_never_crashes(driver: Driver, seed: int) -> None:
+    """Monkey test through menus, travel and combat."""
+    monkey(driver, seed, 200)
+
+
+def monkey(driver: Driver, seed: int, steps: int) -> None:
+    rng = random.Random(seed)
+    ships = [
+        "feierabend",
+        "toastmaster",
+        "zwickmuehle",
+        "lichtblick_b",
+        "staubwolke",
+        "leisetreter",
+        "schneckenpost",
+    ]
+    start(driver, ships[seed % len(ships)], seed)
+    for step in range(steps):
+        game = driver.game
+        scene = game.scene
+        game.running = True
+        if isinstance(scene, PlayScene):
+            run = scene.run
+            run.ship.jump_charge = max(run.ship.jump_charge, 0.99 if rng.random() < 0.05 else 0)
+            if step % 90 == 0 and run.over is None and run.view is None and not run.in_fight:
+                run._start_fight(
+                    "any", rng.choice([None, "sun", "asteroids", "pulsar", "ion_storm", "nebula"])
+                )
+            if step % 40 == 0:
+                run.ship.hull = run.ship.hull_max
+                run.ship.res.scrap += 60
+            if run.can_jump and rng.random() < 0.2:
+                scene.open(rng.choice(["map", "shop", "ship"]))
+                if scene.window and hasattr(scene.window, "position"):
+                    driver.click(scene.window.position(rng.choice(run.star_map.neighbours())))
+        else:
+            start(driver, rng.choice(ships), seed + step)
+        if rng.random() < 0.45:
+            driver.key(rng.choice(KEYS))
+        else:
+            pos = (rng.randrange(theme.WIDTH), rng.randrange(theme.HEIGHT))
+            if isinstance(scene, PlayScene) and scene.enemy_view and rng.random() < 0.4:
+                room = rng.choice(scene.enemy_view.ship.layout.rooms)
+                pos = tuple(map(int, scene.enemy_view.room_rect(room).center))
+            driver.click(pos, rng.choice([1, 1, 1, 3]))
+        driver.wait(rng.choice([0, 0, 0.07, 0.2]))
+
+
+def test_continue_saved_campaign(driver: Driver) -> None:
+    scene = start(driver)
+    scene.run.ship.res.scrap = 77
+    driver.game.to_menu()
+    driver.frame()
+    driver.click((300, 410))
+    assert isinstance(driver.game.scene, PlayScene)
+    assert driver.game.scene.run.ship.res.scrap == 77
