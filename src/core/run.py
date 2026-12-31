@@ -26,10 +26,10 @@ from src.data.weapons import WEAPONS
 
 EVENTS: dict[str, Event] = {e.id: e for e in [*GENERAL, *SPECIAL, *fights.QUESTS, *fights.MISC]}
 SCRAP_TIERS = {
-    "low": (6, 11, 1.2),
-    "med": (13, 21, 2.2),
-    "high": (24, 34, 3.4),
-    "huge": (42, 58, 5.0),
+    "low": (10, 16, 2.0),
+    "med": (20, 30, 3.6),
+    "high": (32, 44, 4.5),
+    "huge": (55, 75, 6.5),
 }
 START_SCRAP = (30, 15, 5)
 START_FUEL = 16
@@ -338,7 +338,7 @@ class Run:
 
     def scrap_amount(self, tier: str) -> int:
         low, high, per_sector = SCRAP_TIERS[tier]
-        factor = (1.15, 1.0, 0.88)[self.difficulty]
+        factor = (1.25, 1.0, 0.88)[self.difficulty]
         return round((self.rng.randint(low, high) + per_sector * self.sector_index) * factor)
 
     def gain_scrap(self, amount: int) -> int:
@@ -614,7 +614,7 @@ class Run:
     def _begin(self, enemy: Ship, hazard: str | None) -> None:
         self.battle = Battle(self.ship, enemy, self.rng, hazard)
         self.ai = EnemyAI(
-            self.battle, self.rng, 0.2 + 0.2 * self.difficulty + 0.04 * self.sector_index
+            self.battle, self.rng, 0.15 + 0.15 * self.difficulty + 0.045 * self.sector_index
         )
         self._surrender_done = False
         self._enemy_flees = False
@@ -764,8 +764,8 @@ class Run:
         if self._reward_factor == 0.0:
             return self.apply({"fuel": 1})
         rng = self.rng
-        amount = (rng.randint(12, 18) + 4.2 * self.sector_index) * (1.25 if captured else 1.0)
-        amount *= (1.15, 1.0, 0.88)[self.difficulty]
+        amount = (rng.randint(20, 28) + 7 * self.sector_index) * (1.25 if captured else 1.0)
+        amount *= (1.25, 1.0, 0.88)[self.difficulty]
         effects: dict[str, Any] = {"scrap": round(amount)}
         if rng.random() < 0.5:
             effects["fuel"] = rng.randint(1, 3)
@@ -773,7 +773,7 @@ class Run:
             effects["missiles"] = rng.randint(1, 4)
         if rng.random() < 0.22:
             effects["parts"] = rng.randint(1, 2)
-        if rng.random() < (0.16 if captured else 0.08):
+        if rng.random() < (0.24 if captured else 0.14):
             effects["item"] = "random"
         if captured and rng.random() < 0.06:
             effects["crew"] = "random"
