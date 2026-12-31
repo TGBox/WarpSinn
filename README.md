@@ -1,6 +1,6 @@
 # WarpSinn
 
-![Version](https://img.shields.io/badge/version-1.1.0-blue?style=flat)
+![Version](https://img.shields.io/badge/version-1.1.1-blue?style=flat)
 
 Ein Weltraum-Roguelike im Geist von FTL, nur mit mehr Bürokratie. Die Zentrale Ordnungsbehörde (ZOB) will das Universum in eine
 ewige Dauerbesprechung zwingen. Du hast das Protokoll, das beweist: Es hätte auch eine E-Mail sein können.

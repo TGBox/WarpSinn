@@ -1,5 +1,9 @@
 # Changelog
 
+## SemVer v1.1.1
+
+- »Verstanden« und »Überspringen« in der Einführung reagieren wieder auf Klicks
+
 ## SemVer v1.1.0
 
 - 27 Auszeichnungen mit eigener Seite im Hauptmenü und Meldungen während der Reise
