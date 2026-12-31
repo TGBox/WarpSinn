@@ -202,3 +202,10 @@ DEFEATS = (
     "Du bekommst eine Gedenktafel. Mit Tippfehler.",
     "Die Crew bewertet diese Reise mit einem von fünf Sternen: »Luft hätte besser sein können.«",
 )
+HAZARD_TEXT = {
+    "asteroids": "Asteroidenfeld: Es hagelt Steine",
+    "sun": "Sonnennähe: Regelmäßig bricht Feuer aus",
+    "pulsar": "Pulsar: Ionenblitze legen Systeme lahm",
+    "ion_storm": "Ionensturm: Reaktor auf halber Kraft",
+    "nebula": "Nebel: Sensoren sind blind",
+}
