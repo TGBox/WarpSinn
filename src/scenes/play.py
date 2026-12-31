@@ -445,23 +445,27 @@ class PlayScene(Scene):
             self.window is not None or run.view is not None or run.over is not None or self.warp > 0
         )
         ui.enabled = not blocked
-        self._backdrop(target)
-        self._scenery(target)
-        self._ships(target, ui)
-        self._shots(target)
-        self.effects.draw(target)
-        self.player_view.draw_barks(target, self.visible_rooms("player"))
-        if self.enemy_view and self.enemy_view.fade > 0.5:
-            self.enemy_view.draw_barks(target, self.visible_rooms("enemy"))
-        self.hud.draw_top(target, ui)
-        self.hud.draw_crew(target, ui)
-        self.hud.draw_power(target, ui)
-        self.hud.draw_weapons(target, ui)
-        self.hud.draw_drones(target, ui)
-        self._status(target)
-        self._warnings(target)
+        # The hint lies on top of the ships, so it gets the pointer first (unless a selection frame is being drawn).
+        hint = None if blocked or self.drag_from else self.tutorial.rect
+        with ui.covered_by(hint):
+            self._backdrop(target)
+            self._scenery(target)
+            self._ships(target, ui)
+            self._shots(target)
+            self.effects.draw(target)
+            self.player_view.draw_barks(target, self.visible_rooms("player"))
+            if self.enemy_view and self.enemy_view.fade > 0.5:
+                self.enemy_view.draw_barks(target, self.visible_rooms("enemy"))
+            self.hud.draw_top(target, ui)
+            self.hud.draw_crew(target, ui)
+            self.hud.draw_power(target, ui)
+            self.hud.draw_weapons(target, ui)
+            self.hud.draw_drones(target, ui)
+            self._status(target)
+            self._warnings(target)
+            if not blocked:
+                self._commands(target, ui)
         if not blocked:
-            self._commands(target, ui)
             self.tutorial.draw(target, ui)
         ui.enabled = True
         if self.warp > 0:
