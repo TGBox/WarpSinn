@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from src.scenes.play import PlayScene
 
 WIDTH = 940
-COSTS = {"scrap": "Schrott", "fuel": "Espresso", "missiles": "Raketen", "parts": "Drohnenteile"}
+COSTS = {"scrap": "Schrott", "fuel": "Treibstoff", "missiles": "Raketen", "parts": "Drohnenteile"}
 
 
 class EventWindow:

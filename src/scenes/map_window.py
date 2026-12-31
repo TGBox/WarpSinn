@@ -28,7 +28,7 @@ KINDS = {
     "quest_goal": ("quest", "Auftragsziel", theme.VIOLET),
     "exit": ("jump", "Ausfahrt", theme.CYAN),
     "fight": ("combat", "Feindliches Schiff", theme.RED),
-    "repair": ("repair", "Föderationsposten", theme.GREEN),
+    "repair": ("repair", "Außenposten", theme.GREEN),
     "base": ("shields", "Hauptquartier", theme.CYAN),
 }
 SECTOR_COLORS = {
@@ -161,7 +161,7 @@ class MapWindow:
         if edge <= canvas.x:
             theme.text(
                 target,
-                "Die ZOB-Flotte sucht noch einen Parkplatz",
+                "Die ZOB-Flotte ist noch weit weg. Noch.",
                 (canvas.x + 14, canvas.bottom - 34),
                 20,
                 theme.RED,
@@ -224,7 +224,7 @@ class MapWindow:
         x, y = self.position(run.star_map.beacons[run.boss_at])
         add_glow(target, (x, y), 70 + 8 * math.sin(ui.time * 5), (130, 24, 24))
         target.blit(scaled("ships/boss.png", 150, 110, True), (x - 75, y - 96))
-        theme.text(target, "TOP 1", (x, y + 24), 24, theme.RED, "title", "midtop", True)
+        theme.text(target, "Flaggschiff", (x, y + 24), 24, theme.RED, "title", "midtop", True)
         route = run.star_map.route(run.boss_at, run.star_map.exit)
         if route:
             goal = self.position(run.star_map.beacons[route[0]])
@@ -237,20 +237,22 @@ class MapWindow:
         title = KINDS[kind][1] if kind in KINDS else "Unbekanntes Signal"
         lines: list[str] = []
         if beacon.id == star_map.current:
-            title, lines = "Du bist hier", ["Kaum zu übersehen."]
+            title, lines = "Du bist hier", ["Noch."]
         elif beacon.visited:
             lines.append("Schon besucht.")
         elif not kind:
-            lines.append("Könnte alles sein. Wahrscheinlich ein Formular.")
+            lines.append("Könnte alles sein. Vieles davon hat Zähne.")
         if kind == "hazard":
-            lines.append("!" + HAZARD_TEXT.get(beacon.hazard, "Irgendetwas Unerfreuliches"))
+            lines.append("!" + HAZARD_TEXT.get(beacon.hazard, "Hier stirbt man an der Umgebung"))
         if kind == "exit":
             lines.append("Von hier geht es in den nächsten Sektor.")
         if run.sector.kind != "final" and star_map.overrun(beacon):
             lines.append("!Von der ZOB besetzt. Hier wartet ein Elitekreuzer.")
         if run.boss_at == beacon.id and run.sector.kind == "final":
-            title = "Flaggschiff TOP 1"
-            lines.append("!Der Endgegner. Bring gute Argumente mit. Und Raketen.")
+            title = "Die Endabrechnung"
+            lines.append(
+                "!Das Flaggschiff der ZOB. Bring Raketen mit. Und jemanden, der dich vermisst."
+            )
         jumps = star_map.distance(star_map.current, beacon.id)
         if beacon.id != star_map.current:
             lines.append(f"Entfernung: {jumps} {'Sprung' if jumps == 1 else 'Sprünge'}")
@@ -280,7 +282,7 @@ class MapWindow:
         if run.jump(beacon.id):
             scene.after_jump()
         else:
-            scene.toast("Kein Espresso mehr. Ohne Kaffee kein Sprung.")
+            scene.toast("Kein Treibstoff mehr. Du treibst.")
             audio.play("error", 0.6)
 
     def _abandons_crew(self, goal: int) -> bool:
@@ -300,13 +302,19 @@ class MapWindow:
         run = self.scene.run
         y = FRAME.bottom - 74
         warning = next((t for t in self.scene.toasts), None)
-        message = "Wähle einen verbundenen Punkt. Jeder Sprung kostet einen Espresso, und die Flotte rückt nach."
+        message = (
+            "Wähle einen verbundenen Punkt. Jeder Sprung kostet einen Treibstoff, und die Flotte "
+            "rückt nach."
+        )
         if run.sector.kind == "final":
             left = 4 - run.boss_siege
             message = (
-                f"TOP 1 belagert das Hauptquartier! Noch {left} Sprünge, um ihn zu stoppen."
+                f"Die Endabrechnung belagert das Hauptquartier! Noch {left} Sprünge, um sie zu stoppen."
                 if run.boss_at == run.star_map.exit
-                else "Stoppe TOP 1, bevor er das Hauptquartier erreicht. Föderationsposten reparieren dich."
+                else (
+                    "Stoppe die Endabrechnung, bevor sie das Hauptquartier erreicht. Außenposten reparieren "
+                    "dich."
+                )
             )
         if warning:
             theme.text(
@@ -333,7 +341,7 @@ class MapWindow:
                 symbol="fuel",
                 color=theme.YELLOW,
                 active=True,
-                hint="Kostet Zeit. Die Flotte freut sich.",
+                hint="Kostet Zeit. Die Flotte hat viel davon.",
             )
         ):
             run.wait()
@@ -345,7 +353,7 @@ class MapWindow:
         options = run.sector_options()
         theme.text(
             target,
-            "Wohin soll die Reise gehen?",
+            "Wo möchtest du als Nächstes sterben?",
             (FRAME.centerx, FRAME.y + 150),
             34,
             theme.TEXT,

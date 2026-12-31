@@ -28,12 +28,14 @@ class Step:
 CALM = (
     Step(
         "Willkommen an Bord!",
-        "Das ist dein Schiff. Es ist alt, aber bezahlt. Fast. Ich bin der Bordcomputer und erkläre dir kurz alles. "
-        "Danach schweige ich wie ein Drucker, wenn man ihn braucht.",
+        (
+            "Das ist dein Schiff. Die letzte Crew hat es kaum benutzt. Ich bin der Bordcomputer und "
+            "erkläre dir kurz, wie man hier überlebt. Oder wenigstens länger als sie."
+        ),
     ),
     Step(
         "Deine Besatzung",
-        "Klicke jemanden an, im Schiff oder in dieser Liste. Sie beißen nicht. Meistens.",
+        "Klicke jemanden an, im Schiff oder in dieser Liste. Merk dir die Namen nicht zu genau.",
         pygame.Rect(6, 100, 214, 220),
         lambda s: bool(s.selected),
     ),
@@ -50,12 +52,18 @@ CALM = (
     ),
     Step(
         "Aufrüsten",
-        "Mit Schrott verbesserst du unter »Schiff« (Tab) deine Systeme. Schilde und Triebwerke zuerst, Kaffeemaschine zuletzt.",
+        (
+            "Mit Schrott verbesserst du unter »Schiff« (Tab) deine Systeme. Schilde und Triebwerke "
+            "zuerst, Grabschmuck zuletzt."
+        ),
         pygame.Rect(1176, 4, 150, 54),
     ),
     Step(
         "Los geht's",
-        "Öffne die Karte mit »Sprung« und klicke auf einen verbundenen Punkt. Hinter dir kommt die ZOB. Mit Formularen.",
+        (
+            "Öffne die Karte mit »Sprung« und klicke auf einen verbundenen Punkt. Hinter dir kommt "
+            "die ZOB und macht das Licht aus."
+        ),
         pygame.Rect(918, 4, 254, 82),
         lambda s: s.run.tally.jumps > 0,
     ),
@@ -63,7 +71,10 @@ CALM = (
 FIGHT = (
     Step(
         "Kampf!",
-        "Das Spiel ist angehalten. Mit der Leertaste geht es weiter, und du darfst jederzeit wieder pausieren. Alle machen das.",
+        (
+            "Das Spiel ist angehalten. Mit der Leertaste geht es weiter, und du darfst jederzeit "
+            "wieder pausieren. Tote dürfen das nicht mehr."
+        ),
     ),
     Step(
         "Waffen",

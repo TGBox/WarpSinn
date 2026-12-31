@@ -34,12 +34,12 @@ if TYPE_CHECKING:
 PLAYER_CENTER = (712, 448)
 ENEMY_CENTER = (1578, 476)
 PAUSE_LINES = (
-    "Kurze Kaffeepause",
-    "Zeit eingefroren. Bitte nicht lecken.",
-    "Alle tun so, als würden sie arbeiten",
+    "Der Tod wartet kurz",
+    "Zeit eingefroren. Die Leichen auch.",
+    "Letzte Gelegenheit für letzte Worte",
     "Das Universum hält den Atem an",
-    "Pause. Endlich ein gutes Meeting.",
-    "Der Praktikant hat den Stecker gezogen",
+    "Pause. Niemand stirbt. Genieß es.",
+    "Das Sterben wird gleich fortgesetzt",
 )
 
 
@@ -110,7 +110,7 @@ class PlayScene(Scene):
 
     def select(self, member: Crew, add: bool = False) -> None:
         if member.fights_for != "player":
-            self.toast(f"{member.name} hört gerade nur den Jingle")
+            self.toast(f"{member.name} gehorcht gerade jemand anderem")
             return
         if add:
             self.selected = [c for c in self.selected if c is not member] + [member]
@@ -120,7 +120,7 @@ class PlayScene(Scene):
 
     def aim(self, slot: int) -> None:
         if not self.run.in_fight:
-            self.toast("Kein Gegner da. Schade eigentlich.")
+            self.toast("Kein Gegner da. Nur die Leere, und die blutet nicht.")
             return
         self.mode, self.weapon_slot, self.beam_start = "weapon", slot, None
         self.app.audio.play("click", 0.6)
@@ -352,7 +352,7 @@ class PlayScene(Scene):
         elif kind == "weapon_ready" and effect.side == "player":
             audio.play("ready", 0.35)
         elif kind == "no_ammo" and effect.side == "player":
-            self.toast("Keine Raketen mehr. Vielleicht einen Schuh werfen?")
+            self.toast("Keine Raketen mehr. Beten ist noch auf Lager.")
             audio.play("error")
         elif kind == "flare":
             fx.flash, fx.flash_color = 0.6, (255, 170, 60)
@@ -371,7 +371,7 @@ class PlayScene(Scene):
             audio.play("hack", 0.6, pan)
         elif kind == "mind":
             for i in range(6):
-                fx.floater("la la", (pos[0] + i * 9 - 27, pos[1] - i * 5), theme.VIOLET, 18)
+                fx.floater("psst …", (pos[0] + i * 9 - 27, pos[1] - i * 5), theme.VIOLET, 18)
             audio.play("mind", 0.7, pan)
         elif kind == "enemy_fleeing":
             self.toast(effect.text, theme.ACCENT)
@@ -399,7 +399,7 @@ class PlayScene(Scene):
             audio.play("death", 0.7 if notice.value else 0.4)
             if notice.value:
                 self.toast(
-                    f"{notice.text} ist gestorben. Die Tasse mit dem Namen bleibt stehen.",
+                    f"{notice.text} ist gestorben. Die Koje ist noch warm.",
                     theme.RED,
                 )
         elif notice.kind == "levelup" and mine:
@@ -869,7 +869,7 @@ class PlayScene(Scene):
         hint = {
             "teleporter": "Wohin beamen?",
             "hacking": "Welches System hacken?",
-            "mind": "Wer soll den Ohrwurm bekommen?",
+            "mind": "Wessen Gedanken übernehmen?",
         }.get(self.mode, "Ziel wählen")
         room = enemy.room_at(ui.mouse)
         if self.mode == "weapon":
@@ -972,7 +972,7 @@ class PlayScene(Scene):
                 ship = run.ship if chosen in run.ship.crew else run.battle.enemy
                 goal = room if ship is run.ship else other
                 if ship and goal and not ship.order_move(chosen, goal.id):
-                    self.toast("Dieser Raum ist voll. Ellbogen raus gilt nicht.")
+                    self.toast("Dieser Raum ist voll. Stapeln geht erst nach dem Tod.")
             ui.audio.play("click", 0.5)
             ui.right_clicked = False
             return
@@ -1022,7 +1022,7 @@ class PlayScene(Scene):
         system = ship.system_in(room)
         if system is None:
             title = "Leerer Raum"
-            lines = ["Gemütlich. Hier stand mal eine Topfpflanze."]
+            lines = ["Hier hat mal jemand geschlafen. Die Decke liegt noch da."]
         else:
             title = system.definition.name
             lines = (

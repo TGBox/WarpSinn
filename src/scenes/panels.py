@@ -20,15 +20,17 @@ PAGES = (
             (
                 "Worum geht es?",
                 (
-                    "Bring das Protokoll durch acht Sektoren zum Hauptquartier und besiege dort das Flaggschiff TOP 1. "
-                    "Es hat drei Phasen und keinen Humor."
+                    "Bring den Löschbefehl mit dem Tippfehler durch acht Sektoren zum Hauptquartier der "
+                    "Randwelten und besiege dort das Flaggschiff »Die Endabrechnung«. Es hat drei Phasen und "
+                    "kein Gewissen."
                 ),
             ),
             (
                 "Reisen",
                 (
-                    "Öffne die Karte (M) und klicke auf einen verbundenen Punkt. Jeder Sprung kostet einen Espresso. Die ZOB-Flotte rückt "
-                    "dabei nach. In roten Gebieten warten Elitekreuzer, die keinen Schrott abwerfen."
+                    "Öffne die Karte (M) und klicke auf einen verbundenen Punkt. Jeder Sprung kostet einen "
+                    "Treibstoff. Die ZOB-Flotte rückt dabei nach. In roten Gebieten warten Elitekreuzer, die "
+                    "keinen Schrott abwerfen."
                 ),
             ),
             (
@@ -40,7 +42,10 @@ PAGES = (
             ),
             (
                 "Scheitern",
-                "Gehört dazu. Schiffe schaltest du durch Erfolge frei, auch wenn die Reise schlecht endet.",
+                (
+                    "Gehört dazu. Gestorben wird hier oft. Schiffe schaltest du durch Erfolge frei, auch wenn "
+                    "die Reise schlecht endet."
+                ),
             ),
         ),
     ),
@@ -88,7 +93,10 @@ PAGES = (
             ),
             (
                 "Feuer",
-                "Löschen lassen oder Luftschleusen öffnen: ohne Luft kein Feuer. Vorher alle aus dem Raum holen. Bitte.",
+                (
+                    "Löschen lassen oder Luftschleusen öffnen: ohne Luft kein Feuer. Vorher alle aus dem Raum "
+                    "holen. Wirklich alle."
+                ),
             ),
             (
                 "Hüllenbruch",
@@ -96,7 +104,10 @@ PAGES = (
             ),
             (
                 "Fähigkeiten",
-                "T Teleporter, C Tarnung, H Hacking, G Ohrwurm, B Notbatterie. Drohnen: 5 bis 7.",
+                (
+                    "T Teleporter, C Tarnung, H Hacking, G Gedankenkontrolle, B Notbatterie. Drohnen: 5 bis "
+                    "7."
+                ),
             ),
         ),
     ),
@@ -139,8 +150,12 @@ def draw_settings(app: Game, target: pygame.Surface, ui: UI) -> bool:
         theme.text(target, f"{settings[key]:.0%}", (x + 930, y), 26, theme.MUTED, "head", "midleft")
         y += 74
     options = (
-        ("fullscreen", "Vollbild (F11)", "Mehr Weltraum pro Quadratzentimeter."),
-        ("auto_pause", "Automatische Pause bei Kampfbeginn", "Zum Luftholen und Kaffeetrinken."),
+        ("fullscreen", "Vollbild (F11)", "Mehr Nichts pro Quadratzentimeter."),
+        (
+            "auto_pause",
+            "Automatische Pause bei Kampfbeginn",
+            "Zum Luftholen, solange noch welche da ist.",
+        ),
         (
             "shake",
             "Bildblitze bei Treffern",
@@ -176,7 +191,7 @@ class Handbook:
         self.page = 0
 
     def draw(self, target: pygame.Surface, ui: UI) -> bool:
-        frame(target, "Handbuch für Eilige")
+        frame(target, "Handbuch für Überlebende")
         for i, (name, _) in enumerate(PAGES):
             if ui.button(
                 pygame.Rect(FRAME.x + 44 + i * 206, FRAME.y + 96, 196, 46),

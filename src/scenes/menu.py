@@ -23,22 +23,22 @@ if TYPE_CHECKING:
     from src.main import Game
 
 SPLASHES = (
-    "Hätte auch eine E-Mail sein können",
+    "Im Weltraum hört dich niemand fluchen",
     "Jetzt mit 40 % mehr Vakuum",
-    "Enthält Spuren von Bürokratie",
-    "Bitte nicht den Reaktor füttern",
-    "Garantiert ohne Teambuilding",
-    "Von Knödeloiden empfohlen",
-    "Der Weltraum ist nur Mietfläche",
+    "Enthält Spuren der letzten Crew",
+    "Bitte nicht in den Reaktor weinen",
+    "Garantiert ohne Rettungskapseln",
+    "Von Leerlingen empfohlen: »...«",
+    "Billionen Leben, ein Tippfehler",
     "Türen auf eigene Gefahr öffnen",
-    "Espresso ist ein Treibstoff",
-    "Im Weltraum hört dich niemand stempeln",
-    "Mehr Schrott als Verstand",
-    "Nur echt mit dem Pling",
-    "Wer das liest, ist nicht im Meeting",
+    "Die Galaxis schließt in wenigen Minuten",
+    "Luft ist ein Luxusgut",
+    "Mehr Schrott als Hoffnung",
+    "Der Letzte macht den Stern aus",
+    "Sterben ist hier Mannschaftssport",
     "Schwerkraft gegen Aufpreis",
 )
-DIFFICULTIES = ("Praktikant", "Sachbearbeiter", "Vorstand")
+DIFFICULTIES = ("Schonfrist", "Überlebenskampf", "Himmelfahrt")
 
 
 class MenuScene(Scene):
@@ -145,7 +145,7 @@ class MenuScene(Scene):
             run = self.app.profile.load_run()
             if run is None:
                 self.app.profile.delete_run()
-                self.notice = "Der Spielstand ist unleserlich. Vermutlich Kaffee."
+                self.notice = "Der Spielstand ist unleserlich. Es klebt Blut daran."
                 return
             self.app.switch(PlayScene(self.app, run))
         elif action == "new":
@@ -188,7 +188,7 @@ class MenuScene(Scene):
         if not profile.scores:
             theme.text(
                 target,
-                "Noch leer. Wie der Kühlschrank in der Bordküche.",
+                "Noch leer. Bisher ist niemand zurückgekommen, um sich einzutragen.",
                 (FRAME.x + 50, y),
                 26,
                 theme.MUTED,
