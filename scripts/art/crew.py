@@ -254,31 +254,43 @@ def human(suit: tuple, skin: tuple, hair: tuple, style: str) -> Callable[[Pen, P
 
 
 def toast(pen: Pen, pose: Pose) -> None:
-    b, chrome = pose.bob, (188, 198, 212, 255)
-    legs(pen, pose, (92, 98, 110, 255), (60, 62, 72, 255), 10, 78, 6)
-    pop = 0 if pose.name in ("idle", "walk") else 5
-    for x in (42, 58):
-        pen.box(x + pose.lean, 30 + b - pop, 8, 14, 5, (226, 168, 92, 255))
-        pen.box(x + pose.lean, 31 + b - pop, 5.4, 11, 4, (248, 212, 146, 255), 0)
-    pen.limb(
-        (28, 62 + b),
-        (50 + pose.hand_back[0] * 1.2, 60 + b + pose.hand_back[1]),
-        5,
-        (110, 118, 130, 255),
+    """Scrapling: an android welded together from mismatched wreck parts."""
+    b, steel, rust = pose.bob, (150, 160, 174, 255), (178, 96, 56, 255)
+    dark, hazard = (70, 74, 86, 255), (228, 182, 62, 255)
+    legs(pen, pose, dark, (52, 54, 64, 255), 9, 78, 6)
+    pen.limb((32, 58 + b), (50 + pose.hand_back[0] * 1.15, 58 + b + pose.hand_back[1]), 5, rust)
+    cx = 50 + pose.lean * 0.4
+    pen.poly([(cx - 19, 50 + b), (cx + 18, 47 + b), (cx + 14, 79 + b), (cx - 14, 79 + b)], steel)
+    pen.poly([(cx - 17, 52 + b), (cx - 2, 51 + b), (cx - 4, 65 + b), (cx - 15, 64 + b)], rust, 0.8)
+    pen.oval(cx + 7, 61 + b, 5.4, 5.4, (40, 44, 54, 255), 1)
+    pen.oval(cx + 7, 61 + b, 3.2, 3.2, (110, 230, 210, 255), 0)
+    pen.box(cx, 74 + b, 12, 2, 1, hazard, 0.6)
+    x, y = 52 + pose.lean, 31 + b
+    pen.limb((x - 3, 47 + b), (x - 1, 42 + b), 7, dark)
+    pen.limb((x - 13, y - 12), (x - 17, y - 24), 2.4, dark)
+    pen.oval(x - 17, y - 25, 3, 3, (255, 92, 70, 255), 1)
+    pen.poly(
+        [
+            (x - 19, y - 9),
+            (x - 9, y - 17),
+            (x + 13, y - 15),
+            (x + 19, y - 5),
+            (x + 16, y + 13),
+            (x - 14, y + 14),
+        ],
+        steel,
     )
-    pen.box(50 + pose.lean * 0.5, 58 + b, 25, 22, 9, chrome)
-    pen.box(50 + pose.lean * 0.5, 41 + b, 20, 2, 2, (44, 40, 46, 255), 0)
-    pen.box(50 + pose.lean * 0.5, 76 + b, 21, 2.4, 2, (222, 122, 60, 255), 0)
-    x, y = 53 + pose.lean, 55 + b
-    pen.eyes(x, y, 9, 5.6, angry=pose.angry)
-    if pose.angry:
-        pen.arc(x, y + 15, 7, 5, 200, 340)
-    else:
-        pen.arc(x, y + 7, 7, 6, 20, 160)
-    pen.oval(x - 16, y + 12, 3.4, 3.4, (238, 92, 70, 255), 1)
-    front = (54 + pose.hand_front[0] * 1.25, 60 + b + pose.hand_front[1])
-    pen.limb((75, 62 + b), front, 5, (110, 118, 130, 255))
-    pen.oval(*front, 4.4, 4.4, (60, 62, 72, 255))
+    pen.poly([(x + 4, y - 15), (x + 13, y - 15), (x + 19, y - 5), (x + 6, y - 6)], rust, 0.8)
+    pen.poly([(x - 15, y - 5), (x + 18, y - 4), (x + 16, y + 6), (x - 13, y + 5)], dark, 0.6)
+    pen.oval(x - 4, y, 5.6, 5.6, (255, 176, 66, 255), 1)
+    pen.oval(x - 3, y - 1, 2, 2, (255, 246, 210, 255), 0)
+    pen.oval(x + 10, y + 1, 3.2, 3.2, (255, 92, 70, 255) if pose.angry else hazard, 1)
+    for i in range(5):  # riveted jaw
+        pen.box(x - 8 + i * 5, y + 10, 1.5, 2.2, 0.4, (222, 226, 232, 255), 0.7)
+    front = (53 + pose.hand_front[0] * 1.15, 58 + b + pose.hand_front[1])
+    pen.limb((69, 57 + b), front, 6, steel)
+    pen.oval(69, 56 + b, 6, 6, hazard)
+    pen.oval(*front, 4.6, 4.6, dark)
     tool(pen, pose, *front)
 
 
@@ -329,62 +341,106 @@ def crab(pen: Pen, pose: Pose) -> None:
 
 
 def dumpling(pen: Pen, pose: Pose) -> None:
-    b, dough = pose.bob, (240, 218, 172, 255)
-    legs(pen, pose, (222, 190, 138, 255), (110, 74, 48, 255), 12, 80, 9)
-    pen.limb(
-        (24, 62 + b), (48 + pose.hand_back[0] * 1.35, 62 + b + pose.hand_back[1] * 0.7), 8, dough
+    """Basaltling: a walking boulder with glowing cracks."""
+    b, rock, light = pose.bob, (98, 92, 104, 255), (128, 120, 132, 255)
+    dark, lava = (66, 62, 74, 255), (255, 142, 48, 255)
+    legs(pen, pose, dark, (54, 50, 62, 255), 13, 80, 12)
+    hand = (46 + pose.hand_back[0] * 1.35, 64 + b + pose.hand_back[1] * 0.7)
+    pen.limb((24, 56 + b), hand, 10, dark)
+    pen.oval(*hand, 7, 7, rock)
+    cx = 50 + pose.lean * 0.4
+    pen.poly(
+        [
+            (cx - 32, 56 + b),
+            (cx - 25, 34 + b),
+            (cx - 10, 20 + b),
+            (cx + 12, 17 + b),
+            (cx + 27, 32 + b),
+            (cx + 32, 56 + b),
+            (cx + 22, 80 + b),
+            (cx - 20, 81 + b),
+        ],
+        rock,
     )
-    pen.oval(50 + pose.lean * 0.4, 54 + b, 31, 30, dough)
-    for x, y, r in (
-        (30, 46, 2),
-        (38, 70, 2.4),
-        (66, 74, 2),
-        (72, 44, 2.2),
-        (55, 78, 1.8),
-        (28, 62, 1.6),
-    ):
-        pen.oval(x, y + b, r * 1.4, r, (112, 152, 74, 255), 0)
-    pen.box(50, 26 + b, 14, 3, 2, (250, 250, 250, 255))
-    pen.oval(43, 16 + b, 8, 8, (250, 250, 250, 255))
-    pen.oval(58, 16 + b, 8, 8, (250, 250, 250, 255))
-    pen.oval(50, 13 + b, 9, 9, (250, 250, 250, 255), 0)
-    x, y = 54 + pose.lean, 50 + b
-    pen.eyes(x, y, 10, 5, lid=None if pose.angry else (226, 200, 150, 255), angry=pose.angry)
-    pen.oval(x - 17, y + 8, 4, 2.6, (244, 160, 130, 255), 0)
-    pen.oval(x + 17, y + 8, 4, 2.6, (244, 160, 130, 255), 0)
-    pen.arc(x, y + 9, 6, 4, 20, 160)
-    front = (55 + pose.hand_front[0] * 1.35, 62 + b + pose.hand_front[1] * 0.7)
-    pen.limb((78, 62 + b), front, 8, dough)
+    facets = (
+        [(-25, 34), (-10, 20), (-6, 32), (-20, 44)],
+        [(12, 17), (27, 32), (14, 34), (4, 24)],
+        [(-32, 56), (-22, 52), (-16, 70), (-20, 81)],
+    )
+    for facet in facets:
+        pen.poly([(cx + x, y + b) for x, y in facet], light, 0)
+    cracks = (
+        [(-8, 20), (-4, 28), (-10, 34)],
+        [(26, 58), (18, 64), (21, 73), (13, 80)],
+        [(-28, 60), (-20, 63), (-14, 74), (-5, 78)],
+    )
+    for crack in cracks:
+        for width, color in ((4.4, (190, 58, 32, 255)), (2.2, lava)):
+            pen.draw.line(
+                [((cx + x) * pen.k, (y + b) * pen.k) for x, y in crack],
+                fill=color,
+                width=int(width * pen.k),
+                joint="curve",
+            )
+    for x, y, r in ((-20, 31, 4.5), (-15, 25, 5), (-25, 38, 3.6)):  # moss
+        pen.oval(cx + x, y + b, r * 1.3, r, (104, 142, 74, 255), 0)
+    x, y = 54 + pose.lean, 48 + b
+    pen.poly([(x - 20, y - 7), (x + 20, y - 7), (x + 17, y - 1), (x - 17, y - 1)], dark, 0.8)
+    for side in (-1, 1):
+        pen.oval(x + side * 9.5, y + 4, 5, 3.6 if not pose.angry else 2.6, (60, 24, 24, 255), 1)
+        pen.oval(x + side * 9.5 + 1, y + 4, 3.4, 2.4 if not pose.angry else 1.8, lava, 0)
+    pen.poly([(x - 9, y + 15), (x + 9, y + 14), (x + 7, y + 18), (x - 6, y + 19)], dark, 0.8)
+    front = (55 + pose.hand_front[0] * 1.35, 64 + b + pose.hand_front[1] * 0.7)
+    pen.limb((78, 57 + b), front, 10, rock)
+    pen.oval(*front, 7.4, 7.4, light)
     tool(pen, pose, *front)
 
 
 def lumen(pen: Pen, pose: Pose) -> None:
-    b, glass = pose.bob, (255, 238, 140, 255)
-    legs(pen, pose, (96, 104, 118, 255), (58, 62, 74, 255), 6, 82, 5)
-    pen.limb(
-        (40, 72 + b),
-        (50 + pose.hand_back[0], 66 + b + pose.hand_back[1] * 0.6),
-        4.6,
-        (120, 128, 142, 255),
-    )
-    pen.oval(50 + pose.lean, 36 + b, 26, 26, glass)
-    pen.poly([(34, 52 + b), (66, 52 + b), (60, 68 + b), (40, 68 + b)], glass)
-    pen.oval(50 + pose.lean, 38 + b, 23, 23, (255, 246, 180, 255), 0)
-    pen.oval(41 + pose.lean, 24 + b, 6, 4, (255, 255, 255, 255), 0)
-    zig = [(40, 60), (44, 50), (48, 58), (52, 50), (56, 58), (60, 50)]
-    pen.draw.line(
-        [((x) * pen.k, (y + b) * pen.k) for x, y in zig],
-        fill=(255, 150, 50, 255),
-        width=int(1.8 * pen.k),
-    )
-    for i, y in enumerate((70, 75, 80)):
-        pen.box(50, y + b, 12 - i, 2.4, 2, (164, 172, 186, 255), 1.2)
-    x, y = 54 + pose.lean, 36 + b
-    pen.eyes(x, y, 9.5, 5.4, angry=pose.angry)
-    pen.arc(x, y + 8, 5, 4, 10, 170)
-    front = (50 + pose.hand_front[0], 66 + b + pose.hand_front[1] * 0.6)
-    pen.limb((60, 72 + b), front, 4.6, (120, 128, 142, 255))
-    pen.oval(*front, 3.6, 3.6, (58, 62, 74, 255))
+    """Lumenaut: a flame of plasma behind the visor of a containment suit."""
+    b, suit, trim = pose.bob, (62, 70, 104, 255), (232, 190, 88, 255)
+    legs(pen, pose, suit, (40, 44, 66, 255), 7, 78, 7)
+    back = (50 + pose.hand_back[0], 60 + b + pose.hand_back[1] * 0.8)
+    pen.limb((38, 60 + b), back, 6, suit)
+    pen.box(34 + pose.lean * 0.3, 60 + b, 5, 13, 3, (46, 50, 76, 255))
+    cx = 50 + pose.lean * 0.4
+    pen.box(cx, 66 + b, 14, 14, 6, suit)
+    pen.box(cx + 1, 65 + b, 6, 8, 3, (40, 30, 40, 255), 1)
+    pen.oval(cx + 1, 66 + b, 3.6, 5.4, (255, 176, 60, 255), 0)
+    pen.oval(cx + 1, 67 + b, 1.8, 3, (255, 250, 210, 255), 0)
+    x, y = 51 + pose.lean, 33 + b
+    pen.box(x, y + 18, 13, 3, 2, trim)
+    pen.oval(x, y, 23, 22, trim)
+    pen.oval(x + 1, y, 19, 18.4, (66, 30, 52, 255), 1)
+    flick = (pose.step % 2) * 2.5
+    for size, color in (
+        (1.0, (255, 112, 44, 255)),
+        (0.78, (255, 186, 66, 255)),
+        (0.52, (255, 244, 186, 255)),
+    ):
+        base = y + 15
+        pen.poly(
+            [
+                (x + 1 - 15 * size, base - 6 * size),
+                (x + 1 - 13 * size, base - 17 * size),
+                (x + 1 - 6 * size, base - 14 * size),
+                (x + 1 - (3 - flick) * size, base - 31 * size),
+                (x + 1 + 6 * size, base - 17 * size),
+                (x + 1 + (12 + flick * 0.6) * size, base - 22 * size),
+                (x + 1 + 15 * size, base - 6 * size),
+                (x + 1 + 6 * size, base),
+                (x + 1 - 6 * size, base),
+            ],
+            color,
+            0,
+        )
+    for side in (-1, 1):
+        tall = 2.6 if pose.angry else 3.8
+        pen.oval(x + 3 + side * 5.6, y + 4, 2.3, tall, (70, 20, 34, 255), 0)
+    pen.arc(x, y, 15, 14, 190, 250, 2.2, (255, 255, 255, 220))
+    front = (50 + pose.hand_front[0], 60 + b + pose.hand_front[1] * 0.8)
+    pen.limb((62, 60 + b), front, 6, suit)
+    pen.oval(*front, 4.4, 4.4, trim)
     tool(pen, pose, *front)
 
 
@@ -409,67 +465,100 @@ def slime(pen: Pen, pose: Pose) -> None:
 
 
 def vacuum(pen: Pen, pose: Pose) -> None:
-    b, body = pose.bob, (74, 146, 164, 255)
-    pen.oval(32 + pose.leg_b * 0.3, 88, 8, 8, (50, 54, 66, 255))
-    pen.oval(66 + pose.leg_a * 0.3, 88, 8, 8, (50, 54, 66, 255))
-    for x in (32 + pose.leg_b * 0.3, 66 + pose.leg_a * 0.3):
-        pen.oval(x, 88, 3, 3, (170, 178, 192, 255), 0)
-    pen.oval(49, 58 + b, 29, 27, body)
-    pen.box(49, 70 + b, 27, 4, 3, (236, 88, 76, 255), 0)
-    pen.oval(36, 42 + b, 7, 4, (150, 208, 220, 255), 0)
-    end = (62 + pose.hand_front[0] * 1.1, 60 + b + pose.hand_front[1] * 1.3)
-    points = [(56, 34 + b), (66, 20 + b), (82, 24 + b), (88, 40 + b), end]
-    for width, color in ((11, INK), (7.4, (92, 98, 114, 255))):
-        pen.draw.line(
-            [(x * pen.k, y * pen.k) for x, y in points],
-            fill=color,
-            width=int(width * pen.k),
-            joint="curve",
-        )
-    pen.box(end[0], end[1] + 3, 11, 4, 2, (50, 54, 66, 255))
-    x, y = 50 + pose.lean, 52 + b
-    pen.eyes(x, y, 10, 6.2, angry=pose.angry)
-    pen.box(x, y + 12, 7, 2.4, 2, (36, 60, 72, 255), 0.8)
+    """Hollow: an abandoned space suit with nothing but darkness inside."""
+    b, suit, shadow = pose.bob * 1.6 - 3, (206, 208, 200, 255), (150, 154, 152, 255)
+    void, glow = (14, 10, 26, 255), (150, 120, 255, 255)
+    for x, swing in ((42, pose.leg_b), (58, pose.leg_a)):  # floats, feet dangle
+        foot = (x + swing * 0.5 - 1, 90 + b * 0.5)
+        pen.limb((x, 74 + b), foot, 8, shadow)
+        pen.box(foot[0] + 2, foot[1] + 1, 6, 3.4, 2, (104, 108, 114, 255))
+    back = (50 + pose.hand_back[0] * 0.95, 61 + b + pose.hand_back[1])
+    pen.limb((37, 58 + b), back, 7, shadow)
+    cx = 50 + pose.lean * 0.4
+    pen.box(cx - 13, 60 + b, 7, 15, 4, (122, 126, 132, 255))
+    pen.box(cx, 64 + b, 15, 15, 7, suit)
+    pen.poly([(cx + 3, 57 + b), (cx + 11, 60 + b), (cx + 7, 70 + b), (cx + 1, 66 + b)], void, 1)
+    for x, y in ((5, 61), (8, 64), (4, 66)):  # stars inside the tear
+        pen.oval(cx + x, y + b, 0.8, 0.8, (255, 255, 255, 255), 0)
+    pen.box(cx - 7, 61 + b, 4, 3, 1, (206, 74, 66, 255), 0.8)
+    x, y = 52 + pose.lean, 32 + b
+    pen.oval(x, y, 23, 22, suit)
+    pen.oval(x + 3, y + 1, 18, 17, (112, 116, 124, 255), 1)
+    pen.oval(x + 3, y + 1, 16, 15, void, 0)
+    for sx, sy, r in ((-8, -7, 0.9), (12, -5, 0.8), (-6, 9, 0.7), (10, 9, 1), (2, -11, 0.7)):
+        pen.oval(x + 3 + sx, y + 1 + sy, r, r, (226, 222, 255, 255), 0)
+    for side in (-1, 1):
+        wide = 3.4 if pose.angry else 2.6
+        pen.oval(x + 4 + side * 6, y + 1, wide + 1, wide * 0.9 + 1, (72, 50, 140, 255), 0)
+        pen.oval(x + 4 + side * 6, y + 1, wide * 0.8, wide * 0.7, glow, 0)
+    pen.draw.line(  # cracked visor
+        [((x + a) * pen.k, (y + c) * pen.k) for a, c in ((15, -10), (10, -5), (13, -1), (7, 5))],
+        fill=(190, 200, 224, 255),
+        width=int(1.1 * pen.k),
+    )
+    front = (51 + pose.hand_front[0] * 0.95, 61 + b + pose.hand_front[1])
+    pen.limb((63, 58 + b), front, 7, suit)
+    pen.oval(*front, 4.8, 4.8, (104, 108, 114, 255))
+    tool(pen, pose, *front)
 
 
 def clerk(pen: Pen, pose: Pose) -> None:
-    b, grey = pose.bob, (156, 164, 150, 255)
-    legs(pen, pose, (74, 72, 70, 255), (44, 40, 42, 255), 10, 82, 7)
-    pen.limb((30, 58 + b), (48 + pose.hand_back[0] * 1.2, 58 + b + pose.hand_back[1]), 6, grey)
-    pen.poly([(33, 16 + b), (56, 10 + b), (62, 30 + b), (34, 30 + b)], (250, 248, 236, 255))
-    pen.box(50 + pose.lean * 0.4, 53 + b, 23, 30, 3, grey)
-    for y in (68, 78):
-        pen.box(50 + pose.lean * 0.4, y + b, 19, 4, 1.6, (182, 190, 174, 255), 1)
-        pen.box(50 + pose.lean * 0.4, y + b, 5, 1.2, 1, (70, 72, 72, 255), 0)
-    x, y = 53 + pose.lean, 40 + b
-    pen.eyes(x, y, 9, 5, lid=None if pose.angry else (130, 138, 126, 255), angry=pose.angry)
-    for side in (-1, 1):
-        pen.arc(x + side * 9, y, 7.4, 7.4, 0, 360, 1.6, (70, 48, 36, 255))
-    pen.draw.line(
-        [(x - 2) * pen.k, y * pen.k, (x + 2) * pen.k, y * pen.k],
-        fill=(70, 48, 36, 255),
-        width=int(1.6 * pen.k),
-    )
-    pen.arc(x, y + 17, 6, 4, 200, 340)
+    """Paragrafian: a hooded probate officer with a very final stamp."""
+    b, robe, fold = pose.bob, (62, 56, 78, 255), (84, 76, 104, 255)
+    bone, red = (226, 220, 200, 255), (196, 48, 48, 255)
+    sway = pose.leg_a * 0.4
+    pen.limb((34, 56 + b), (50 + pose.hand_back[0] * 1.1, 58 + b + pose.hand_back[1]), 8, robe)
+    cx = 50 + pose.lean * 0.4
     pen.poly(
         [
-            (x - 7, y + 20),
-            (x, y + 23),
-            (x + 7, y + 20),
-            (x + 7, y + 26),
-            (x, y + 23),
-            (x - 7, y + 26),
+            (cx - 13, 46 + b),
+            (cx + 13, 46 + b),
+            (cx + 20, 70 + b),
+            (cx + 24 + sway, 94),
+            (cx + 12 + sway, 91),
+            (cx + 3 + sway, 95),
+            (cx - 8 + sway, 91),
+            (cx - 23 + sway, 94),
+            (cx - 19, 70 + b),
         ],
-        (188, 52, 48, 255),
-        0.8,
+        robe,
     )
-    front = (54 + pose.hand_front[0] * 1.2, 58 + b + pose.hand_front[1])
-    pen.limb((72, 58 + b), front, 6, grey)
+    pen.poly(
+        [(cx - 8, 60 + b), (cx - 4, 60 + b), (cx - 8 + sway, 90), (cx - 15 + sway, 91)], fold, 0
+    )
+    pen.poly([(cx - 4, 50 + b), (cx + 6, 50 + b), (cx + 9, 74 + b), (cx + 1, 78 + b)], bone, 0.8)
+    for i in range(4):
+        pen.box(cx + 2 + i * 0.8, 57 + b + i * 4.4, 3, 0.7, 0.3, (110, 104, 100, 255), 0)
+    x, y = 51 + pose.lean, 32 + b
+    pen.poly(
+        [
+            (x - 21, y + 17),
+            (x - 23, y - 2),
+            (x - 14, y - 19),
+            (x + 1, y - 27),
+            (x + 15, y - 18),
+            (x + 22, y),
+            (x + 19, y + 17),
+        ],
+        robe,
+    )
+    pen.oval(x + 2, y + 2, 15.4, 16, (22, 16, 30, 255), 1)
+    pen.oval(x + 3, y + 3, 11.6, 12.4, bone, 0)
+    for side in (-1, 1):
+        pen.oval(x + 4 + side * 5.2, y + 1, 4, 4.4, (30, 20, 34, 255), 0)
+        pen.oval(x + 4.8 + side * 5.2, y + 1.2, 1.7, 1.7, (255, 84, 72, 255), 0)
+        pen.arc(x + 4 + side * 5.4, y + 1, 5.6, 5.6, 0, 360, 1.2, (214, 176, 86, 255))
+    pen.poly([(x + 3, y + 6), (x + 5, y + 6), (x + 4, y + 9)], (30, 20, 34, 255), 0)
+    for i in range(4):
+        pen.box(x - 0.6 + i * 3.1, y + 12, 0.5, 1.7, 0.1, (90, 78, 74, 255), 0)
+    front = (53 + pose.hand_front[0] * 1.1, 58 + b + pose.hand_front[1])
+    pen.limb((66, 56 + b), front, 8, robe)
+    pen.oval(*front, 4, 4, bone)
     if pose.name == "work":
         tool(pen, pose, *front)
-    else:  # rubber stamp
-        pen.box(front[0], front[1] - 4, 2.4, 5, 1, (150, 92, 52, 255), 1.2)
-        pen.box(front[0], front[1] + 3, 6, 3, 1, (188, 52, 48, 255), 1.2)
+    else:  # the final stamp
+        pen.box(front[0], front[1] - 5, 2.6, 5, 1, (120, 74, 46, 255), 1.2)
+        pen.box(front[0], front[1] + 3, 7, 3.4, 1, red, 1.2)
 
 
 def bot(shell: tuple, eye: tuple, kind: str) -> Callable[[Pen, Pose], None]:
