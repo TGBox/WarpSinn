@@ -8,7 +8,11 @@ on:
 
 jobs:
   lint-and-test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,5 +33,6 @@ jobs:
       - name: Run Tests
         env:
           SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
           ARCADE_HEADLESS: "True"
         run: uv run pytest
