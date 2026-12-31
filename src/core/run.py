@@ -16,7 +16,6 @@ from src.core.shop import add_augment, add_crew, add_drone, add_weapon, make_sho
 from src.core.starmap import Beacon, StarMap, generate, generate_final
 from src.data import events_fights as fights
 from src.data.events_general import EVENTS as GENERAL
-from src.data.events_more import EVENTS as MORE
 from src.data.events_species import EVENTS as SPECIAL
 from src.data.gear import AUGMENTS, DRONES
 from src.data.sectors import DEFEATS, FINAL_SECTOR, SECTORS, VICTORY, SectorDef
@@ -25,9 +24,7 @@ from src.data.species import PLAYABLE, SPECIES
 from src.data.systems import SYSTEMS
 from src.data.weapons import WEAPONS
 
-EVENTS: dict[str, Event] = {
-    e.id: e for e in [*GENERAL, *MORE, *SPECIAL, *fights.QUESTS, *fights.MISC]
-}
+EVENTS: dict[str, Event] = {e.id: e for e in [*GENERAL, *SPECIAL, *fights.QUESTS, *fights.MISC]}
 SCRAP_TIERS = {
     "low": (10, 16, 2.0),
     "med": (20, 30, 3.6),
@@ -158,15 +155,20 @@ class Run:
             return
         if self.rng.random() < 0.55:
             self.view = View(
-                "Du hältst einen Pappbecher ins All. Ein vorbeifliegender Frachter hat Mitleid und füllt "
-                "ihn auf.",
+                (
+                    "Du setzt einen Notruf ab. Ein Frachter hält an, zapft sich zwei Fässer ab und sagt: "
+                    "»Beim Letzten bin ich nicht rangegangen.« Er klingt, als träume er davon."
+                ),
                 [opt("Danke!", out("", fuel=self.rng.randint(2, 4)))],
             )
         elif self.rng.random() < 0.5:
             self._ambush()
         else:
             self.view = View(
-                "Du wartest. Jemand zählt Sterne. Er hat sich verzählt und fängt von vorne an.",
+                (
+                    "Du wartest. Es wird kälter. In der Ferne geht ein Stern aus. Jemand macht einen Strich "
+                    "an die Wand."
+                ),
                 [opt("Weiter warten.", out(""))],
             )
 
@@ -198,8 +200,10 @@ class Run:
             return
         if beacon.kind == "exit" and first:
             self.view = View(
-                "Das Ausfahrtsschild blinkt: »Nächster Sektor: 1 Sprung. Bitte vorher austrinken.« Von hier "
-                "aus kannst du über die Karte den Sektor wechseln.",
+                (
+                    "Das Sprungtor am Sektorrand. Jemand hat »Umkehren zwecklos« hineingeritzt, und darunter, "
+                    "in anderer Schrift: »Stimmt«. Von hier aus kannst du über die Karte den Sektor wechseln."
+                ),
                 [opt("Alles klar.", out(""))],
             )
             return
@@ -376,7 +380,7 @@ class Run:
         return f"{value:+d} {label}" if value else ""
 
     def _fx_fuel(self, value: int) -> str:
-        return self._supply("fuel", value, "Espresso")
+        return self._supply("fuel", value, "Treibstoff")
 
     def _fx_missiles(self, value: int) -> str:
         return self._supply("missiles", value, "Raketen")
@@ -388,7 +392,7 @@ class Run:
         before = self.ship.hull
         self.ship.hull = min(self.ship.hull_max, before + value)
         if self.ship.hull <= 0:
-            self._game_over("Die Hülle hat gekündigt. Fristlos.")
+            self._game_over("Die Hülle gibt nach. Es wird sehr schnell sehr still.")
         change = self.ship.hull - before
         return f"{change:+d} Hülle" if change else ""
 
@@ -551,8 +555,18 @@ class Run:
                 Choice(
                     "Unsichtbar vorbeischleichen.",
                     (
-                        out("Auf Zehenspitzen (metaphorisch) fliegst du vorbei.", 3),
-                        out("Jemand niest.", 1, fight=definition.id),
+                        out(
+                            (
+                                "Ihr gleitet lautlos vorbei. Durch das Fenster drüben sieht man jemanden Waffen putzen "
+                                "und lächeln."
+                            ),
+                            3,
+                        ),
+                        out(
+                            "Jemand niest. Im All hört das keiner, die Sensoren aber schon.",
+                            1,
+                            fight=definition.id,
+                        ),
                     ),
                     "system:cloaking",
                 )
@@ -563,8 +577,17 @@ class Run:
                 Choice(
                     f"Bestechen ({cost} Schrott).",
                     (
-                        out("»Mit Ihnen macht man gern Geschäfte.«", 3, scrap=-cost),
-                        out("»Danke! Und jetzt den Rest.«", 1, scrap=-cost, fight=definition.id),
+                        out(
+                            "»Heute stirbt hier niemand. Schönes Leben noch, solange es dauert.«",
+                            3,
+                            scrap=-cost,
+                        ),
+                        out(
+                            "»Danke! Den Rest holen wir aus dem Wrack.«",
+                            1,
+                            scrap=-cost,
+                            fight=definition.id,
+                        ),
                     ),
                     f"scrap:{cost}",
                 )
@@ -576,13 +599,13 @@ class Run:
                     f"{same.name} mit den Verwandten reden lassen.",
                     (
                         out(
-                            "Es stellt sich heraus, dass man dieselbe Tante hat. Es gibt Proviant statt Prügel.",
+                            "Man kennt sich. Man hat dieselben Leute begraben. Es gibt Treibstoff statt Tod.",
                             2,
                             fuel=2,
                             scrap="low",
                         ),
                         out(
-                            "Es stellt sich heraus, dass man dieselbe Tante hat. Und sie hasst.",
+                            "Man kennt sich. Es geht um eine alte Erbschaft. Sie laden durch.",
                             1,
                             fight=definition.id,
                         ),
@@ -695,14 +718,17 @@ class Run:
                             "Annehmen.",
                             (
                                 out(
-                                    "Man trennt sich in gegenseitigem Misstrauen.",
+                                    (
+                                        "Man trennt sich in gegenseitigem Misstrauen. Beide Seiten zielen, bis die andere außer "
+                                        "Sicht ist."
+                                    ),
                                     scrap=offer,
                                     truce=True,
                                     **extra,
                                 ),
                             ),
                         ),
-                        Choice("»Heute nicht.«", (out("", truce=False),)),
+                        Choice("»Zu spät.«", (out("", truce=False),)),
                     ],
                     "Kapitulation",
                     enemy.definition.crew[0] if enemy.definition.crew else "",
@@ -815,8 +841,9 @@ class Run:
             self.boss_siege += 1
             if self.boss_siege > BOSS_SIEGE_JUMPS:
                 self._game_over(
-                    "TOP 1 hat das Hauptquartier erreicht. Die Große Dauerbesprechung hat begonnen. "
-                    "Jemand teilt gerade seinen Bildschirm. Den falschen."
+                    "Die Endabrechnung hat das Hauptquartier erreicht. Es gab noch einen Funkspruch: »Wo "
+                    "bleibt ihr?« Dann wurden die Sterne ausgeschaltet, einer nach dem anderen, ganz "
+                    "ordentlich."
                 )
             return
         self.boss_clock += 1
@@ -829,7 +856,10 @@ class Run:
     def _boss_fight(self) -> None:
         self._begin(self.build_boss(), None)
         self.view = View(
-            fights.BOSS_INTROS[self.boss_phase], [opt("Einspruch!", out(""))], BOSS.name, "clerk"
+            fights.BOSS_INTROS[self.boss_phase],
+            [opt("Rechnung nicht akzeptiert!", out(""))],
+            BOSS.name,
+            "clerk",
         )
 
     def build_boss(self) -> Ship:
@@ -969,7 +999,8 @@ class Run:
     def give_up(self) -> None:
         """Ends the campaign on request of the player."""
         self._game_over(
-            "Du hast gekündigt. Fristgerecht, in dreifacher Ausfertigung und mit Rückgabe der Kaffeetasse."
+            "Du hast aufgegeben. Der Bordcomputer steuert das Schiff in die nächste Sonne und bedankt "
+            "sich für die gemeinsame Zeit."
         )
 
     def _check_unlocks(self) -> None:

@@ -1,967 +1,1063 @@
-"""Events tied to certain sectors, species and factions."""
+"""Events that belong to a species, a faction or a type of sector."""
 
 from __future__ import annotations
 
 from src.core.event_defs import Event, leave, opt, out
 
 EVENTS = [
-    # ------------------------------------------------------------------ Toastoide
+    # --------------------------------------------------------------- scraplings
     Event(
         "toast_wedding",
-        "Eine Toastoiden-Hochzeit! Zwei Vierschlitz-Modelle geben sich das Stromkabel. Der Pfarrer "
-        "ist ein Waffeleisen.",
+        "Zwei Schrottlinge heiraten. Dabei tauschen sie traditionell je ein lebenswichtiges Bauteil. Es fehlt noch ein "
+        "Trauzeuge mit Lötkolben.",
         (
             opt(
-                "Ein Geschenk überreichen (15 Schrott).",
+                "Trauzeuge sein.",
                 out(
-                    "Es ist das siebte identische Besteckset, aber sie freuen sich und schenken dir eine Drohne.",
-                    scrap=-15,
-                    drone="random",
-                ),
-                req="scrap:15",
-            ),
-            opt(
-                "Den Brautstrauß fangen.",
-                out(
-                    "Es ist ein Bund Schnittlauch. Ein Cousin schließt sich dir an.",
-                    1,
-                    crew="toast",
-                ),
-                out(
-                    "Du rempelst die Schwiegermutter (Industriebackofen) um. Skandal!",
-                    1,
-                    fight="toast",
-                ),
-            ),
-            opt(
-                "Deinen Toastoiden die Rede halten lassen.",
-                out(
-                    "»PLING.« Kein Auge bleibt trocken. Ihr werdet mit Geschenken überhäuft.",
-                    scrap="high",
+                    "Der Kreislauf schließt sich. Beide laufen. Zum Dank bekommst du das Teil, das übrig war.",
+                    2,
                     parts=3,
+                    scrap="med",
+                ),
+                out(
+                    "Es war ein wichtiges Teil übrig. Die Braut nimmt es mit Humor, der Bräutigam nimmt es gar nicht mehr. Du erbst.",
+                    1,
+                    scrap="high",
+                ),
+            ),
+            opt(
+                "Unseren Schrottling löten lassen.",
+                out(
+                    "Perfekte Naht. Man bietet ihm drei Ehen und dir eine Aufrüstung an.",
+                    upgrade="random",
                 ),
                 req="crew:toast",
             ),
-            leave("Leise durch die Hintertür."),
+            leave("Funken werfen und weiter."),
         ),
         tags=("toast",),
         portrait="toast",
     ),
     Event(
         "toast_lab",
-        "Toastoiden-Forscher präsentieren stolz: »Wir haben Brot erfunden, das sich selbst toastet!« "
-        "Es hat das Labor übernommen.",
+        "In einer Werkstatt der Schrottlinge liegen Schiffbrüchige auf Regalen, sauber nach Teilen sortiert. »Wir "
+        "reparieren sie! Meistens zu etwas Nützlichem.«",
         (
             opt(
-                "Das Brot bekämpfen.",
-                out("Nach zähem Ringen ist es Croûtons.", 2, scrap="med", parts=2),
-                out("Es war hartes Brot.", 1, hurt=35, scrap="med"),
-            ),
-            opt(
-                "Aushungern: Alle Butter entfernen.",
-                out("Es wird trocken und gibt auf. Geniale Taktik.", scrap="med"),
-            ),
-            opt(
-                "Einen Knödel als Diplomaten schicken.",
+                "Jemanden zusammenbauen lassen (30 Schrott).",
                 out(
-                    "Teigwaren unter sich. Es wird Frieden geschlossen und ein Handelsabkommen für Soße.",
-                    scrap="high",
-                    augment="random",
+                    "Er besteht aus vier Leuten und kommt trotzdem gut mit sich aus.",
+                    3,
+                    scrap=-30,
+                    crew="random",
                 ),
-                req="crew:dumpling",
+                out(
+                    "Er besteht aus vier Leuten, und die hassen sich.",
+                    1,
+                    scrap=-30,
+                    boarders=("human", 1),
+                    parts=3,
+                ),
+                req="scrap:30",
             ),
+            opt(
+                "Eigene Verletzte abgeben.",
+                out(
+                    "Alle kommen heil zurück. Bei zweien piept es jetzt, wenn sie lügen.",
+                    2,
+                    heal=100,
+                ),
+                out(
+                    "Alle heil. Einer war gar nicht verletzt. Jetzt hat er Rollen.",
+                    1,
+                    heal=60,
+                    xp=("engines", 16),
+                ),
+            ),
+            leave("Alle Finger behalten."),
         ),
         tags=("toast",),
-        kind="distress",
         portrait="toast",
     ),
     Event(
         "toast_warranty",
-        "Ein Toastoid funkt verzweifelt: »Meine Garantie läuft in fünf Minuten ab!«",
+        "»Ihr Schiff nähert sich dem Ende der Garantie«, meldet ein Schrottling und hält schon die Säge. »Wir würden dann "
+        "die Teile abholen.«",
         (
             opt(
-                "Mit Vollgas zum Kundendienst.",
+                "Garantie verlängern (25 Schrott).",
                 out(
-                    "Geschafft! In letzter Sekunde. Der Dank: ein Ersatzteilpaket.",
-                    2,
-                    parts=3,
-                    fuel=-1,
+                    "Er steckt die Säge weg, sichtlich enttäuscht, und zieht dafür alle Schrauben nach.",
+                    scrap=-25,
+                    hull=9,
                 ),
-                out(
-                    "Zu spät. Er ist jetzt ein Oldtimer und möchte die Welt sehen.",
-                    1,
-                    crew="toast",
-                    fuel=-1,
-                ),
-                req="fuel:1",
+                req="scrap:25",
             ),
             opt(
-                "Selbst reparieren.",
-                out("Zwei Schrauben bleiben übrig. Er läuft trotzdem besser.", scrap="med"),
-                req="system:drones",
+                "»Es fliegt noch.«",
+                out(
+                    "»NOCH«, notiert er. Er wartet in Sichtweite. Sein Vorschuss ist aber echt.",
+                    2,
+                    scrap="low",
+                ),
+                out("Er misst das nach. Mit Geschützen.", 1, fight="toast"),
             ),
-            leave("»Garantiert nicht mein Problem.«"),
         ),
-        tags=("toast", "civil"),
-        kind="distress",
+        tags=("toast",),
         portrait="toast",
+        kind="distress",
     ),
-    # ---------------------------------------------------------------- Krabblonier
+    # -------------------------------------------------------------------- crabs
     Event(
         "crab_duel",
-        "Ein Krabblonier-Häuptling versperrt den Weg. »Ein Zweikampf! Schere gegen, äh, was auch immer "
-        "das da an deinen Armen ist.«",
+        "Ein Krabblonier-Häuptling fordert dich zum Duell. »Bis zum Tod! Oder bis zur ersten Häutung, ich habe um vier "
+        "noch einen Termin.«",
         (
             opt(
                 "Annehmen.",
                 out(
-                    "Überraschend: Du gewinnst durch Schnick, Schnack, Schnuck. Er hat immer Schere.",
+                    "Du verlierst Blut, er ein Bein. Er hat noch neun. Respekt, Gelächter, Geschenke.",
                     2,
+                    hurt=35,
                     scrap="high",
+                    weapon="random",
                 ),
-                out("Es wird unschön.", 1, lose_crew=1),
                 out(
-                    "Unentschieden nach Erschöpfung. Ihr teilt euch Algenchips.",
+                    "Er stirbt versehentlich. Laut Brauch bist du jetzt Häuptling. Du trittst zurück, bevor das Ei geliefert wird.",
                     1,
-                    scrap="low",
-                    hurt=30,
+                    scrap="huge",
+                    hurt=20,
                 ),
+                out("Er schummelt. Seine Verwandten auch.", 1, fight="crab"),
             ),
             opt(
-                "Deinen Krabblonier schicken.",
+                "Unseren Krabblonier schicken.",
                 out(
-                    "Schnipp. Vorbei. Der Häuptling überreicht dir ehrfürchtig seine Bordkanone.",
-                    weapon="random",
-                    scrap="med",
+                    "Drei Minuten Klackern, dann umarmen sie sich. Einer lässt dabei einen Arm da. Trophäe!",
+                    scrap="huge",
                 ),
                 req="crew:crab",
             ),
-            opt(
-                "Knoblauchbutter vorzeigen.",
-                out("Panik bricht aus. Sie lassen beim Fliehen alles fallen.", scrap="med"),
-                req="crew:dumpling",
-            ),
-            opt("Ablehnen.", out("»Feigling! Dann eben alle!«", fight="crab")),
+            leave("Den Termin um vier vorziehen."),
         ),
-        tags=("crab", "hostile"),
+        tags=("crab",),
         portrait="crab",
     ),
     Event(
         "crab_nursery",
-        "Du landest versehentlich in einem Krabblonier-Kindergarten. Vierzig kleine Scheren drehen "
-        "sich zu dir um. »SPIELEN!«",
+        "Ein Brutschiff der Krabblonier. Zehntausend Eier, ein müder Vater. »Neun Tage noch. Dann fressen sie mich. Es ist "
+        "die schönste Zeit im Leben.«",
         (
             opt(
-                "Fangen spielen.",
+                "Einen Tag lang aufpassen.",
                 out(
-                    "Du wurdest gefangen. Vierzigmal. Die Erzieherin gibt dir ein Fleißsternchen und Schrott.",
+                    "Nur zwölf schlüpfen. Nur vier beißen. Eins folgt dir bis aufs Schiff.",
                     2,
-                    hurt=30,
-                    scrap="med",
+                    crew="crab",
+                    hurt=20,
                 ),
                 out(
-                    "Eines der Kleinen hat sich im Frachtraum versteckt und ist jetzt, nun ja, ausgewachsen.",
+                    "Alle schlüpfen. Ihr überlasst dem Vater die Ehre und flieht mit der Haushaltskasse.",
                     1,
-                    crew="crab",
+                    scrap="high",
                 ),
             ),
             opt(
-                "Eine Geschichte vorlesen.",
+                "Einen Knochen dalassen.",
                 out(
-                    "»Die kleine Raupe Nimmersatt gegen Godzilla«. Riesenerfolg.",
-                    scrap="low",
-                    heal=30,
+                    "Das gibt ihm zwei Stunden. Er zahlt dafür, was er hat. Er braucht es nicht mehr.",
+                    scrap="med",
+                    hurt=10,
                 ),
             ),
-            leave("Rückwärts hinausgehen. Nein, seitwärts."),
+            leave("Alles Gute wünschen. Es sind neun gute Tage."),
         ),
         tags=("crab",),
         portrait="crab",
+        kind="distress",
     ),
     Event(
         "crab_buffet",
-        "Ein Krabblonier-Restaurant wirbt mit »All you can zwick«. Hinten in der Küche ruft jemand "
-        "um Hilfe.",
+        "Einladung zum Festmahl der Krabblonier. Auf der Karte steht »Überraschungsgast«. Der Stuhl hat Riemen.",
         (
             opt(
-                "Die Küche stürmen.",
-                out("Du befreist den Tellerwäscher. Er schließt sich dir an.", 2, crew="random"),
+                "Trotzdem hinsetzen.",
                 out(
-                    "Es war der Koch. Er rief: »Hilfe, der Nudelauflauf ist zu gut!« Peinlich.",
+                    "Der Überraschungsgast ist jemand anders. Er war köstlich. Ihr fragt nicht.",
+                    2,
+                    heal=60,
+                    scrap="med",
+                ),
+                out(
+                    "Ihr seid gar nicht der Gast. Ihr seid die Beilage.",
                     1,
-                    scrap=-10,
-                    fight="crab",
+                    boarders=("crab", 2),
+                    scrap="low",
                 ),
             ),
             opt(
-                "Das Buffet stürmen.",
-                out("Vier Teller später bist du im Frieden mit der Galaxis.", heal=100, scrap=-8),
-                req="scrap:8",
+                "Lieber einen Gefangenen freikaufen (25 Schrott).",
+                out(
+                    "»Der ist aber schon mariniert.« Er riecht noch wochenlang gut.",
+                    scrap=-25,
+                    crew="human",
+                ),
+                req="scrap:25",
             ),
-            leave(),
+            leave("Leider schon gegessen worden."),
         ),
         tags=("crab",),
-        kind="distress",
         portrait="crab",
     ),
-    # ------------------------------------------------------------------ Knödeloide
+    # ------------------------------------------------------------------ basalts
     Event(
         "dumpling_oma",
-        "Eine uralte Knödeloidin funkt dich an: »Ihr seid ja ganz dünn! Kommt sofort essen!« Es ist "
-        "keine Bitte.",
+        "Eine Basaltling-Großmutter, 40.000 Jahre alt, mustert euch. »Ihr Weichen. Kaum lernt man eure Namen, seid ihr "
+        "schon wieder tot.«",
         (
             opt(
-                "Essen kommen.",
+                "Zu ihr setzen.",
                 out(
-                    "Nach neun Portionen darfst du gehen. Du bekommst Reste mit. Die Reste wiegen 200 Kilo und "
-                    "dichten die Hülle ab.",
-                    3,
-                    heal=100,
-                    hull=6,
-                ),
-                out("Du sagst »danke, ich bin satt«. Totenstille. Fehler.", 1, fight="dumpling"),
-            ),
-            opt(
-                "Nach dem Rezept fragen.",
-                out(
-                    "Sie flüstert es nur deinem Knödeloiden zu. Er weint. Danach ist er ein anderer Kloß.",
-                    augment="nano_med",
-                ),
-                req="crew:dumpling",
-            ),
-            leave("Höflich ablehnen und sehr schnell fliegen."),
-        ),
-        tags=("dumpling", "civil"),
-        portrait="dumpling",
-    ),
-    Event(
-        "dumpling_mine",
-        "Knödeloide bauen Semmelbrösel ab. Der Stollen ist eingestürzt, drei Bergleute sind "
-        "paniert.",
-        (
-            opt(
-                "Mit Lasern freischießen.",
-                out("Knusprig, aber am Leben! Sie teilen die Ausbeute.", 2, scrap="high"),
-                out(
-                    "Zu heiß. Jetzt sind sie frittiert. Man ist geteilter Meinung.", 1, scrap="low"
-                ),
-            ),
-            opt(
-                "Einen Knödel hineinrollen.",
-                out(
-                    "Er drückt den Schutt einfach weg. Mit dem Bauch. Einer der Kumpel kommt mit.",
-                    crew="dumpling",
-                    scrap="med",
-                ),
-                req="crew:dumpling",
-            ),
-            leave(),
-        ),
-        tags=("dumpling",),
-        kind="distress",
-        portrait="dumpling",
-    ),
-    Event(
-        "dumpling_sauce",
-        "Ein Tanker mit 40.000 Litern Bratensoße hat ein Leck. Drei Fraktionen streiten bereits "
-        "um die Pfütze.",
-        (
-            opt(
-                "Abdichten helfen.",
-                out("Die Reederei zahlt gut. Der Geruch bleibt für immer im Schiff.", scrap="high"),
-            ),
-            opt(
-                "Einen Löffel nehmen.",
-                out("Exzellent. Die Besatzung ist gestärkt.", 1, heal=60),
-                out("Man hat dich gesehen. SOSSENDIEB!", 1, fight="dumpling"),
-            ),
-            opt(
-                "Alles aufsaugen.",
-                out(
-                    "Dein Saugoid ist voll. Sehr voll. Und sehr glücklich. Du verkaufst den "
-                    "Beutel.",
-                    scrap="high",
-                    fuel=2,
-                ),
-                req="crew:vacuum",
-            ),
-        ),
-        tags=("dumpling", "hostile"),
-        portrait="dumpling",
-    ),
-    # ------------------------------------------------------------------- Lumenauten
-    Event(
-        "lumen_blackout",
-        "Stromausfall bei den Lumenauten. Eine ganze Stadt sitzt im Dunkeln und erzählt sich "
-        "Gruselgeschichten über Energiesparmodi.",
-        (
-            opt(
-                "Die Notbatterie anschließen.",
-                out(
-                    "Es werde Licht! Sie überhäufen dich mit Dankesstrahlen.",
-                    scrap="high",
-                    upgrade="random",
-                ),
-                req="system:battery",
-            ),
-            opt(
-                "Kurbeln.",
-                out("Sechs Stunden Handkurbel. Muskelkater, aber Ruhm.", scrap="med", fleet=1),
-            ),
-            opt(
-                "Deinen Lumenauten eine Rede halten lassen.",
-                out(
-                    "»Freunde, das Licht war immer in uns.« Alle gehen an. Einer kommt mit.",
-                    crew="lumen",
-                ),
-                req="crew:lumen",
-            ),
-            leave("Im Dunkeln ist gut munkeln."),
-        ),
-        tags=("lumen",),
-        kind="distress",
-        portrait="lumen",
-    ),
-    Event(
-        "lumen_quiz",
-        "Ein Lumenaut in Robe: »Beantworte meine Frage und sei erleuchtet: Wie viele von uns braucht "
-        "man, um einen Menschen einzuschrauben?«",
-        (
-            opt("»Einen.«", out("»Pragmatisch.« Er gibt dir Kleingeld.", scrap="low")),
-            opt(
-                "»Keinen. Er schraubt sich selbst rein.«",
-                out(
-                    "Schallendes Klirren. Er lacht, bis ihm ein Glühdraht "
-                    "reißt, und schenkt dir Ausrüstung.",
-                    item="random",
-                ),
-            ),
-            opt(
-                "»Das ist Diskriminierung.«",
-                out(
-                    "»Richtig!« Er umarmt dich. Du hast jetzt leichte Verbrennungen.",
-                    1,
-                    hurt=15,
-                    scrap="high",
-                ),
-                out("»ALLES IST DISKRIMINIERUNG!« Er wird sehr hell.", 1, fight="lumen"),
-            ),
-        ),
-        tags=("lumen", "civil"),
-        portrait="lumen",
-    ),
-    Event(
-        "lumen_moths",
-        "Ein Lumenauten-Frachter wird von weltraumgroßen Motten verfolgt. »HILFE, SIE LIEBEN MICH!«",
-        (
-            opt(
-                "Die Motten vertreiben.",
-                out("Du wedelst mit einem Handtuch. Überraschend wirksam.", 2, scrap="med", fuel=2),
-                out(
-                    "Die Motten fressen ein Loch in deine Hülle. Sie dachten, es sei Kaschmir.",
-                    1,
-                    breach=1,
-                    scrap="med",
-                ),
-            ),
-            opt(
-                "Die Beleuchtung tarnen.",
-                out("Licht aus, Motten weg. Der Frachter ist begeistert.", scrap="high"),
-                req="system:cloaking",
-            ),
-            leave("Wahre Liebe soll man nicht stören."),
-        ),
-        tags=("lumen", "civil"),
-        kind="distress",
-        portrait="lumen",
-    ),
-    # ------------------------------------------------------------------ Glibberaner
-    Event(
-        "slime_poker",
-        "Ein Glibberaner lädt zum Pokern. »Keine Sorge, ich lese KEINE Gedanken«, sagt er, bevor du "
-        "etwas denken konntest.",
-        (
-            opt(
-                "Mitspielen (20 Schrott).",
-                out(
-                    "Du denkst die ganze Zeit an Elefanten in Tutus. Er verliert die Fassung und das Spiel.",
-                    1,
-                    scrap="high",
-                ),
-                out(
-                    "Er nennt deine Karten, deine Kontonummer und deinen Schulschwarm.",
+                    "Sie erzählt eine Geschichte. Sie dauert zwei Tage und war die Einleitung. Danach hält alles besser, auch ihr.",
                     2,
+                    hull=8,
+                    fleet=1,
+                ),
+                out(
+                    "Sie gibt jedem einen Splitter von sich selbst. Er ist warm und heilt.",
+                    2,
+                    heal=100,
+                ),
+            ),
+            opt(
+                "Ihren Enkel mitnehmen.",
+                out(
+                    "»Bring ihn zurück, bevor die Sonne ausgeht.« Er ist 3000 und fragt alle zwei Minuten, ob ihr schon tot seid.",
+                    crew="dumpling",
                     scrap=-20,
                 ),
                 req="scrap:20",
             ),
+            leave("»Bis gleich«, sagt sie. Sie meint: nie."),
+        ),
+        tags=("dumpling",),
+        portrait="dumpling",
+    ),
+    Event(
+        "dumpling_mine",
+        "Eine Mine der Menschen in einem schlafenden Basaltling. Er hat die Größe einer Stadt. Seit gestern zuckt er im "
+        "Schlaf.",
+        (
             opt(
-                "Deinen Glibberaner spielen lassen.",
+                "Schnell noch mitgraben.",
                 out(
-                    "Beide starren sich eine Stunde lang an. Dann seufzt er "
-                    "und schiebt dir alles rüber.",
+                    "Ihr holt Erz aus der Hüfte. Er seufzt und dreht sich nicht um. Glück gehabt.",
+                    2,
+                    scrap="huge",
+                ),
+                out(
+                    "Er dreht sich um. Die Mine ist jetzt ein Fleck, ihr beinahe auch.",
+                    1,
+                    hull=-6,
                     scrap="high",
+                ),
+            ),
+            opt(
+                "Die Bergleute herausholen.",
+                out(
+                    "Alle sind draußen, bevor er gähnt. Die Bergleute zahlen in Rohdiamanten und Panik.",
+                    2,
+                    scrap="high",
+                ),
+                out("Einer will bleiben, bei dir.", 1, crew="human", scrap="low"),
+            ),
+            leave("Auf Zehenspitzen vorbei."),
+        ),
+        tags=("dumpling",),
+        kind="distress",
+    ),
+    Event(
+        "dumpling_sauce",
+        "Zwei Basaltlinge streiten seit 900 Jahren um einen Satz Schachfiguren. Sie bitten dich, den nächsten Zug zu "
+        "machen, weil Weiß inzwischen verwittert ist.",
+        (
+            opt(
+                "Für Weiß ziehen.",
+                out(
+                    "Matt in einem Zug. Schwarz hatte es seit 700 Jahren kommen sehen. Beide sind frei und verschenken das Brett aus Panzerstahl.",
+                    2,
+                    scrap="high",
+                    hull=4,
+                ),
+                out("Der Springer war gar kein Springer. Er war ihr Bruder.", 1, fight="dumpling"),
+            ),
+            opt(
+                "Das Brett umwerfen.",
+                out(
+                    "Stille. Dann das erste Lachen seit 900 Jahren. Ein Mond zerbricht davon. Es liegen jetzt überall gute Steine herum.",
+                    scrap="med",
+                    hull=-2,
+                ),
+            ),
+            leave("Du kommst in 100 Jahren wieder."),
+        ),
+        tags=("dumpling",),
+        portrait="dumpling",
+    ),
+    # ------------------------------------------------------------------- lumens
+    Event(
+        "lumen_blackout",
+        "Eine Lumenauten-Station erlischt langsam. »Wir leben nur zwölf Jahre, aber sehr hell«, flackert ihr Sprecher. »Bei "
+        "uns ist heute Elfter Dreizehnter.«",
+        (
+            opt(
+                "Zwei Brennzellen spenden.",
+                out(
+                    "Sie leuchten auf wie am ersten Tag. Einer kommt mit, um in der kurzen Zeit noch etwas zu sehen.",
+                    2,
+                    fuel=-2,
+                    crew="lumen",
+                ),
+                out(
+                    "Sie leuchten auf, feiern und bezahlen mit ihrer Rente. Die braucht dort nie jemand.",
+                    2,
+                    fuel=-2,
+                    scrap="huge",
+                ),
+                req="fuel:2",
+            ),
+            opt(
+                "Beim Erlöschen dabei sein.",
+                out(
+                    "Es ist wunderschön. Sie vermachen euch die Kondensatoren.",
+                    scrap="med",
+                    parts=2,
+                ),
+            ),
+            leave("Das Licht ausmachen? Machen sie selbst."),
+        ),
+        tags=("lumen",),
+        portrait="lumen",
+        kind="distress",
+    ),
+    Event(
+        "lumen_quiz",
+        "Ein Orden der Lumenauten bewacht einen toten Stern. »Beantworte die Frage, Sterblicher: Was bleibt, wenn das "
+        "Licht geht?«",
+        (
+            opt(
+                "»Die Stromrechnung.«",
+                out(
+                    "Der Orden schweigt. Dann flackert jemand vor Lachen. Du bekommst, was sie bewachen. Sie brauchten nur einen Grund.",
+                    2,
                     augment="random",
                 ),
-                req="crew:slime",
+                out("Das war die falsche Religion für diesen Witz.", 1, fight="lumen"),
             ),
-            leave("»Ich weiß, dass du gehst.« Ja, tschüss."),
-        ),
-        tags=("slime", "nebula"),
-        portrait="slime",
-    ),
-    Event(
-        "slime_therapy",
-        "Eine Glibberaner-Praxis im Nebel: »Therapie. Wir wissen schon, was los ist.«",
-        (
             opt(
-                "Einen Termin nehmen (15 Schrott).",
+                "»Die Dunkelheit.«",
                 out(
-                    "»Es ist deine Mutter.« Alle fühlen sich besser und lernen etwas über sich.",
-                    scrap=-15,
-                    heal=100,
-                    xp=("combat", 5),
-                ),
-                req="scrap:15",
-            ),
-            opt(
-                "Im Wartezimmer Zeitschriften lesen.",
-                out(
-                    "Ausgabe von 1987. Darin: ein Gutschein und eine Sternenkarte.",
-                    reveal=True,
-                    scrap="low",
-                ),
-            ),
-            leave("»Ablehnung. Interessant.«"),
-        ),
-        tags=("slime", "nebula"),
-        portrait="slime",
-    ),
-    Event(
-        "slime_trap",
-        "»Hilfe, wir sind ganz harmlos und in Not!«, blubbert es aus dem Nebel. »Und wir haben "
-        "GARANTIERT keine Waffen!«",
-        (
-            opt(
-                "Hinfliegen und helfen.",
-                out("Überraschung: Sie hatten Waffen.", 2, fight="slime", hazard="nebula"),
-                out(
-                    "Überraschung: Es stimmt! Sie schämen sich für ihre Formulierung und belohnen dich.",
-                    1,
-                    scrap="high",
-                ),
-            ),
-            opt(
-                "Zurückdenken: »Ich weiß Bescheid.«",
-                out("»Oh. Peinlich.« Sie zahlen Schweigegeld.", scrap="med"),
-                req="crew:slime",
-            ),
-            leave("Winken und weiter."),
-        ),
-        tags=("slime", "nebula"),
-        kind="distress",
-        portrait="slime",
-    ),
-    # --------------------------------------------------------------------- Saugoide
-    Event(
-        "vacuum_parking",
-        "Ein Saugoid saugt einen Parkplatz. Der Parkplatz ist 9.000 Kilometer lang. »Nur noch die "
-        "Ecken!«, ruft er seit drei Jahrhunderten.",
-        (
-            opt(
-                "Beim Saugen helfen.",
-                out("Zwischen den Fugen: Münzen aus sieben Epochen!", 2, scrap="high", fleet=1),
-                out(
-                    "Du hast einen Teppichfaden erwischt. Der Parkplatz ribbelt sich auf.",
-                    1,
-                    hull=-3,
+                    "»Richtig. Und jetzt haben alle schlechte Laune.« Immerhin ein kleines Preisgeld.",
                     scrap="med",
                 ),
             ),
             opt(
-                "Den Beutel wechseln.",
-                out("Er weint Staub. »So nett war noch keiner.« Er kommt mit.", crew="vacuum"),
-                req="parts:1",
+                "Unseren Lumenauten antworten lassen.",
+                out(
+                    "»Ich.« Eine Minute Ehrfurcht. Dann laden sie euch die Zellen bis zum Rand.",
+                    fuel=5,
+                    scrap="med",
+                ),
+                req="crew:lumen",
             ),
-            leave("Vorsichtig drüberfliegen, ist noch feucht."),
+        ),
+        tags=("lumen",),
+        portrait="lumen",
+    ),
+    Event(
+        "lumen_moths",
+        "Schwarmwesen aus dem Dunkel fressen eine Lumenauten-Kolonie auf, Licht für Licht. Das letzte Haus funkt sehr "
+        "leise.",
+        (
+            opt(
+                "Alle Scheinwerfer an!",
+                out(
+                    "Der Schwarm kommt zu dir statt zu ihnen. Die Hülle ist angeknabbert, die Kolonie rettet dich und zahlt.",
+                    2,
+                    hull=-4,
+                    scrap="huge",
+                ),
+                out("Der Schwarm hat einen Hirten. Er ist nicht erfreut.", 1, fight="slime"),
+            ),
+            opt(
+                "Auch das Licht ausmachen und warten.",
+                out(
+                    "Es wird sehr still. Am Morgen gehört dir, was das letzte Haus nicht mehr braucht. Ihr redet nie darüber.",
+                    scrap="high",
+                ),
+            ),
+            leave("Unbeleuchtet weiter."),
+        ),
+        tags=("lumen",),
+        kind="distress",
+    ),
+    # ------------------------------------------------------------------- slimes
+    Event(
+        "slime_poker",
+        "Vier Glibberaner spielen Karten. Alle kennen alle Blätter. Es geht seit Jahren nur noch darum, wer zuerst weint.",
+        (
+            opt(
+                "Mitspielen (20 Schrott).",
+                out(
+                    "Du denkst fest an dein schlimmstes Erlebnis. Alle vier brechen zusammen. Der Topf gehört dir.",
+                    2,
+                    scrap="huge",
+                ),
+                out("Sie denken gemeinsam zurück. Du weinst drei Tage.", 1, scrap=-20, hurt=15),
+                req="scrap:20",
+            ),
+            opt(
+                "Den Leerling mitspielen lassen.",
+                out(
+                    "In seinem Kopf ist nichts. Absolut nichts. Die Glibberaner verlassen schreiend den Tisch.",
+                    scrap="huge",
+                ),
+                req="crew:vacuum",
+            ),
+            leave("»Wir wussten, dass du kneifst.«"),
+        ),
+        tags=("slime",),
+        portrait="slime",
+    ),
+    Event(
+        "slime_therapy",
+        "Ein Glibberaner bietet Gedächtnisreinigung an. »Ich esse schlimme Erinnerungen. Heute besonders gern Kriege und "
+        "Kindheiten.«",
+        (
+            opt(
+                "Alle zur Reinigung.",
+                out(
+                    "Alle sind wie neu. Niemand weiß mehr, warum die Tür zu Kabine 4 zugeschweißt ist.",
+                    2,
+                    heal=100,
+                ),
+                out(
+                    "Er hat sich vergriffen. Jemand hat seinen Namen vergessen und seinen Vertrag.",
+                    1,
+                    lose_crew=1,
+                    scrap="high",
+                ),
+            ),
+            opt(
+                "Ihm eine Erinnerung verkaufen.",
+                out(
+                    "Er kaut lange. »Du hast das getan? Und lachst darüber?« Er zahlt und rückt ein Stück ab.",
+                    scrap="high",
+                ),
+            ),
+            leave("Die Albträume sind das Einzige, was hier noch dir gehört."),
+        ),
+        tags=("slime",),
+        portrait="slime",
+    ),
+    Event(
+        "slime_trap",
+        "Ein Notruf mit der Stimme deiner Mutter. Sie kennt deinen Spitznamen. Sie ist seit neun Jahren tot.",
+        (
+            opt(
+                "Hinfliegen.",
+                out(
+                    "Ein junger Glibberaner, allein, hat nach etwas Vertrautem gesucht und sich vertan. Er kommt mit.",
+                    1,
+                    crew="slime",
+                ),
+                out(
+                    "Sie hat zwei Freundinnen mitgebracht.",
+                    1,
+                    fight="slime",
+                    win=out(
+                        "In ihrem Wrack: Hunderte Stimmen auf Band. Und die Wertsachen dazu.",
+                        scrap="huge",
+                    ),
+                ),
+            ),
+            opt(
+                "»Du hast mich nie so genannt.«",
+                out(
+                    "Pause. »Stimmt. Verzeihung.« Sie überweist dir eine Entschädigung.",
+                    scrap="med",
+                ),
+            ),
+            leave("Weiter. Nicht umdrehen."),
+        ),
+        tags=("slime",),
+        kind="distress",
+    ),
+    # ------------------------------------------------------------------ hollows
+    Event(
+        "vacuum_parking",
+        "Hunderte leere Raumanzüge stehen in Reih und Glied im All und starren in dieselbe Richtung. Jetzt starren sie zu "
+        "dir.",
+        (
+            opt(
+                "Zurückstarren.",
+                out(
+                    "Nach einer Stunde nickt einer und steigt ein. Er ist angenehm still und unangenehm leer.",
+                    2,
+                    crew="vacuum",
+                ),
+                out("Du blinzelst zuerst.", 1, boarders=("vacuum", 2), scrap="med"),
+            ),
+            opt(
+                "Unseren Leerling fragen.",
+                out(
+                    "»Bushaltestelle«, erklärt er. Sie teilen ihren Proviant mit euch: Es sind Brennzellen. Hoffentlich.",
+                    fuel=5,
+                ),
+                req="crew:vacuum",
+            ),
+            leave("Rückwärts hinaus."),
         ),
         tags=("vacuum",),
         portrait="vacuum",
     ),
     Event(
         "vacuum_hole",
-        "Kein schwarzes Loch. Nur ein sehr ehrgeiziger Saugoid auf Stufe 9.",
+        "Ein Loch im Weltraum. Kein Schwarzes. Einfach eins, wo nichts mehr ist, nicht einmal Entfernung. Jemand hat "
+        "eine Leiter hineingestellt.",
         (
             opt(
-                "Vollschub weg!",
-                out("Knapp. Eine Antenne ist weg.", 2, hull=-2),
-                out("Ein Teil deiner Vorräte ist jetzt in seinem Beutel.", 1, missiles=-3),
-            ),
-            opt(
-                "Den Stecker ziehen.",
+                "Hinuntersteigen.",
                 out(
-                    "Stille. Ganz viel Stille. Und ein Berg Zeug, das er eingesaugt hatte.",
+                    "Unten liegt alles, was je verloren ging. Socken kaum, Flotten viele.",
+                    2,
+                    item="random",
                     scrap="high",
-                    missiles=3,
                 ),
-                req="system:teleporter",
+                out(
+                    "Einer steigt hinunter. Zwei steigen herauf. Beide sind überzeugt, der Richtige zu sein, und einer hat recht.",
+                    1,
+                    crew="human",
+                    hurt=25,
+                ),
+                out("Die Leiter war ein Köder.", 1, lose_crew=1, scrap="huge"),
             ),
             opt(
-                "Einen Teppich hinwerfen.",
-                out(
-                    "Er verschluckt sich. Du nutzt die Gelegenheit zum Angriff. Er leider auch.",
-                    fight="vacuum",
-                ),
+                "Die Leiter mitnehmen.",
+                out("Unten ruft jemand. Gute Leiter, reines Titan.", scrap="med"),
             ),
+            leave("Abdecken und weiter."),
         ),
-        tags=("vacuum", "hostile"),
-        portrait="vacuum",
+        tags=("vacuum",),
     ),
-    # ----------------------------------------------------------------- Paragrafianer
+    # ----------------------------------------------------------------- lawyers
     Event(
         "clerk_permit",
-        "»Haben Sie eine Genehmigung für diese Genehmigung?« Eine Schranke mitten im All. Links und "
-        "rechts davon: unendlich viel Platz.",
+        "»Laut Akte sind Sie seit Dienstag verstorben«, sagt ein Paragrafianer. »Mein Beileid. Ihr Schiff geht an die "
+        "Erben. Also an uns.«",
         (
             opt(
-                "Die Gebühr zahlen (18 Schrott).",
+                "Widerspruch einlegen (15 Schrott).",
                 out(
-                    "Du bekommst einen Stempel. Er ist wunderschön. Dahinter "
-                    "liegt eine sichere Route.",
-                    scrap=-18,
-                    fleet=-2,
+                    "Leben genehmigt, befristet bis Ende des Quartals. Die Erbmasse wird anteilig erstattet.",
+                    2,
+                    scrap="med",
                 ),
-                req="scrap:18",
-            ),
-            opt(
-                "Einfach außen herum fliegen.",
-                out("Hinter dir hörst du jemanden hyperventilieren.", 2),
-                out("»ORDNUNGSWIDRIGKEIT!«", 1, fight="clerk"),
-            ),
-            opt(
-                "Formular 27b vorlegen.",
                 out(
-                    "Dein Paragrafianer hat IMMER ein Formular 27b dabei. Applaus im "
-                    "gesamten Amt. Man erstattet dir Gebühren zurück.",
+                    "Abgelehnt. »Tote sind nicht antragsberechtigt.« Die Pfändung beginnt.",
+                    1,
+                    scrap=-15,
+                    fight="clerk",
+                ),
+                req="scrap:15",
+            ),
+            opt(
+                "Spuken.",
+                out(
+                    "Laut Vorschrift stehen Gespenstern Sonderzahlungen zu. Es gibt ein Formular. Es gibt immer ein Formular.",
+                    2,
                     scrap="high",
                 ),
+                out("Der Exorzist ist verbeamtet und sehr gründlich.", 1, hurt=30),
+            ),
+            opt(
+                "Unseren Paragrafianer vorschicken.",
+                out("Er lässt den Beamten für tot erklären. Du erbst.", scrap="huge"),
                 req="crew:clerk",
             ),
         ),
-        tags=("clerk", "zob", "civil"),
+        tags=("clerk",),
         portrait="clerk",
     ),
     Event(
         "clerk_queue",
-        "Eine Warteschlange zieht sich durch drei Sonnensysteme. Niemand weiß, wofür. Alle sind sich "
-        "einig, dass es sich lohnt.",
+        "Eine Warteschlange im All, elf Lichtminuten lang. Die vorderen sind Skelette. Sie sind bald dran.",
         (
             opt(
                 "Anstellen.",
                 out(
-                    "Nach neun Stunden bist du dran. Es gibt kostenlose Kugelschreiber! Und eine Waffe.",
+                    "Nach vier Stunden stirbt genug vor euch weg. Der Schalter gibt euch, was der Vorletzte beantragt hatte: ein Waffensystem.",
                     2,
                     weapon="random",
-                    fleet=2,
+                    fleet=1,
                 ),
-                out("Du bist dran. »Wir schließen jetzt.«", 1, fleet=2),
+                out("Am Schalter: »Mittagspause bis zum Hitzetod des Universums.«", 1, scrap="low"),
             ),
             opt(
-                "»Ich hab nur eine kurze Frage!«",
-                out("Niemand wagt zu widersprechen. Du bekommst alles sofort.", 1, item="random"),
-                out("Die Menge wird zum Mob.", 1, fight="clerk"),
+                "Die Vorderen um ihre Wartemarken bitten.",
+                out("Niemand widerspricht. In den Taschen ist noch Kleingeld.", scrap="high"),
             ),
-            leave("Weg hier, bevor man dir eine Nummer gibt."),
+            leave("So viel Leben hast du nicht."),
         ),
         tags=("clerk",),
-        portrait="clerk",
     ),
     Event(
         "clerk_lost",
-        "Ein junger Paragrafianer schwebt vor seinem Amt. Man hat ihn suspendiert, weil er einem "
-        "Bürger geholfen hat.",
+        "Ein junger Paragrafianer treibt in einem Rettungsboot. Er sollte ein Todesurteil zustellen und hat sich verflogen. "
+        "Es ist auf deinen Namen.",
         (
             opt(
-                "Ihn anheuern.",
+                "Annahme verweigern.",
                 out(
-                    "»Ich darf helfen? Einfach so? OHNE FORMULAR?« Er zittert vor Glück.",
+                    "»Oh. Dann muss ich das zurückgeben. Dann muss ich zurück.« Er weint Tinte. Er bleibt lieber bei dir.",
                     crew="clerk",
                 ),
             ),
             opt(
-                "Seinen Chef zur Rede stellen.",
+                "Die Adresse ändern.",
                 out(
-                    "Der Chef sucht noch nach dem Beschwerdeformular, als du seinen Schreibtisch ausräumst.",
-                    1,
+                    "Es geht jetzt an den Absender. Der Junge ist begeistert, wie flexibel das Recht ist, und teilt sein Porto.",
                     scrap="high",
                 ),
-                out("Der Chef hat ein Beschwerdeformular. Und einen Kreuzer.", 1, fight="clerk"),
             ),
-            leave(),
+            leave("Winken und nicht unterschreiben."),
         ),
         tags=("clerk",),
-        kind="distress",
         portrait="clerk",
+        kind="distress",
     ),
-    # ------------------------------------------------------------------------ Piraten
+    # ------------------------------------------------------------------ pirates
     Event(
         "pirate_toll",
-        "»Harr! Schutzgeld! Wir schützen dich vor, äh, uns!« Der Piratenkapitän liest vom Zettel ab.",
+        "»Schutzgeld!«, ruft ein Pirat. »Wovor?« »Vor mir!« Ehrlichkeit ist selten hier draußen.",
         (
             opt(
-                "Zahlen (20 Schrott).",
-                out("»Harr, danke! Beleg gibt's per Post.«", scrap=-20),
+                "20 Schrott zahlen.",
+                out(
+                    "Er beschützt dich gewissenhaft vor sich selbst und nennt dir eine sichere Route.",
+                    scrap=-20,
+                    reveal=True,
+                ),
                 req="scrap:20",
             ),
-            opt("Kämpfen.", out("»Harr! Das steht nicht auf dem Zettel!«", fight="pirate")),
             opt(
-                "Nach der Gewerbeanmeldung fragen.",
-                out(
-                    "Er wird blass. »G-Gewerbe...?« Er zahlt DIR etwas, damit du niemandem etwas sagst.",
-                    scrap="med",
-                ),
-                req="crew:clerk",
+                "»Und wer schützt dich vor mir?«",
+                out("Er rechnet kurz. Dann zahlt er.", 1, scrap="med"),
+                out("Er rechnet falsch.", 2, fight="pirate"),
             ),
-            opt(
-                "Ihn mit dem Jingle beschallen.",
-                out(
-                    "»Seitenbacher ... Müsli ... von ...« Er steuert summend "
-                    "in einen Asteroiden. Du sammelst den Rest ein.",
-                    scrap="high",
-                ),
-                req="system:mind",
-            ),
-        ),
-        tags=("pirate", "civil", "hostile"),
-        portrait="human",
-    ),
-    Event(
-        "pirate_school",
-        "Eine Piratenschule auf Klassenfahrt. Lehrerin: »Kinder, was sagt man, wenn man ein Schiff "
-        "überfällt?« Chor: »BIT-TE!«",
-        (
-            opt(
-                "Sich pädagogisch wertvoll überfallen lassen.",
-                out(
-                    "Sie nehmen zwölf Schrott und bedanken sich brav. Die Lehrerin steckt dir heimlich mehr zu.",
-                    scrap="med",
-                ),
-            ),
-            opt(
-                "Den Kindern Kämpfen beibringen.",
-                out("Ihr lernt voneinander. Die Kinder beißen.", hurt=20, xp=("combat", 7)),
-            ),
-            leave("Sehr schnell die Türen verriegeln."),
+            leave("Gas geben. Er verfolgt dich noch eine Weile halbherzig."),
         ),
         tags=("pirate",),
         portrait="human",
     ),
     Event(
-        "pirate_market",
-        "Ein Flohmarkt für Piraten. Alles garantiert »vom Laster gefallen«. Der Laster steht "
-        "daneben und brennt.",
+        "pirate_school",
+        "Eine Piratenakademie. Abschlussprüfung heute: Entern eines fahrenden Schiffs. Die Dozentin zeigt auf deins.",
         (
             opt(
-                "Eine Überraschungskiste kaufen (30 Schrott).",
-                out("Eine Waffe, noch warm!", 2, scrap=-30, weapon="random"),
-                out("Eine Drohne mit Kindersitz.", 1, scrap=-30, drone="random"),
+                "Mitspielen.",
                 out(
-                    "Eine Kiste voller kleinerer Kisten. In der letzten: ein Zettel mit »Haha«.",
-                    1,
-                    scrap=-30,
+                    "Ihr verteilt Noten und Platzwunden. Die Akademie zahlt Lehrauftrag.",
+                    2,
+                    boarders=("human", 2),
+                    scrap="high",
                 ),
-                req="scrap:30",
-            ),
-            opt(
-                "Feilschen, bis alle weinen.",
-                out("Der Verkäufer zahlt am Ende dafür, dass du gehst.", scrap="med", missiles=3),
-                req="crew:human",
-            ),
-            leave("Nur gucken."),
-        ),
-        tags=("pirate", "hostile"),
-        portrait="human",
-    ),
-    Event(
-        "pirate_temp_work",
-        "Ein Piratenschiff mit Aufschrift »ZEITARBEIT« bietet dir »hochmotiviertes Personal« an. "
-        "Aus dem Laderaum klopft es sehr motiviert.",
-        (
-            opt(
-                "Kämpfen und alle befreien.",
                 out(
-                    "»Moment, wir haben einen Tarifvertrag!« Haben sie nicht.",
+                    "Zwei Durchgefallene bewerben sich bei dir. Einer überlebt das Gespräch.",
+                    1,
+                    crew="human",
+                ),
+            ),
+            opt(
+                "Die Dozentin herausfordern.",
+                out(
+                    "Lehrstunde beginnt.",
                     fight="pirate",
                     win=out(
-                        "Die Befreiten jubeln. Jemand bleibt gleich bei dir, bei voller Bezahlung.",
-                        crew="random",
-                        scrap="med",
+                        "Du bist jetzt Dekan. Du plünderst den Fachbereich und trittst zurück.",
+                        scrap="huge",
+                        weapon="random",
                     ),
                 ),
             ),
+            leave("Entschuldigt fehlen."),
+        ),
+        tags=("pirate", "hostile"),
+    ),
+    Event(
+        "pirate_market",
+        "Schwarzmarkt in einem ausgehöhlten Schlachtschiff. Es gibt alles: Waffen, Pässe, Vorbesitzer.",
+        (
             opt(
-                "Die Leute freikaufen (45 Schrott).",
-                out("Du zerreißt den Vertrag. Alle Seiten.", scrap=-45, crew="random"),
+                "Eine Waffe kaufen (45 Schrott).",
+                out("Seriennummer weggefeilt, Blut nur halb.", scrap=-45, weapon="random"),
                 req="scrap:45",
             ),
-            leave("Wegsehen.", "Das Klopfen verfolgt dich noch lange."),
-        ),
-        tags=("pirate", "hostile", "nebula"),
-        portrait="human",
-    ),
-    # ------------------------------------------------------------------------- ZOB
-    Event(
-        "zob_checkpoint",
-        "ZOB-Kontrolle. »Fahrzeugpapiere, Warndreieck, Verbandskasten. Und warum haben Sie das "
-        "nicht im Kalender eingetragen?«",
-        (
             opt(
-                "Das Warndreieck vorzeigen.",
-                out("Es ist abgelaufen. Dreiecke laufen ab. Kampf!", 2, fight="zob"),
-                out("»Vorbildlich.« Er ist so gerührt, dass er dich durchwinkt.", 1, fleet=-1),
-            ),
-            opt(
-                "»Ich bin in einem Funkloch *krrrzzz*«",
-                out("Er wartet höflich, bis du wieder Empfang hast. Du bist längst weg.", 1),
-                out("»Ich kann Sie sehen.«", 1, fight="zob"),
-            ),
-            opt(
-                "Tarnen.",
-                out("Du bist weg. Er schreibt einen Strafzettel an niemanden.", scrap="low"),
-                req="system:cloaking",
-            ),
-        ),
-        tags=("zob", "civil", "hostile"),
-        portrait="human",
-    ),
-    Event(
-        "zob_deserter",
-        "Ein ZOB-Beamter funkt flüsternd: »Ich habe heute 14 Besprechungen gehabt. In einer ging es "
-        "um die Farbe der Besprechungen. Holt mich hier raus.«",
-        (
-            opt(
-                "Ihn aufnehmen.",
+                "Eine Erweiterung kaufen (40 Schrott).",
                 out(
-                    "Er kommt mit einem Karton voller Büromaterial und Geheimdokumenten.",
-                    3,
-                    crew="human",
-                    fleet=-1,
-                ),
-                out("Es war eine Falle! Die 15. Besprechung bist DU.", 1, fight="zob"),
-            ),
-            opt(
-                "Nur die Dokumente nehmen.",
-                out("Baupläne, Flottenrouten, ein Speiseplan.", reveal=True, fleet=-2),
-            ),
-            leave("»Viel Kraft.«"),
-        ),
-        tags=("zob", "civil", "nebula"),
-        kind="distress",
-        portrait="human",
-    ),
-    Event(
-        "zob_depot",
-        "Ein unbewachtes ZOB-Lager. Am Tor: »Zutritt nur für Befugte, siehe Anhang 4.« Anhang 4 fehlt.",
-        (
-            opt(
-                "Einbrechen.",
-                out(
-                    "Büroklammern, Büroklammern, Raketen, Büroklammern!", 2, missiles=6, scrap="med"
-                ),
-                out(
-                    "Der Alarm ist eine PowerPoint-Präsentation. Sie ist tödlich.",
-                    1,
-                    hurt=30,
-                    scrap="med",
-                ),
-                out("Der Nachtwächter ist pünktlich.", 1, fight="zob"),
-            ),
-            opt(
-                "Anhang 4 nachreichen.",
-                out(
-                    "Dein Paragrafianer verfasst ihn aus dem Stand. Man hilft euch beim Tragen.",
-                    missiles=6,
-                    scrap="high",
-                    parts=2,
-                ),
-                req="crew:clerk",
-            ),
-            leave(),
-        ),
-        tags=("zob", "hostile"),
-        portrait="human",
-    ),
-    Event(
-        "zob_relay",
-        "Ein Funkmast der ZOB sendet Kalendereinladungen in alle Richtungen. Deine Crew hat schon 312 "
-        "Termine.",
-        (
-            opt(
-                "Den Mast sprengen (1 Rakete).",
-                out(
-                    "Ruhe. Himmlische Ruhe. Die Flotte findet dich nicht mehr so leicht.",
-                    missiles=-1,
-                    fleet=-2,
-                ),
-                req="missiles:1",
-            ),
-            opt(
-                "Alle Termine auf »nie« verschieben.",
-                out(
-                    "Die gesamte ZOB hat plötzlich frei und weiß nicht, was sie tun soll. Panik!",
-                    fleet=-3,
-                    scrap="med",
-                ),
-                req="system:hacking",
-            ),
-            opt(
-                "Einen Termin annehmen.",
-                out("Es gibt Kekse! Und eine Verhaftung.", heal=30, fight="zob"),
-            ),
-        ),
-        tags=("zob", "hostile", "civil"),
-        portrait="",
-    ),
-    # ------------------------------------------------------------------- civil/human
-    Event(
-        "neighbour",
-        "»Entschuldigung, Ihr Antrieb ist zu laut. Es ist Mittagsruhe.« Ein Rentner im Bademantel steht "
-        "auf seinem Asteroiden.",
-        (
-            opt(
-                "Sich entschuldigen und leise weiterschweben.",
-                out(
-                    "Er schenkt dir Zucchini aus eigenem Anbau. Sie sind so groß, dass sie als Raketen "
-                    "durchgehen.",
-                    missiles=4,
-                ),
-            ),
-            opt(
-                "Hupen.",
-                out("Er hat eine Dashcam. Und einen Anwalt. Und eine Flakstellung.", 1, hull=-3),
-                out(
-                    "Er hupt zurück. Ihr hupt eine Weile. Es entsteht Freundschaft.", 1, scrap="med"
-                ),
-            ),
-            opt(
-                "Mit ihm über früher reden.",
-                out(
-                    "Dein Mensch und er schimpfen zwei Stunden über alles. Beide "
-                    "strahlen. Er gibt dir seinen Dachbodenfund.",
-                    item="random",
-                    fleet=1,
-                ),
-                req="crew:human",
-            ),
-        ),
-        tags=("human", "civil"),
-        portrait="human",
-    ),
-    Event(
-        "garden_gnome",
-        "Ein Gartenzwerg-Kollektiv fordert Unabhängigkeit und einen Mindestlohn. Sie haben Angeln und "
-        "sind bereit, sie einzusetzen.",
-        (
-            opt(
-                "Vermitteln.",
-                out(
-                    "Einigung! Sie bekommen einen eigenen Vorgarten. Du bekommst Provision.",
-                    2,
-                    scrap="high",
-                ),
-                out("Beide Seiten sind unzufrieden. Also ein echter Kompromiss.", 1, scrap="low"),
-            ),
-            opt(
-                "Sich der Revolution anschließen.",
-                out("Der Vorgarten brennt! Und du auch ein bisschen.", fire=2, scrap="high"),
-            ),
-            leave("Zipfelmütze lüften und weiter."),
-        ),
-        tags=("human", "civil"),
-    ),
-    Event(
-        "flea_market",
-        "Sternenflohmarkt! Eine Dame verkauft »Kram, 5 Schrott«, »Zeug, 15 Schrott« und »Dings, "
-        "40 Schrott«.",
-        (
-            opt(
-                "Kram kaufen.",
-                out("Ein Glas voller Knöpfe. Und zwei Espressotassen, voll.", scrap=-5, fuel=2),
-                req="scrap:5",
-            ),
-            opt(
-                "Zeug kaufen.",
-                out("Praktisches Zeug! Drohnenteile und Raketen.", scrap=-15, parts=2, missiles=2),
-                req="scrap:15",
-            ),
-            opt(
-                "Dings kaufen.",
-                out(
-                    "Niemand weiß, was es ist. Aber es passt perfekt ins Schiff.",
+                    "Aus einem ZOB-Kreuzer gerissen. Ein Stück Kreuzer hängt noch dran.",
                     scrap=-40,
                     augment="random",
                 ),
                 req="scrap:40",
             ),
-            leave("»Nur schauen, danke.«"),
+            opt(
+                "Etwas klauen.",
+                out(
+                    "Niemand merkt es. Alle klauen hier, es gleicht sich aus.",
+                    2,
+                    scrap="med",
+                    missiles=2,
+                ),
+                out("Der Vorbesitzer merkt es. Er ist noch in der Kiste.", 1, hurt=30),
+            ),
+            leave("Taschen festhalten und raus."),
         ),
-        tags=("human", "civil"),
+        tags=("pirate", "hostile"),
+        weight=1.2,
     ),
-    # ------------------------------------------------------------------------ nebula
     Event(
-        "fog_lost",
-        "Im Dunst triffst du ein Schiff, das seit 40 Jahren nach dem Weg fragt, es aber nicht zugeben "
-        "will.",
+        "pirate_temp_work",
+        "Ein Kopfgeldjäger hält neben dir und vergleicht dein Gesicht mit einem Steckbrief. »Tot oder lebendig«, liest er. "
+        "»Tot zahlt besser. Sie verstehen das.«",
         (
             opt(
-                "Unauffällig den Weg zeigen.",
-                out("»Das wusste ich.« Er wirft dir trotzdem etwas zu.", scrap="med", fuel=1),
+                "Vollstes Verständnis. Feuer!",
+                out(
+                    "Er hatte auch einen Steckbrief. Deutlich höher.",
+                    fight="pirate",
+                    win=out("Du kassierst sein Kopfgeld. Mit Kopf.", scrap="huge"),
+                ),
             ),
             opt(
-                "Gemeinsam verirren.",
-                out("Ihr findet ein vergessenes Depot!", 1, item="random", scrap="low"),
-                out("Ihr findet euch. Innerlich. Äußerlich nicht.", 1, fuel=-1, heal=50),
+                "Das Kopfgeld überbieten (35 Schrott).",
+                out(
+                    "Er isst deinen Steckbrief vor deinen Augen auf und verrät dir, wer sonst noch einen hat.",
+                    scrap=-35,
+                    reveal=True,
+                    missiles=3,
+                ),
+                req="scrap:35",
             ),
-            leave(),
+            opt(
+                "Eine Verwechslung behaupten.",
+                out("»Das sagen alle. Aber die anderen schwitzen dabei.« Er fliegt weiter.", 1),
+                out("Du schwitzt.", 1, fight="pirate"),
+            ),
+        ),
+        tags=("pirate", "hostile"),
+        sectors=(2, 8),
+    ),
+    # ---------------------------------------------------------------------- ZOB
+    Event(
+        "zob_checkpoint",
+        "ZOB-Kontrollpunkt. »Reiseziel? Reisedauer? Gewünschte Todesart?«",
+        (
+            opt(
+                "»Altersschwäche.«",
+                out(
+                    "»Haha. Der ist gut.« Der Beamte lacht so sehr, dass er die Kontrolle vergisst.",
+                    2,
+                ),
+                out("»Nicht im Angebot.«", 1, fight="zob"),
+            ),
+            opt(
+                "Bestechen (25 Schrott).",
+                out(
+                    "»Dieses Schiff habe ich nie gesehen. Und diese Beschlagnahmten auch nicht.« Er zwinkert und schiebt eine Kiste herüber.",
+                    scrap=-25,
+                    item="random",
+                ),
+                req="scrap:25",
+            ),
+            opt(
+                "Durchbrechen!",
+                out("Schranke kaputt, Lack kaputt, Stimmung gut.", 1, hull=-3),
+                out("Es gab eine zweite Schranke. Sie hat Kanonen.", 1, fight="zob"),
+            ),
+        ),
+        tags=("zob", "civil"),
+    ),
+    Event(
+        "zob_deserter",
+        "Ein Beamter der ZOB funkt heimlich: »Ich habe heute einen Planeten abgehakt. Sechs Milliarden. Es war ein sehr "
+        "kleines Häkchen.« Er will weg.",
+        (
+            opt(
+                "An Bord nehmen.",
+                out(
+                    "Er schläft schlecht, schießt gut und kennt alle Patrouillen.",
+                    2,
+                    crew="human",
+                    reveal=True,
+                ),
+                out("Es war ein Test. Seine Tränen sind genormt.", 1, fight="zob"),
+            ),
+            opt(
+                "Nur seine Zugangscodes nehmen.",
+                out(
+                    "Er bleibt und sabotiert ab jetzt von innen. Zumindest die Kantine.",
+                    scrap="high",
+                    fleet=-1,
+                ),
+            ),
+            leave("Zu riskant."),
+        ),
+        tags=("zob", "civil"),
+        portrait="human",
+        kind="distress",
+    ),
+    Event(
+        "zob_depot",
+        "Ein ZOB-Depot voller beschlagnahmter Habseligkeiten abgewickelter Welten. Bewacht von einem Automaten und einem "
+        "sehr schlechten Gewissen.",
+        (
+            opt(
+                "Einbrechen.",
+                out(
+                    "Schmuck, Spielzeug, Raketen. Ihr nehmt das Nützliche und starrt eine Weile auf das Spielzeug.",
+                    2,
+                    scrap="huge",
+                    missiles=3,
+                ),
+                out(
+                    "Der Automat hat kein schlechtes Gewissen.",
+                    1,
+                    fight="auto",
+                    win=out("Freie Auswahl.", scrap="huge", item="random"),
+                ),
+            ),
+            opt(
+                "Die Drohnen umprogrammieren.",
+                out(
+                    "Sie halten jetzt dich für die Behörde und salutieren mit Beute.",
+                    scrap="huge",
+                    parts=3,
+                ),
+                req="system:hacking",
+            ),
+            leave("Es gehört Toten. Noch."),
+        ),
+        tags=("zob",),
+        sectors=(2, 8),
+    ),
+    Event(
+        "zob_relay",
+        "Eine Relaisstation überträgt den Abwicklungsplan. Dein aktueller Aufenthaltsort steht auf Platz drei der heutigen "
+        "Liste.",
+        (
+            opt(
+                "Die Liste ändern.",
+                out(
+                    "Platz drei ist jetzt ein Parkplatz der ZOB. Es gibt ein sehr schönes Feuerwerk und die Flotte sucht den Fehler.",
+                    2,
+                    fleet=-2,
+                ),
+                out(
+                    "Die Station bemerkt den Tippfehler. Ironisch, wenn man bedenkt, was du transportierst.",
+                    1,
+                    fight="zob",
+                ),
+            ),
+            opt(
+                "Die Station ausschlachten.",
+                out("Sie hört mitten im Wort »Vernich« auf.", scrap="high"),
+            ),
+            leave("Schnell weg von Platz drei."),
+        ),
+        tags=("zob", "hostile"),
+        sectors=(3, 8),
+    ),
+    # -------------------------------------------------------------------- civil
+    Event(
+        "neighbour",
+        "Eine Siedlung feiert Erntedank. Morgen wird ihr Planet abgewickelt. »Wir haben beschlossen, heute noch nicht traurig "
+        "zu sein«, sagt die Bürgermeisterin.",
+        (
+            opt(
+                "Mitfeiern.",
+                out(
+                    "Man tanzt, man lacht, man schenkt dir, was morgen verglüht. Die Musik hört man noch zwei Sprünge lang.",
+                    2,
+                    heal=60,
+                    scrap="high",
+                ),
+                out("Jemand fragt leise, ob noch eine Koje frei ist.", 1, crew="random"),
+            ),
+            opt(
+                "Beim Evakuieren helfen.",
+                out(
+                    "Zwei Schiffe voll schaffen es. Mehr Schiffe gibt es nicht. Sie geben euch, was sie haben.",
+                    scrap="huge",
+                    fleet=1,
+                ),
+            ),
+            leave("Du hältst das gerade nicht aus."),
+        ),
+        tags=("civil",),
+        portrait="human",
+    ),
+    Event(
+        "last_radio",
+        "»Hier ist Radio Restleben mit den größten Hits vor dem Einschlag! Hörer 5 gewinnt einen Platz im Bunker!«",
+        (
+            opt(
+                "Anrufen.",
+                out(
+                    "Du bist Hörer 5! Der Bunker ist ausgebucht, es gibt den Gegenwert in Waren.",
+                    1,
+                    scrap="high",
+                ),
+                out("Du bist Hörer 4. Hörer 5 schreit vor Glück.", 2),
+            ),
+            opt(
+                "Einen Gruß an die Flotte bestellen.",
+                out("Die ZOB hört auch zu. Drei Kreuzer streiten sich, wer gemeint war.", fleet=-1),
+            ),
+            leave("Lauter drehen und weiter."),
+        ),
+        tags=("civil", "human"),
+    ),
+    Event(
+        "generation_ship",
+        "Ein Generationenschiff ist nach 400 Jahren am Ziel. Das Ziel wurde vor 390 Jahren überholt, besiedelt, ausgebeutet "
+        "und gesprengt. Jemand müsste es ihnen sagen.",
+        (
+            opt(
+                "Es ihnen sagen.",
+                out(
+                    "Lange Stille. Dann fragt der Älteste, ob es dort wenigstens Parkplätze gab. Sie schenken dir das Willkommensgeschenk.",
+                    2,
+                    scrap="high",
+                    augment="random",
+                ),
+                out(
+                    "Sie erschießen aus Tradition den Boten. Du bist zum Glück schlecht zu treffen.",
+                    1,
+                    hull=-4,
+                    scrap="med",
+                ),
+            ),
+            opt(
+                "»Noch 400 Jahre, geradeaus.«",
+                out(
+                    "Jubel! Es gibt wieder etwas zu tun. Du bekommst Reiseproviant.",
+                    fuel=3,
+                    scrap="low",
+                ),
+            ),
+            leave("Jemand anders sagt es ihnen."),
+        ),
+        tags=("civil", "human"),
+        sectors=(2, 8),
+    ),
+    # ------------------------------------------------------------------- nebula
+    Event(
+        "fog_lost",
+        "Im Nebel fliegt seit Stunden ein Schiff exakt neben dir. Gleiche Form. Gleiche Kratzer. Dein Spiegelbild winkt eine "
+        "Sekunde zu spät.",
+        (
+            opt(
+                "Funken.",
+                out(
+                    "»Wer von uns ist echt?« »Münzwurf?« Du gewinnst. Es löst sich auf und lässt seine Fracht da. Sie ist echt.",
+                    2,
+                    scrap="high",
+                    missiles=2,
+                ),
+                out(
+                    "Du verlierst den Münzwurf. Es akzeptiert das nur bedingt.",
+                    1,
+                    hull=-4,
+                    scrap="med",
+                ),
+            ),
+            leave("Nicht mehr hinsehen."),
         ),
         tags=("nebula",),
     ),
     Event(
         "fog_voice",
-        "Eine Stimme aus dem Nebel: »Marco!«",
+        "»Bitte folgen Sie meiner Stimme«, sagt der Nebel. Er klingt wie eine Stewardess. Unter euch glitzern Wracks. "
+        "Viele sind dieser Stimme gefolgt.",
         (
             opt(
-                "»Polo!«",
-                out("Kichern. Eine Kiste treibt heran.", 2, scrap="med", missiles=2),
-                out("»HAB DICH!«", 1, boarders=("slime", 2)),
-            ),
-            opt(
-                "Schweigen.",
-                out("»... Marco?« Es klingt traurig. Du fliegst mit schlechtem Gewissen weiter."),
-            ),
-            opt(
-                "Die Sensoren hochfahren.",
+                "Zu den Wracks, nicht zur Stimme.",
                 out(
-                    "Ein automatisches Spielzeugschiff aus einem vergangenen Jahrhundert, "
-                    "randvoll mit Batterien.",
-                    parts=3,
-                    scrap="med",
+                    "Gute Beute. »Schade«, sagt der Nebel. »Beim nächsten Mal nehmen Sie doch bitte Platz.«",
+                    2,
+                    scrap="huge",
                 ),
-                req="system:sensors:2",
+                out(
+                    "Einige der Passagiere sitzen noch angeschnallt da. Zwei schnallen sich ab.",
+                    1,
+                    boarders=("vacuum", 2),
+                    scrap="high",
+                ),
             ),
+            opt(
+                "Der Stimme folgen.",
+                out(
+                    "Die Notausgänge befinden sich links und rechts. Du nimmst links. Überraschend: Es war ein Notausgang.",
+                    1,
+                    fuel=3,
+                    reveal=True,
+                ),
+                out("Bitte legen Sie sich die Sauerstoffmasken an. Jetzt.", 1, breach=2),
+            ),
+            leave("Kopfhörer auf, blind geradeaus."),
         ),
         tags=("nebula",),
     ),
-    # --------------------------------------------------------------------- final sector
+    Event(
+        "fog_teeth",
+        "Der Nebel hat Zähne. Das ist keine Metapher, der Arzt hat einen aus der Hülle gezogen.",
+        (
+            opt(
+                "Weitere Zähne ziehen.",
+                out(
+                    "Reiner Schmelz, härter als Panzerstahl. Der Nebel wimmert.",
+                    2,
+                    scrap="high",
+                    hull=3,
+                ),
+                out("Es waren Milchzähne. Die Mutter ist da.", 1, hull=-6, scrap="high"),
+            ),
+            opt(
+                "Dem Nebel etwas zu essen geben.",
+                out(
+                    "Er nimmt den Müll, zwei Kisten und beinahe den Koch. Danach schnurrt er und schiebt euch voran.",
+                    scrap=-10,
+                    fleet=-1,
+                ),
+                req="scrap:10",
+            ),
+            leave("Kleine Schlucke, denkst du. Flieg weiter."),
+        ),
+        tags=("nebula",),
+        kind="distress",
+    ),
+    # -------------------------------------------------------------------- final
     Event(
         "final_repair",
-        "Ein Außenposten der Feierabend-Föderation. »Wir haben Schraubenschlüssel, Suppe und "
-        "Hoffnung. Die Suppe ist aus.«",
+        "Ein Außenposten der Freien Randwelten, halb zerschossen. »Wir haben Schweißgeräte, Verbandszeug und keine Hoffnung. "
+        "Schweißgerät gefällig?«",
         (
             opt(
                 "Reparieren lassen.",
                 out(
-                    "Alle packen mit an. Jemand klebt einen Glückskeks an die Hülle.",
+                    "Alle packen mit an. Jemand ritzt die Namen der Gefallenen in die Hülle und lässt vorsorglich Platz.",
                     hull=12,
                     heal=100,
                     fuel=2,
@@ -973,12 +1069,12 @@ EVENTS = [
     ),
     Event(
         "final_supply",
-        "Ein Versorgungsschiff der Föderation: »Nehmt alles! Für den Feierabend!«",
+        "Der letzte Versorger der Randwelten. »Nehmt alles. Entweder ihr gewinnt, oder wir brauchen es auch nicht mehr.«",
         (
             opt(
-                "Danke!",
+                "Danke.",
                 out(
-                    "Raketen, Teile, Espresso und ein selbst gemalter Glücksdrache.",
+                    "Raketen, Drohnenteile, Brennzellen. Und ein Kinderbild von eurem Schiff. Es explodiert darauf, aber sehr bunt.",
                     missiles=6,
                     parts=3,
                     fuel=3,

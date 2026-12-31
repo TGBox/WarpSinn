@@ -136,11 +136,10 @@ def test_random_walk_does_not_crash(ship_id: str) -> None:
 
 
 def test_event_ids_are_unique() -> None:
-    from src.data import events_fights, events_general, events_more, events_species
+    from src.data import events_fights, events_general, events_species
 
     tables = [
         events_general.EVENTS,
-        events_more.EVENTS,
         events_species.EVENTS,
         events_fights.QUESTS,
         events_fights.MISC,
