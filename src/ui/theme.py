@@ -27,6 +27,12 @@ VIOLET = (190, 130, 255)
 ION = (110, 200, 255)
 
 
+def set_colorblind(enabled: bool) -> None:
+    """Swaps the green/red signal pair for blue/orange."""
+    global GREEN, RED
+    GREEN, RED = ((92, 168, 255), (255, 122, 40)) if enabled else ((108, 224, 132), (255, 92, 92))
+
+
 def mix(a: Color, b: Color, share: float) -> Color:
     return tuple(int(x + (y - x) * share) for x, y in zip(a, b, strict=True))  # type: ignore[return-value]
 
@@ -82,7 +88,12 @@ def line_height(size: int, style: str = "body") -> int:
 
 
 def paragraph(
-    target: pygame.Surface, content: str, rect: pygame.Rect, size: int = 24, color: Color = TEXT, style: str = "body"
+    target: pygame.Surface,
+    content: str,
+    rect: pygame.Rect,
+    size: int = 24,
+    color: Color = TEXT,
+    style: str = "body",
 ) -> int:
     """Draws wrapped text and returns the used height."""
     y = rect.y
@@ -95,7 +106,9 @@ def paragraph(
 
 
 @lru_cache(maxsize=256)
-def _panel(width: int, height: int, fill: Color, border: Color, alpha: int, cut: int) -> pygame.Surface:
+def _panel(
+    width: int, height: int, fill: Color, border: Color, alpha: int, cut: int
+) -> pygame.Surface:
     scale = 2
     w, h, c = width * scale, height * scale, cut * scale
     surface = pygame.Surface((w, h), pygame.SRCALPHA)
@@ -128,21 +141,34 @@ def panel(
 
 
 def bar(
-    target: pygame.Surface, rect: pygame.Rect, share: float, color: Color, back: Color = (30, 36, 56), border: bool = True
+    target: pygame.Surface,
+    rect: pygame.Rect,
+    share: float,
+    color: Color,
+    back: Color = (30, 36, 56),
+    border: bool = True,
 ) -> None:
     pygame.draw.rect(target, back, rect, border_radius=3)
     width = round(rect.width * max(0.0, min(1.0, share)))
     if width > 0:
         pygame.draw.rect(target, color, (rect.x, rect.y, width, rect.height), border_radius=3)
         pygame.draw.rect(
-            target, mix(color, (255, 255, 255), 0.35), (rect.x, rect.y, width, max(1, rect.height // 4)), border_radius=3
+            target,
+            mix(color, (255, 255, 255), 0.35),
+            (rect.x, rect.y, width, max(1, rect.height // 4)),
+            border_radius=3,
         )
     if border:
         pygame.draw.rect(target, mix(color, INK, 0.3), rect, 1, border_radius=3)
 
 
 def label_icon(
-    target: pygame.Surface, name: str, content: str, pos: tuple[int, int], size: int = 28, color: Color = TEXT,
+    target: pygame.Surface,
+    name: str,
+    content: str,
+    pos: tuple[int, int],
+    size: int = 28,
+    color: Color = TEXT,
     tint: Color | None = None,
 ) -> pygame.Rect:
     """Icon followed by text, vertically centred on ``pos``."""

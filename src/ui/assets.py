@@ -84,11 +84,18 @@ def glow(radius: int, color: Color) -> pygame.Surface:
         share = i / steps
         strength = share**2.2
         pygame.draw.circle(
-            surface, [int(c * strength) for c in color], (radius, radius), max(1, int(radius * (1 - share)))
+            surface,
+            [int(c * strength) for c in color],
+            (radius, radius),
+            max(1, int(radius * (1 - share))),
         )
     return surface
 
 
 def add_glow(target: pygame.Surface, pos: tuple[float, float], radius: float, color: Color) -> None:
     light = glow(int(radius), color)
-    target.blit(light, (pos[0] - light.get_width() / 2, pos[1] - light.get_height() / 2), special_flags=pygame.BLEND_RGB_ADD)
+    target.blit(
+        light,
+        (pos[0] - light.get_width() / 2, pos[1] - light.get_height() / 2),
+        special_flags=pygame.BLEND_RGB_ADD,
+    )

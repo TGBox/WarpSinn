@@ -29,7 +29,13 @@ class UI:
         self._hot = ""
         self._was_hot = ""
 
-    def begin(self, surface: pygame.Surface, events: list[pygame.event.Event], mouse: tuple[int, int], dt: float) -> None:
+    def begin(
+        self,
+        surface: pygame.Surface,
+        events: list[pygame.event.Event],
+        mouse: tuple[int, int],
+        dt: float,
+    ) -> None:
         """Stores the input of this frame."""
         self.surface = surface
         self.mouse = mouse
@@ -119,10 +125,14 @@ class UI:
         if symbol:
             total = size + (10 + width if label else 0)
             left = rect.centerx - total // 2 if align == "center" else rect.x + 18
-            surface.blit(icon(symbol, size + 2, ink if not enabled else theme.mix(color, theme.TEXT, 0.4)),
-                         (left, rect.centery - size // 2 - 1))
+            surface.blit(
+                icon(symbol, size + 2, ink if not enabled else theme.mix(color, theme.TEXT, 0.4)),
+                (left, rect.centery - size // 2 - 1),
+            )
             if label:
-                theme.text(surface, label, (left + size + 10, rect.centery), size, ink, "head", "midleft")
+                theme.text(
+                    surface, label, (left + size + 10, rect.centery), size, ink, "head", "midleft"
+                )
         elif align == "center":
             theme.text(surface, label, (x, rect.centery), size, ink, "head", "center")
         else:
@@ -140,15 +150,21 @@ class UI:
         if self.held and self.over(area):
             value = max(0.0, min(1.0, (self.mouse[0] - rect.x) / rect.width))
         theme.bar(self.surface, rect, value, theme.ACCENT)
-        pygame.draw.circle(self.surface, theme.TEXT, (int(rect.x + rect.width * value), rect.centery), 12)
+        pygame.draw.circle(
+            self.surface, theme.TEXT, (int(rect.x + rect.width * value), rect.centery), 12
+        )
         return value
 
     def toggle(self, rect: pygame.Rect, label: str, value: bool) -> bool:
         """Switch with a label on the left."""
         theme.text(self.surface, label, (rect.x, rect.centery), 26, theme.TEXT, "body", "midleft")
         knob = pygame.Rect(rect.right - 70, rect.centery - 17, 70, 34)
-        pygame.draw.rect(self.surface, theme.GREEN if value else (54, 62, 88), knob, border_radius=17)
-        pygame.draw.circle(self.surface, theme.TEXT, (knob.right - 17 if value else knob.x + 17, knob.centery), 13)
+        pygame.draw.rect(
+            self.surface, theme.GREEN if value else (54, 62, 88), knob, border_radius=17
+        )
+        pygame.draw.circle(
+            self.surface, theme.TEXT, (knob.right - 17 if value else knob.x + 17, knob.centery), 13
+        )
         if self.click(rect):
             self.audio.play("click")
             return not value
@@ -183,3 +199,35 @@ class UI:
         for content, size, tint, style in rows:
             theme.text(self.surface, content, (rect.x + 16, cursor), size, tint, style)
             cursor += theme.line_height(size, style)
+
+
+class TextField:
+    """Single line text input. ``draw`` returns the text once it is confirmed."""
+
+    LIMIT = 22
+
+    def __init__(self, value: str) -> None:
+        self.value = value
+
+    def draw(self, target: pygame.Surface, ui: UI, rect: pygame.Rect) -> str | None:
+        done = ui.clicked and not ui.over(rect)
+        for event in list(ui.keys):
+            ui.keys.remove(event)
+            if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_ESCAPE):
+                done = True
+            elif event.key == pygame.K_BACKSPACE:
+                self.value = self.value[:-1]
+            elif event.unicode and event.unicode.isprintable() and len(self.value) < self.LIMIT:
+                self.value += event.unicode
+        theme.panel(target, rect, theme.INK, theme.ACCENT, 255, 6)
+        cursor = "|" if ui.time % 1 < 0.5 else ""
+        theme.text(
+            target,
+            self.value + cursor,
+            (rect.x + 12, rect.centery),
+            25,
+            theme.TEXT,
+            "head",
+            "midleft",
+        )
+        return self.value.strip() if done else None
