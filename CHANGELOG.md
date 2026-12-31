@@ -1,5 +1,15 @@
 # Changelog
 
+## SemVer v1.1.0
+
+- 27 Auszeichnungen mit eigener Seite im Hauptmenü und Meldungen während der Reise
+- 30 neue Ereignisse, darunter zwei Aufträge
+- Ergebnisseite zeigt Auszeichnungen und die nächsten Ziele
+- Schwache Startschiffe gestärkt: Toastmaster 3000, Klar wie Kloßbrühe, Die Schneckenpost, Einschleimer, Staubwolke 7, Beutellos, Widerspruchsstelle und Der Filzpantoffel
+- Preise stehen in Ereignissen nicht mehr doppelt
+- Null Punkte gelten nicht mehr als Rekord
+- Tests laufen in der CI zusätzlich unter Windows
+
 ## SemVer v1.0.0
 
 Erste vollständige Version des Spiels.
