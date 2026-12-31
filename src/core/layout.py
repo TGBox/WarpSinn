@@ -63,7 +63,9 @@ class Door:
 class Layout:
     """Rooms and doors of one ship instance."""
 
-    def __init__(self, plan: tuple[str, ...], systems: dict[str, str], airlocks: tuple[str, ...] = ()) -> None:
+    def __init__(
+        self, plan: tuple[str, ...], systems: dict[str, str], airlocks: tuple[str, ...] = ()
+    ) -> None:
         self.width = max(len(row) for row in plan)
         self.height = len(plan)
         self.rooms: list[Room] = []
@@ -112,7 +114,10 @@ class Layout:
         for letter in letters:
             room = by_letter[letter]
             for x, y in room.cells:
-                outside = next((c for c in ((x, y - 1), (x, y + 1), (x - 1, y)) if c not in self.cell_room), None)
+                outside = next(
+                    (c for c in ((x, y - 1), (x, y + 1), (x - 1, y)) if c not in self.cell_room),
+                    None,
+                )
                 if outside is not None:
                     self.doors.append(Door(len(self.doors), room.id, None, (x, y), outside))
                     break

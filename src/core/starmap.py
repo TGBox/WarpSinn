@@ -78,12 +78,18 @@ class StarMap:
         self.fleet = max(FLEET_START, self.fleet + FLEET_STEP * factor * steps)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"beacons": [b.to_dict() for b in self.beacons], "current": self.current, "exit": self.exit,
-                "fleet": self.fleet}
+        return {
+            "beacons": [b.to_dict() for b in self.beacons],
+            "current": self.current,
+            "exit": self.exit,
+            "fleet": self.fleet,
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> StarMap:
-        return cls([Beacon(**b) for b in data["beacons"]], data["current"], data["exit"], data["fleet"])
+        return cls(
+            [Beacon(**b) for b in data["beacons"]], data["current"], data["exit"], data["fleet"]
+        )
 
 
 def generate(sector: SectorDef, rng: random.Random) -> StarMap:
@@ -97,7 +103,7 @@ def generate(sector: SectorDef, rng: random.Random) -> StarMap:
             y = (row + 0.5 + rng.uniform(-0.3, 0.3)) / ROWS
             beacons.append(Beacon(len(beacons), x, y))
     for a in beacons:
-        for b in beacons[a.id + 1:]:
+        for b in beacons[a.id + 1 :]:
             if math.dist((a.x, a.y * 0.72), (b.x, b.y * 0.72)) < LINK_RANGE:
                 a.links.append(b.id)
                 b.links.append(a.id)
@@ -124,8 +130,10 @@ def _join_islands(beacons: list[Beacon]) -> None:
         rest = [b for b in beacons if b.id not in seen]
         if not rest:
             return
-        a, b = min(((beacons[i], r) for i in seen for r in rest),
-                   key=lambda pair: math.dist((pair[0].x, pair[0].y), (pair[1].x, pair[1].y)))
+        a, b = min(
+            ((beacons[i], r) for i in seen for r in rest),
+            key=lambda pair: math.dist((pair[0].x, pair[0].y), (pair[1].x, pair[1].y)),
+        )
         a.links.append(b.id)
         b.links.append(a.id)
 
@@ -141,7 +149,7 @@ def _assign_kinds(star_map: StarMap, sector: SectorDef, rng: random.Random) -> N
 
     # Shops prefer the middle of the map so that they are reachable.
     middle = sorted(free, key=lambda b: abs(b.x - 0.55) + rng.uniform(0, 0.25))
-    for beacon in middle[:sector.stores]:
+    for beacon in middle[: sector.stores]:
         beacon.kind = "store"
         free.remove(beacon)
     if sector.kind != "final":

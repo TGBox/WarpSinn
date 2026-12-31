@@ -73,8 +73,15 @@ class System:
         self.ion_timer = ION_SECONDS
 
 
-ARTILLERY = SystemDef("artillery", "Artillerie", "Hier wird die Tagesordnung verschossen.", 4, (0, 0, 0),
-                      subsystem=True, levels=("", "", "", ""))
+ARTILLERY = SystemDef(
+    "artillery",
+    "Artillerie",
+    "Hier wird die Tagesordnung verschossen.",
+    4,
+    (0, 0, 0),
+    subsystem=True,
+    levels=("", "", "", ""),
+)
 
 
 @dataclass
@@ -147,7 +154,9 @@ class Resources:
 class Ship:
     """A ship with everything on board."""
 
-    def __init__(self, definition: ShipDef, side: str, rng: random.Random, crew: list[Crew] | None = None) -> None:
+    def __init__(
+        self, definition: ShipDef, side: str, rng: random.Random, crew: list[Crew] | None = None
+    ) -> None:
         self.definition = definition
         self.side = side
         self.rng = rng
@@ -190,7 +199,9 @@ class Ship:
         self.shields = self.shield_max
 
     # ------------------------------------------------------------------ helpers
-    def notify(self, kind: str, text: str = "", pos: tuple[float, float] | None = None, value: float = 0.0) -> None:
+    def notify(
+        self, kind: str, text: str = "", pos: tuple[float, float] | None = None, value: float = 0.0
+    ) -> None:
         self.notices.append(Notice(kind, self.side, text, pos, value))
 
     def augment(self, effect: str) -> float:
@@ -219,8 +230,13 @@ class Ship:
         return self.layout.rooms[self.layout.cell_room[cell]]
 
     def crew_in(self, room_id: int, side: str | None = None) -> list[Crew]:
-        return [c for c in self.crew if not c.dead and self.layout.cell_room[c.cell] == room_id
-                and (side is None or c.fights_for == side)]
+        return [
+            c
+            for c in self.crew
+            if not c.dead
+            and self.layout.cell_room[c.cell] == room_id
+            and (side is None or c.fights_for == side)
+        ]
 
     def system_in(self, room: Room) -> System | None:
         return self.systems.get(room.system) if room.system else None
@@ -335,10 +351,24 @@ class Ship:
                     break
                 item.powered = False
             system.power = min(max(0, self._slot_power(items) - system.bonus), capacity)
-        order = ("mind", "hacking", "cloaking", "teleporter", "drones", "medbay", "engines", "oxygen", "weapons",
-                 "shields")
+        order = (
+            "mind",
+            "hacking",
+            "cloaking",
+            "teleporter",
+            "drones",
+            "medbay",
+            "engines",
+            "oxygen",
+            "weapons",
+            "shields",
+        )
         for system_id in order:
-            while self.power_free < 0 and self.systems.get(system_id) and self.systems[system_id].power > 0:
+            while (
+                self.power_free < 0
+                and self.systems.get(system_id)
+                and self.systems[system_id].power > 0
+            ):
                 system = self.systems[system_id]
                 items = {"weapons": self.weapons, "drones": self.drones}.get(system_id)
                 if items is None:
@@ -355,8 +385,18 @@ class Ship:
         """Sensible power distribution for a fresh ship."""
         self.update_bonus()
         self.enforce_power()
-        for system_id in ("shields", "oxygen", "weapons", "engines", "teleporter", "cloaking", "hacking", "mind",
-                          "drones", "medbay"):
+        for system_id in (
+            "shields",
+            "oxygen",
+            "weapons",
+            "engines",
+            "teleporter",
+            "cloaking",
+            "hacking",
+            "mind",
+            "drones",
+            "medbay",
+        ):
             if system_id == "drones" and self.side == "player":
                 continue
             while self.add_power(system_id):
@@ -369,9 +409,17 @@ class Ship:
             if member.species.power and not member.moving and member.charmed <= 0:
                 system = self.system_in(self.room_at(member.cell))
                 if system and not system.subsystem:
-                    system.bonus = min(system.level - system.damage, system.bonus + 1) if system.level > system.damage else 0
+                    system.bonus = (
+                        min(system.level - system.damage, system.bonus + 1)
+                        if system.level > system.damage
+                        else 0
+                    )
         for system in self.systems.values():
-            if not system.subsystem and system.bonus and system.power + system.bonus > system.level - system.damage:
+            if (
+                not system.subsystem
+                and system.bonus
+                and system.power + system.bonus > system.level - system.damage
+            ):
                 system.power = max(0, system.level - system.damage - system.bonus)
 
     # ----------------------------------------------------------------- manning
@@ -381,9 +429,16 @@ class Ship:
         system = self.systems.get(system_id)
         if room is None or system is None or system.damage >= system.level:
             return None
-        staff = [c for c in self.crew_in(room.id, self.side)
-                 if not c.moving and c.stun <= 0 and c.action in ("idle", "man") and not c.from_drone]
-        return max(staff, key=lambda c: c.level(system_id), default=None) if system_id in MANNABLE else None
+        staff = [
+            c
+            for c in self.crew_in(room.id, self.side)
+            if not c.moving and c.stun <= 0 and c.action in ("idle", "man") and not c.from_drone
+        ]
+        return (
+            max(staff, key=lambda c: c.level(system_id), default=None)
+            if system_id in MANNABLE
+            else None
+        )
 
     def skill_bonus(self, system_id: str) -> float:
         """Bonus from the operator: 10 %, 15 % or 20 %."""
@@ -428,7 +483,11 @@ class Ship:
     # ---------------------------------------------------------------- movement
     def free_cell(self, room_id: int, side: str, ignore: Crew | None = None) -> Cell | None:
         """First cell of a room not claimed by someone of the same allegiance."""
-        taken = {(c.target or c.cell) for c in self.crew if c.side == side and c is not ignore and not c.dead}
+        taken = {
+            (c.target or c.cell)
+            for c in self.crew
+            if c.side == side and c is not ignore and not c.dead
+        }
         return next((cell for cell in self.layout.rooms[room_id].cells if cell not in taken), None)
 
     def order_move(self, member: Crew, room_id: int) -> bool:
@@ -540,12 +599,18 @@ class Ship:
         if member.hp <= 0:
             member.dead = True
             self.crew.remove(member)
-            self.notify("drone_lost" if member.from_drone else "death", member.name, member.pos,
-                        1.0 if member.side == "player" else 0.0)
+            self.notify(
+                "drone_lost" if member.from_drone else "death",
+                member.name,
+                member.pos,
+                1.0 if member.side == "player" else 0.0,
+            )
 
     def situation_bark(self, situation: str, chance: float = 1.0) -> None:
         """Lets a random crew member comment on what is going on."""
-        speakers = [c for c in self.own_crew if c.bark_time <= 0 and c.stun <= 0 and not c.from_drone]
+        speakers = [
+            c for c in self.own_crew if c.bark_time <= 0 and c.stun <= 0 and not c.from_drone
+        ]
         if speakers and self.rng.random() < chance:
             self.rng.choice(speakers).say(self.rng.choice(SITUATION_BARKS[situation]))
 
@@ -633,7 +698,11 @@ class Ship:
             refill = -5.0
         for room in rooms:
             change = flow[room.id] + refill - 7.0 * len(room.breaches) - 1.2 * len(room.fires)
-            suckers = sum(1 for c in self.crew if c.species.drains_air and self.layout.cell_room[c.cell] == room.id)
+            suckers = sum(
+                1
+                for c in self.crew
+                if c.species.drains_air and self.layout.cell_room[c.cell] == room.id
+            )
             change -= 9.0 * suckers
             room.oxygen = max(0.0, min(100.0, room.oxygen + change * dt))
 
@@ -679,9 +748,16 @@ class Ship:
             member.target = member.path[0] if member.path else None
         room = self.room_at(member.cell)
         if member.species.needs_air and room.oxygen < 6:
-            self.hurt(member, SUFFOCATION_DPS * (1 - min(0.8, self.augment("masks") if member.side == self.side else 0)) * dt)
+            self.hurt(
+                member,
+                SUFFOCATION_DPS
+                * (1 - min(0.8, self.augment("masks") if member.side == self.side else 0))
+                * dt,
+            )
             if member.dead:
-                self.notify("suffocated", member.name, member.pos, 1.0 if member.side == "player" else 0.0)
+                self.notify(
+                    "suffocated", member.name, member.pos, 1.0 if member.side == "player" else 0.0
+                )
                 return
             if self.rng.random() < 0.15 * dt:
                 member.say(self.rng.choice(SITUATION_BARKS["no_air"]))
@@ -721,8 +797,15 @@ class Ship:
     def _walk(self, member: Crew, dt: float) -> None:
         goal = member.path[0]
         door = self.layout.door_between(member.cell, goal) if goal != member.cell else None
-        if door and not door.open and member.fights_for != self.side and self.effective("doors") >= 2:
-            door.hp -= dt * 22 * member.species.combat / (1.0 if self.effective("doors") == 2 else 1.8)
+        if (
+            door
+            and not door.open
+            and member.fights_for != self.side
+            and self.effective("doors") >= 2
+        ):
+            door.hp -= (
+                dt * 22 * member.species.combat / (1.0 if self.effective("doors") == 2 else 1.8)
+            )
             member.action = "fight"
             if door.hp > 0:
                 return
@@ -751,7 +834,11 @@ class Ship:
         member.action = "fight"
         foe = min(foes, key=lambda f: abs(f.pos[0] - member.pos[0]) + abs(f.pos[1] - member.pos[1]))
         member.facing = 1 if foe.pos[0] >= member.pos[0] else -1
-        power = member.species.combat * (1 + 0.1 * member.level("combat")) * (member.charm_power if member.charmed else 1)
+        power = (
+            member.species.combat
+            * (1 + 0.1 * member.level("combat"))
+            * (member.charm_power if member.charmed else 1)
+        )
         self.hurt(foe, MELEE_DPS * power * dt)
         if foe.dead and not member.from_drone:
             if member.learn("combat"):
@@ -778,7 +865,9 @@ class Ship:
             return
         if room.fires:
             member.action = "extinguish"
-            cell = min(room.fires, key=lambda c: abs(c[0] - member.pos[0]) + abs(c[1] - member.pos[1]))
+            cell = min(
+                room.fires, key=lambda c: abs(c[0] - member.pos[0]) + abs(c[1] - member.pos[1])
+            )
             room.fires[cell] -= 32 * dt * max(0.8, speed)
             if room.fires[cell] <= 0:
                 del room.fires[cell]

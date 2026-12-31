@@ -58,8 +58,18 @@ class EnemyAI:
         rooms = target.layout.rooms
         if self.rng.random() > self.skill:
             return self.rng.choice(rooms)
-        weights = {"weapons": 5, "shields": 5, "engines": 2, "pilot": 3, "oxygen": 2, "medbay": 2, "drones": 2}
-        values = [weights.get(r.system or "", 1) if r.system in target.systems else 1 for r in rooms]
+        weights = {
+            "weapons": 5,
+            "shields": 5,
+            "engines": 2,
+            "pilot": 3,
+            "oxygen": 2,
+            "medbay": 2,
+            "drones": 2,
+        }
+        values = [
+            weights.get(r.system or "", 1) if r.system in target.systems else 1 for r in rooms
+        ]
         return self.rng.choices(rooms, values)[0]
 
     def _weapons(self, ship: Ship) -> None:
@@ -79,7 +89,10 @@ class EnemyAI:
                         weapon.charge += 1.0
                         continue
                 a = self.pick_room(target)
-                b = max(target.layout.rooms, key=lambda r: math.dist(r.center, a.center) * self.rng.uniform(0.6, 1))
+                b = max(
+                    target.layout.rooms,
+                    key=lambda r: math.dist(r.center, a.center) * self.rng.uniform(0.6, 1),
+                )
                 weapon.beam = (a.center, b.center)
             else:
                 weapon.target_room = self.pick_room(target).id
@@ -96,7 +109,9 @@ class EnemyAI:
             if room.fires:
                 jobs.append((6 + (2 if system else 0), room, 2))
             if system and system.damage:
-                urgent = {"shields": 8, "weapons": 7.5, "oxygen": 7, "pilot": 7, "engines": 6}.get(system.id, 4)
+                urgent = {"shields": 8, "weapons": 7.5, "oxygen": 7, "pilot": 7, "engines": 6}.get(
+                    system.id, 4
+                )
                 jobs.append((urgent, room, 2))
             if room.breaches:
                 jobs.append((3 + (1 if system else 0), room, 1))
@@ -138,7 +153,11 @@ class EnemyAI:
 
     def _boarder(self, ship: Ship, member: Crew) -> None:
         enemy = self.battle.enemy
-        if member.hp < member.max_hp * 0.3 and enemy and not self.battle.can_use("enemy", "teleporter"):
+        if (
+            member.hp < member.max_hp * 0.3
+            and enemy
+            and not self.battle.can_use("enemy", "teleporter")
+        ):
             room = ship.layout.cell_room[member.cell]
             if self.battle.teleport_back("enemy", room):
                 self.board_timer = self.rng.uniform(12, 20)
@@ -159,25 +178,39 @@ class EnemyAI:
         if self.hack_timer <= 0 and ship.level("hacking"):
             self.hack_timer = 2.0
             if battle.hacks["enemy"] is None:
-                options = [s for s in ("weapons", "shields", "engines", "medbay", "oxygen", "drones") if s in player.systems]
+                options = [
+                    s
+                    for s in ("weapons", "shields", "engines", "medbay", "oxygen", "drones")
+                    if s in player.systems
+                ]
                 battle.launch_hack("enemy", self.rng.choice(options))
             elif not battle.pulse_hack("enemy"):
                 self.hack_timer = self.rng.uniform(10, 18)
         if self.mind_timer <= 0 and ship.level("mind"):
-            victims = [c for c in player.own_crew if not c.species.telepathic and not c.from_drone and c.charmed <= 0]
+            victims = [
+                c
+                for c in player.own_crew
+                if not c.species.telepathic and not c.from_drone and c.charmed <= 0
+            ]
             if victims and not battle.mind_control("enemy", self.rng.choice(victims)):
                 self.mind_timer = self.rng.uniform(18, 28)
         if self._wants_boarding(ship):
             self._board(ship)
 
     def _wants_boarding(self, ship: Ship) -> bool:
-        return (ship.definition.boards and self.board_timer <= 0 and len(ship.own_crew) >= 3
-                and not self.battle.can_use("enemy", "teleporter"))
+        return (
+            ship.definition.boards
+            and self.board_timer <= 0
+            and len(ship.own_crew) >= 3
+            and not self.battle.can_use("enemy", "teleporter")
+        )
 
     def _board(self, ship: Ship) -> None:
         pad = ship.layout.room_of("teleporter")
         if pad is None or ship.crew_in(pad.id, "player"):
             return
         ready = [c for c in ship.crew_in(pad.id, "enemy") if not c.path and not c.from_drone]
-        if len(ready) >= 2 and self.battle.teleport_out("enemy", self.pick_room(self.battle.player).id):
+        if len(ready) >= 2 and self.battle.teleport_out(
+            "enemy", self.pick_room(self.battle.player).id
+        ):
             self.board_timer = self.rng.uniform(18, 28)

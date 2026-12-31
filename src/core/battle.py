@@ -62,7 +62,10 @@ class BeamShot:
     @property
     def point(self) -> Point:
         t = min(1.0, self.time / self.duration)
-        return (self.start[0] + (self.end[0] - self.start[0]) * t, self.start[1] + (self.end[1] - self.start[1]) * t)
+        return (
+            self.start[0] + (self.end[0] - self.start[0]) * t,
+            self.start[1] + (self.end[1] - self.start[1]) * t,
+        )
 
 
 @dataclass
@@ -77,21 +80,59 @@ class Effect:
     color: tuple[int, int, int] = (255, 255, 255)
 
 
-HAZARD_ROCK = WeaponDef("rock", "Asteroid", "laser", 0, 1, 0, "Ein Stein. Sehr entschlossen.", damage=1,
-                        fire=0.1, breach=0.1, color=(170, 150, 130), rarity=0)
+HAZARD_ROCK = WeaponDef(
+    "rock",
+    "Asteroid",
+    "laser",
+    0,
+    1,
+    0,
+    "Ein Stein. Sehr entschlossen.",
+    damage=1,
+    fire=0.1,
+    breach=0.1,
+    color=(170, 150, 130),
+    rarity=0,
+)
 DRONE_SHOTS = {
-    "combat": WeaponDef("d_laser", "Drohnenlaser", "laser", 0, 1, 0, "", damage=1, fire=0.05,
-                        color=(255, 120, 120), rarity=0),
-    "beam": WeaponDef("d_beam", "Drohnenstrahl", "beam", 0, 1, 0, "", damage=1, length=2,
-                      color=(255, 190, 90), rarity=0),
-    "ion": WeaponDef("d_ion", "Drohnenion", "ion", 0, 1, 0, "", damage=0, ion=1, color=(90, 210, 255), rarity=0),
+    "combat": WeaponDef(
+        "d_laser",
+        "Drohnenlaser",
+        "laser",
+        0,
+        1,
+        0,
+        "",
+        damage=1,
+        fire=0.05,
+        color=(255, 120, 120),
+        rarity=0,
+    ),
+    "beam": WeaponDef(
+        "d_beam",
+        "Drohnenstrahl",
+        "beam",
+        0,
+        1,
+        0,
+        "",
+        damage=1,
+        length=2,
+        color=(255, 190, 90),
+        rarity=0,
+    ),
+    "ion": WeaponDef(
+        "d_ion", "Drohnenion", "ion", 0, 1, 0, "", damage=0, ion=1, color=(90, 210, 255), rarity=0
+    ),
 }
 
 
 class Battle:
     """Runs one encounter. ``enemy`` may be None while travelling peacefully."""
 
-    def __init__(self, player: Ship, enemy: Ship | None, rng: random.Random, hazard: str | None = None) -> None:
+    def __init__(
+        self, player: Ship, enemy: Ship | None, rng: random.Random, hazard: str | None = None
+    ) -> None:
         self.player = player
         self.enemy = enemy
         self.rng = rng
@@ -105,7 +146,10 @@ class Battle:
         self.result: str | None = None  # destroyed, crew_dead, escaped, player_dead
         self.enemy_jump: float | None = None  # seconds until the enemy escapes
         self.hostile = enemy is not None
-        self.hacks: dict[str, str | None] = {"player": None, "enemy": None}  # attacker side -> system
+        self.hacks: dict[str, str | None] = {
+            "player": None,
+            "enemy": None,
+        }  # attacker side -> system
         self.hack_flight: dict[str, float] = {}
         self.drone_parts_used = 0
         player.jump_charge = 0.0 if self.hostile else 1.0
@@ -129,7 +173,13 @@ class Battle:
         ship.battery_power = 0
         ship.supershield = int(ship.augment("supershield")) if self.hostile else 0
         for drone in ship.drones:
-            drone.deployed, drone.charge, drone.dead, drone.uses, drone.body = False, 0.0, 0.0, 3, None
+            drone.deployed, drone.charge, drone.dead, drone.uses, drone.body = (
+                False,
+                0.0,
+                0.0,
+                3,
+                None,
+            )
             if ship.side == "player" and drone.powered:
                 ship.toggle_drone(drone)
 
@@ -147,8 +197,15 @@ class Battle:
     def active(self) -> bool:
         return self.hostile and self.enemy is not None and self.result is None
 
-    def emit(self, kind: str, side: str, pos: Point = (0.0, 0.0), text: str = "", value: float = 0.0,
-             color: tuple[int, int, int] = (255, 255, 255)) -> None:
+    def emit(
+        self,
+        kind: str,
+        side: str,
+        pos: Point = (0.0, 0.0),
+        text: str = "",
+        value: float = 0.0,
+        color: tuple[int, int, int] = (255, 255, 255),
+    ) -> None:
         self.effects.append(Effect(kind, side, pos, text, value, color))
 
     # -------------------------------------------------------------------- tick
@@ -189,7 +246,9 @@ class Battle:
             self.hazard_warning = 0.0
             return
         self.hazard_timer -= dt
-        self.hazard_warning = max(0.0, 3.0 - self.hazard_timer) if self.hazard != "asteroids" else 0.0
+        self.hazard_warning = (
+            max(0.0, 3.0 - self.hazard_timer) if self.hazard != "asteroids" else 0.0
+        )
         if self.hazard_timer > 0:
             return
         ships = [s for s in (self.player, self.enemy) if s]
@@ -246,7 +305,11 @@ class Battle:
 
     @staticmethod
     def has_target(weapon: Weapon) -> bool:
-        return weapon.beam is not None if weapon.definition.kind == "beam" else weapon.target_room is not None
+        return (
+            weapon.beam is not None
+            if weapon.definition.kind == "beam"
+            else weapon.target_room is not None
+        )
 
     def fire(self, side: str, slot: int) -> bool:
         """Fires every stored volley of a weapon at its current target."""
@@ -278,15 +341,25 @@ class Battle:
         else:
             assert weapon.target_room is not None
             room = target.layout.rooms[weapon.target_room]
-            travel = {"laser": 1.25, "ion": 1.5, "missile": 1.7, "bomb": 0.7, "flak": 1.5}[definition.kind]
+            travel = {"laser": 1.25, "ion": 1.5, "missile": 1.7, "bomb": 0.7, "flak": 1.5}[
+                definition.kind
+            ]
             for i in range(definition.shots * volleys):
                 self._launch(definition, side, room, travel, i * 0.22, slot, "weapon")
         if not weapon.autofire:
             weapon.target_room, weapon.beam = None, None
         return True
 
-    def _launch(self, definition: WeaponDef, side: str, room: Room, travel: float, delay: float, slot: int,
-                source: str) -> None:
+    def _launch(
+        self,
+        definition: WeaponDef,
+        side: str,
+        room: Room,
+        travel: float,
+        delay: float,
+        slot: int,
+        source: str,
+    ) -> None:
         x, y = room.center
         target_ship = self.other(side)
         spread = 1.7 if definition.kind == "flak" else 0.25
@@ -299,15 +372,33 @@ class Battle:
                 x, y = room.center
             else:
                 room_id = hit
-        self.projectiles.append(Projectile(definition, side, (x, y), room_id, travel, delay, 0.0, slot, source,
-                                           seed=self.rng.random()))
+        self.projectiles.append(
+            Projectile(
+                definition,
+                side,
+                (x, y),
+                room_id,
+                travel,
+                delay,
+                0.0,
+                slot,
+                source,
+                seed=self.rng.random(),
+            )
+        )
 
-    def _launch_beam(self, definition: WeaponDef, side: str, start: Point, end: Point, slot: int,
-                     source: str) -> None:
+    def _launch_beam(
+        self, definition: WeaponDef, side: str, start: Point, end: Point, slot: int, source: str
+    ) -> None:
         length = math.dist(start, end) or 1.0
         reach = min(definition.length, length) if source == "drone" else definition.length
-        end = (start[0] + (end[0] - start[0]) / length * reach, start[1] + (end[1] - start[1]) / length * reach)
-        self.beams.append(BeamShot(definition, side, start, end, 0.5 + 0.2 * definition.length, slot, source))
+        end = (
+            start[0] + (end[0] - start[0]) / length * reach,
+            start[1] + (end[1] - start[1]) / length * reach,
+        )
+        self.beams.append(
+            BeamShot(definition, side, start, end, 0.5 + 0.2 * definition.length, slot, source)
+        )
 
     def _tick_projectiles(self, dt: float) -> None:
         for shot in self.projectiles:
@@ -316,7 +407,12 @@ class Battle:
                 continue
             if not shot.launched:
                 shot.launched = True
-                self.emit("launch_" + shot.definition.kind, shot.side, value=shot.slot, color=shot.definition.color)
+                self.emit(
+                    "launch_" + shot.definition.kind,
+                    shot.side,
+                    value=shot.slot,
+                    color=shot.definition.color,
+                )
             before = shot.progress
             shot.progress += dt / shot.travel
             target = self.other(shot.side)
@@ -365,8 +461,15 @@ class Battle:
                 if room:
                     target.ion_system(room, definition.ion)
 
-    def hit_room(self, target: Ship, room_id: int, definition: WeaponDef, pos: Point, source: str = "weapon",
-                 damage: int | None = None) -> None:
+    def hit_room(
+        self,
+        target: Ship,
+        room_id: int,
+        definition: WeaponDef,
+        pos: Point,
+        source: str = "weapon",
+        damage: int | None = None,
+    ) -> None:
         """Applies all effects of a hit to a room."""
         room = target.layout.rooms[room_id]
         amount = definition.damage if damage is None else damage
@@ -515,13 +618,27 @@ class Battle:
                 self._launch(shot, ship.side, room, 0.9, 0.0, slot, "drone")
             self.emit("fire_" + shot.kind, ship.side, value=slot, color=shot.color)
         elif definition.kind == "defense" and drone.charge >= definition.cooldown:
-            kinds = ("missile",) if definition.id == "defense_1" else ("missile", "laser", "ion", "flak")
+            kinds = (
+                ("missile",)
+                if definition.id == "defense_1"
+                else ("missile", "laser", "ion", "flak")
+            )
             for shot in self.projectiles:
-                if shot.side != ship.side and shot.definition.kind in kinds and 0.45 < shot.progress < SHIELD_POINT:
+                if (
+                    shot.side != ship.side
+                    and shot.definition.kind in kinds
+                    and 0.45 < shot.progress < SHIELD_POINT
+                ):
                     shot.done = True
                     drone.charge = 0.0
                     drone.flash = 0.3
-                    self.emit("intercept", ship.side, shot.target, "Du kommst hier nicht rein!", shot.progress)
+                    self.emit(
+                        "intercept",
+                        ship.side,
+                        shot.target,
+                        "Du kommst hier nicht rein!",
+                        shot.progress,
+                    )
                     break
         elif definition.kind == "hull" and drone.charge >= definition.cooldown:
             drone.charge = 0.0
@@ -550,8 +667,11 @@ class Battle:
             return
         here = ship.layout.cell_room[body.cell]
         if drone.definition.kind == "repair":
-            broken = [r for r in ship.layout.rooms
-                      if r.fires or r.breaches or ((s := ship.system_in(r)) and s.damage > 0)]
+            broken = [
+                r
+                for r in ship.layout.rooms
+                if r.fires or r.breaches or ((s := ship.system_in(r)) and s.damage > 0)
+            ]
         else:
             broken = [ship.room_at(c.cell) for c in ship.intruders]
         if broken and here not in [r.id for r in broken]:
@@ -611,10 +731,14 @@ class Battle:
         if target.supershield > 0:
             self.emit("text", side, pad.center, "Zusatzschild blockiert!")
             return 0
-        travellers = [c for c in ship.crew_in(pad.id) if c.side == side and not c.path and not c.from_drone]
+        travellers = [
+            c for c in ship.crew_in(pad.id) if c.side == side and not c.path and not c.from_drone
+        ]
         moved = self._beam(ship, target, travellers, room_id)
         if moved:
-            ship.systems["teleporter"].cooldown = TELEPORT_COOLDOWN[min(3, ship.systems["teleporter"].effective)]
+            ship.systems["teleporter"].cooldown = TELEPORT_COOLDOWN[
+                min(3, ship.systems["teleporter"].effective)
+            ]
         return moved
 
     def teleport_back(self, side: str, room_id: int) -> int:
@@ -626,7 +750,9 @@ class Battle:
         travellers = [c for c in target.crew_in(room_id) if c.side == side and not c.from_drone]
         moved = self._beam(target, ship, travellers, pad.id)
         if moved:
-            ship.systems["teleporter"].cooldown = TELEPORT_COOLDOWN[min(3, ship.systems["teleporter"].effective)]
+            ship.systems["teleporter"].cooldown = TELEPORT_COOLDOWN[
+                min(3, ship.systems["teleporter"].effective)
+            ]
         return moved
 
     def _beam(self, source: Ship, target: Ship, travellers: list[Crew], room_id: int) -> int:
@@ -678,7 +804,9 @@ class Battle:
         system.active = seconds
         system.cooldown = HACK_COOLDOWN
         room = target.layout.room_of(system_id)
-        self.emit("hack", target.side, room.center if room else (0, 0), "Updates werden installiert …")
+        self.emit(
+            "hack", target.side, room.center if room else (0, 0), "Updates werden installiert …"
+        )
         if system_id == "mind":
             for member in [*self.player.crew, *(self.enemy.crew if self.enemy else [])]:
                 if member.side == side:
@@ -700,7 +828,9 @@ class Battle:
                 continue
             target.systems[system_id].probe = True
             room = target.layout.room_of(system_id)
-            self.emit("hack_attached", target.side, room.center if room else (0, 0), "Sonde angedockt")
+            self.emit(
+                "hack_attached", target.side, room.center if room else (0, 0), "Sonde angedockt"
+            )
 
     def mind_control(self, side: str, victim: Crew) -> str | None:
         problem = self.can_use(side, "mind")
@@ -735,7 +865,9 @@ class Battle:
             return
         if self.enemy.hull <= 0:
             self.result = "destroyed"
-            self.emit("explosion", "enemy", (self.enemy.layout.width / 2, self.enemy.layout.height / 2))
+            self.emit(
+                "explosion", "enemy", (self.enemy.layout.width / 2, self.enemy.layout.height / 2)
+            )
         elif not self.enemy.automated and not self._enemy_alive():
             self.result = "crew_dead"
 
@@ -744,7 +876,11 @@ class Battle:
         return any(c.side == "enemy" and not c.from_drone for c in crews)
 
     def _crew_away(self) -> list[Crew]:
-        return [c for c in self.enemy.crew if c.side == "player" and not c.from_drone] if self.enemy else []
+        return (
+            [c for c in self.enemy.crew if c.side == "player" and not c.from_drone]
+            if self.enemy
+            else []
+        )
 
     def finish(self) -> None:
         """Cleans up after the fight and brings boarders home when possible."""
@@ -788,8 +924,11 @@ def steer_intruder(ship: Ship, member: Crew, rng: random.Random) -> None:
     if system and system.damage < system.level:
         return
     weights = {"weapons": 4, "shields": 5, "pilot": 3, "engines": 3, "oxygen": 2, "medbay": 2}
-    options = [r for r in ship.layout.rooms
-               if (s := ship.system_in(r)) and s.damage < s.level and r.id != room.id]
+    options = [
+        r
+        for r in ship.layout.rooms
+        if (s := ship.system_in(r)) and s.damage < s.level and r.id != room.id
+    ]
     if options:
         goal = rng.choices(options, [weights.get(r.system or "", 1) for r in options])[0]
         ship.order_move(member, goal.id)

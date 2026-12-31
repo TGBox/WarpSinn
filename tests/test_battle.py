@@ -13,9 +13,13 @@ from src.data.ships import ENEMIES, PLAYER_SHIPS
 DT = 1 / 20
 
 
-def make_battle(ship: str = "feierabend", enemy: str = "zob_scout", sector: int = 1, seed: int = 1) -> Battle:
+def make_battle(
+    ship: str = "feierabend", enemy: str = "zob_scout", sector: int = 1, seed: int = 1
+) -> Battle:
     rng = random.Random(seed)
-    return Battle(Ship(PLAYER_SHIPS[ship], "player", rng), build_enemy(ENEMIES[enemy], sector, 1, rng), rng)
+    return Battle(
+        Ship(PLAYER_SHIPS[ship], "player", rng), build_enemy(ENEMIES[enemy], sector, 1, rng), rng
+    )
 
 
 def run(battle: Battle, seconds: float, ai: EnemyAI | None = None) -> None:

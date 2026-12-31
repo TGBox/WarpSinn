@@ -72,7 +72,11 @@ class Crew:
     def progress(self, skill: str) -> float:
         """Progress towards the next level between 0 and 1."""
         need = SKILL_XP[skill]
-        return min(1.0, self.xp.get(skill, 0.0) / need - min(1, self.level(skill))) if self.level(skill) < 2 else 1.0
+        return (
+            min(1.0, self.xp.get(skill, 0.0) / need - min(1, self.level(skill)))
+            if self.level(skill) < 2
+            else 1.0
+        )
 
     def learn(self, skill: str, amount: float = 1.0) -> bool:
         """Adds experience and returns True on a level up."""
@@ -84,8 +88,14 @@ class Crew:
         self.bark, self.bark_time = text, seconds
 
     def to_dict(self) -> dict[str, Any]:
-        return {"name": self.name, "species": self.species_id, "hp": self.hp, "xp": self.xp,
-                "cell": list(self.cell), "station": list(self.station) if self.station else None}
+        return {
+            "name": self.name,
+            "species": self.species_id,
+            "hp": self.hp,
+            "xp": self.xp,
+            "cell": list(self.cell),
+            "station": list(self.station) if self.station else None,
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Crew:
@@ -104,7 +114,9 @@ def random_name(species_id: str, rng: random.Random, taken: set[str] | None = No
     return f"{rng.choice(SPECIES[species_id].names)} {rng.randint(2, 99)}"
 
 
-def hire(species_id: str, rng: random.Random, taken: set[str] | None = None, side: str = "player") -> Crew:
+def hire(
+    species_id: str, rng: random.Random, taken: set[str] | None = None, side: str = "player"
+) -> Crew:
     """Creates a fresh crew member."""
     crew = Crew(random_name(species_id, rng, taken), species_id, side)
     crew.aboard = side

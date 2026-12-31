@@ -38,7 +38,9 @@ class Event:
     title: str = ""
 
 
-def out(text: str, weight: float = 1.0, choices: tuple[Choice, ...] | list[Choice] = (), **effects: Any) -> Outcome:
+def out(
+    text: str, weight: float = 1.0, choices: tuple[Choice, ...] | list[Choice] = (), **effects: Any
+) -> Outcome:
     return Outcome(text, weight, tuple(choices), effects)
 
 

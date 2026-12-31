@@ -17,7 +17,9 @@ DIFFICULTIES = ("easy", "normal", "hard")
 
 def pick_enemy(factions: tuple[str, ...], sector: int, rng: random.Random) -> ShipDef:
     """Selects an enemy blueprint for a sector (1 based)."""
-    options = [e for e in ENEMIES.values() if e.faction in factions and e.tier[0] <= sector <= e.tier[1]]
+    options = [
+        e for e in ENEMIES.values() if e.faction in factions and e.tier[0] <= sector <= e.tier[1]
+    ]
     if not options:
         options = [e for e in ENEMIES.values() if e.tier[0] <= sector <= e.tier[1]]
     weights = [2 if e.tier[0] >= sector - 2 else 1 for e in options]
@@ -55,7 +57,9 @@ def build_enemy(definition: ShipDef, sector: int, difficulty: int, rng: random.R
         if not fitting:
             break
         has_harmless = any(w.definition.damage == 0 for w in ship.weapons)
-        useful = [w for w in fitting if w.damage > 0 and not (w.kind == "beam" and not ship.weapons)]
+        useful = [
+            w for w in fitting if w.damage > 0 and not (w.kind == "beam" and not ship.weapons)
+        ]
         choice = rng.choice(useful if useful and (has_harmless or not ship.weapons) else fitting)
         if sum(w.definition.ammo > 0 for w in ship.weapons) >= 2 and choice.ammo:
             fitting = [w for w in fitting if not w.ammo]
@@ -67,7 +71,9 @@ def build_enemy(definition: ShipDef, sector: int, difficulty: int, rng: random.R
     ship.res.missiles = 6 + sector
     ship.res.drone_parts = 1 + sector // 2
     if definition.drone_pool and "drones" in ship.systems:
-        fitting_drones = [d for d in definition.drone_pool if DRONES[d].power <= ship.systems["drones"].level]
+        fitting_drones = [
+            d for d in definition.drone_pool if DRONES[d].power <= ship.systems["drones"].level
+        ]
         if fitting_drones:
             ship.drones = [Drone(DRONES[rng.choice(fitting_drones)])]
     if not ship.automated and threat > 5 and rng.random() < 0.5:
