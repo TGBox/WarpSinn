@@ -34,7 +34,7 @@ class EventWindow:
             tag = run.requirement_label(choice)
             return f"[{tag}] {text}" if tag else text
         kind, _, amount = choice.req.partition(":")
-        if kind in COSTS and "(" not in text:
+        if kind in COSTS and "(" not in text and amount not in text.split():
             text += f" ({amount} {COSTS[kind]})"
         return text
 
