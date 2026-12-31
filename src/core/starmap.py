@@ -163,8 +163,21 @@ def _assign_kinds(star_map: StarMap, sector: SectorDef, rng: random.Random) -> N
             beacon.hazard = rng.choice(sector.hazards or ("asteroids",))
 
 
+def open_with_fight(star_map: StarMap, rng: random.Random) -> None:
+    """Puts a fight on every beacon next to the start by swapping kinds with distant fights."""
+    near = [b for b in star_map.neighbours() if b.kind not in ("fight", "exit")]
+    close = {b.id for b in star_map.neighbours()}
+    distant = [b for b in star_map.beacons if b.kind == "fight" and b.id not in close]
+    rng.shuffle(distant)
+    for beacon in near:
+        if distant:
+            other = distant.pop()
+            other.kind, other.hazard = beacon.kind, beacon.hazard
+        beacon.kind, beacon.hazard = "fight", ""
+
+
 def generate_final(sector: SectorDef, rng: random.Random) -> StarMap:
-    """Final sector: the boss approaches the federation base."""
+    """Final sector: the boss approaches the headquarters."""
     star_map = generate(sector, rng)
     base = max((b for b in star_map.beacons if b.kind != "start"), key=lambda b: b.x)
     star_map.beacons[star_map.exit].kind = "fight"

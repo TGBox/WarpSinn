@@ -13,7 +13,7 @@ from src.core.encounters import build_enemy, pick_enemy
 from src.core.event_defs import Choice, Event, Outcome, opt, out
 from src.core.ship import Drone, Ship, System, Tally, Weapon
 from src.core.shop import add_augment, add_crew, add_drone, add_weapon, make_shop, roll_item
-from src.core.starmap import Beacon, StarMap, generate, generate_final
+from src.core.starmap import Beacon, StarMap, generate, generate_final, open_with_fight
 from src.data import events_fights as fights
 from src.data.events_general import EVENTS as GENERAL
 from src.data.events_species import EVENTS as SPECIAL
@@ -63,6 +63,7 @@ class Run:
         self.sector_id = "suburb"
         self.sector_path = ["suburb"]
         self.star_map = generate(self.sector, self.rng)
+        open_with_fight(self.star_map, self.rng)
         self.tally = Tally()
         self.seen: set[str] = set()
         self.pending_quests: list[str] = []
@@ -550,6 +551,11 @@ class Run:
         text = self.rng.choice(fights.FIGHT_INTROS[definition.faction])
         self._queued = None
         choices = [Choice("Kampfstationen!", (out("", fight=definition.id),))]
+        if self.tally.jumps <= 1:  # the campaign opens with a fight, no way around it
+            self.view = View(
+                text, choices, definition.name, definition.crew[0] if definition.crew else ""
+            )
+            return
         if self.ship.level("cloaking"):
             choices.append(
                 Choice(
