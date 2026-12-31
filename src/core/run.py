@@ -944,6 +944,12 @@ class Run:
         self.view = None
         self.epilogue = reason or self.rng.choice(DEFEATS)
 
+    def give_up(self) -> None:
+        """Ends the campaign on request of the player."""
+        self._game_over(
+            "Du hast gekündigt. Fristgerecht, in dreifacher Ausfertigung und mit Rückgabe der Kaffeetasse."
+        )
+
     def _check_unlocks(self) -> None:
         """Collects ship unlocks earned so far in this run."""
         t = self.tally
