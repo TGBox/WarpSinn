@@ -17,13 +17,49 @@ OUT = Path(__file__).resolve().parents[2] / "assets/sprites/backgrounds"
 W, H = 1920, 1080
 # deep, mid, bright, planet (color a, color b, x, y, radius) or None, density
 SCENES: dict[str, tuple] = {
-    "blue": ((8, 12, 30), (34, 74, 140), (120, 196, 255), ((70, 120, 170), (190, 220, 235), 0.82, 0.86, 330), 1.0),
-    "amber": ((22, 12, 16), (150, 78, 34), (255, 206, 120), ((190, 120, 60), (250, 214, 150), 0.12, 0.10, 250), 1.05),
-    "green": ((6, 20, 24), (26, 112, 88), (170, 255, 196), ((60, 140, 110), (200, 240, 170), 0.90, 0.14, 210), 1.1),
-    "gray": ((12, 14, 22), (70, 82, 104), (196, 208, 224), ((120, 124, 138), (190, 190, 196), 0.5, 1.12, 520), 0.8),
-    "red": ((20, 6, 16), (138, 32, 50), (255, 150, 110), ((150, 50, 50), (240, 140, 90), 0.94, 0.92, 280), 1.0),
+    "blue": (
+        (8, 12, 30),
+        (34, 74, 140),
+        (120, 196, 255),
+        ((70, 120, 170), (190, 220, 235), 0.82, 0.86, 330),
+        1.0,
+    ),
+    "amber": (
+        (22, 12, 16),
+        (150, 78, 34),
+        (255, 206, 120),
+        ((190, 120, 60), (250, 214, 150), 0.12, 0.10, 250),
+        1.05,
+    ),
+    "green": (
+        (6, 20, 24),
+        (26, 112, 88),
+        (170, 255, 196),
+        ((60, 140, 110), (200, 240, 170), 0.90, 0.14, 210),
+        1.1,
+    ),
+    "gray": (
+        (12, 14, 22),
+        (70, 82, 104),
+        (196, 208, 224),
+        ((120, 124, 138), (190, 190, 196), 0.5, 1.12, 520),
+        0.8,
+    ),
+    "red": (
+        (20, 6, 16),
+        (138, 32, 50),
+        (255, 150, 110),
+        ((150, 50, 50), (240, 140, 90), 0.94, 0.92, 280),
+        1.0,
+    ),
     "violet": ((14, 8, 34), (92, 44, 156), (240, 150, 255), None, 1.35),
-    "menu": ((8, 8, 28), (58, 48, 150), (255, 156, 190), ((62, 92, 168), (170, 214, 240), 0.80, 0.74, 470), 1.15),
+    "menu": (
+        (8, 8, 28),
+        (58, 48, 150),
+        (255, 156, 190),
+        ((62, 92, 168), (170, 214, 240), 0.80, 0.74, 470),
+        1.15,
+    ),
 }
 
 
@@ -33,7 +69,9 @@ def noise(rng: np.random.Generator, cells: int, octaves: int = 6) -> np.ndarray:
     for i in range(octaves):
         n = cells * 2**i
         grid = rng.random((max(2, n * H // W) + 2, n + 2)).astype(np.float32)
-        zoomed = ndi.zoom(grid, (H / (grid.shape[0] - 1), W / (grid.shape[1] - 1)), order=3 if i < 4 else 1)
+        zoomed = ndi.zoom(
+            grid, (H / (grid.shape[0] - 1), W / (grid.shape[1] - 1)), order=3 if i < 4 else 1
+        )
         total += zoomed[:H, :W] * weight
         norm += weight
         weight *= 0.52
@@ -42,7 +80,9 @@ def noise(rng: np.random.Generator, cells: int, octaves: int = 6) -> np.ndarray:
 
 def warp(field: np.ndarray, dx: np.ndarray, dy: np.ndarray, strength: float) -> np.ndarray:
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    return ndi.map_coordinates(field, [yy + (dy - 0.5) * strength, xx + (dx - 0.5) * strength], order=1, mode="reflect")
+    return ndi.map_coordinates(
+        field, [yy + (dy - 0.5) * strength, xx + (dx - 0.5) * strength], order=1, mode="reflect"
+    )
 
 
 def scene(name: str) -> str:

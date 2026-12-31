@@ -39,14 +39,26 @@ class Glyph:
         ry = rx if ry is None else ry
         self.draw.ellipse([(x - rx) * 8, (y - ry) * 8, (x + rx) * 8, (y + ry) * 8], fill=fill)
 
-    def ring(self, x: float, y: float, r: float, width: float = 9, start: float = 0, end: float = 360) -> None:
-        self.draw.arc([(x - r) * 8, (y - r) * 8, (x + r) * 8, (y + r) * 8], start, end, fill=W, width=int(width * 8))
+    def ring(
+        self, x: float, y: float, r: float, width: float = 9, start: float = 0, end: float = 360
+    ) -> None:
+        self.draw.arc(
+            [(x - r) * 8, (y - r) * 8, (x + r) * 8, (y + r) * 8],
+            start,
+            end,
+            fill=W,
+            width=int(width * 8),
+        )
 
-    def box(self, x0: float, y0: float, x1: float, y1: float, r: float = 0, fill: tuple = W) -> None:
+    def box(
+        self, x0: float, y0: float, x1: float, y1: float, r: float = 0, fill: tuple = W
+    ) -> None:
         self.draw.rounded_rectangle([x0 * 8, y0 * 8, x1 * 8, y1 * 8], r * 8, fill=fill)
 
 
-def star(g: Glyph, x: float, y: float, outer: float, inner: float, count: int, fill: tuple = W) -> None:
+def star(
+    g: Glyph, x: float, y: float, outer: float, inner: float, count: int, fill: tuple = W
+) -> None:
     points = []
     for i in range(count * 2):
         r = outer if i % 2 == 0 else inner
@@ -76,7 +88,12 @@ def oxygen(g: Glyph) -> None:
 
 def weapons(g: Glyph) -> None:
     g.ring(50, 50, 32, 8)
-    for a, b in (((50, 4), (50, 32)), ((50, 68), (50, 96)), ((4, 50), (32, 50)), ((68, 50), (96, 50))):
+    for a, b in (
+        ((50, 4), (50, 32)),
+        ((50, 68), (50, 96)),
+        ((4, 50), (32, 50)),
+        ((68, 50), (96, 50)),
+    ):
         g.line(a, b, width=8)
     g.oval(50, 50, 7)
 
@@ -192,7 +209,18 @@ def drone_parts(g: Glyph) -> None:
 
 
 def hull(g: Glyph) -> None:
-    g.poly((94, 50), (62, 28), (20, 24), (8, 6), (4, 42), (16, 50), (4, 58), (8, 94), (20, 76), (62, 72))
+    g.poly(
+        (94, 50),
+        (62, 28),
+        (20, 24),
+        (8, 6),
+        (4, 42),
+        (16, 50),
+        (4, 58),
+        (8, 94),
+        (20, 76),
+        (62, 72),
+    )
     g.oval(62, 50, 9, fill=CLEAR)
 
 
@@ -263,11 +291,36 @@ def jump(g: Glyph) -> None:
 
 
 ICONS = {
-    "shields": shields, "engines": engines, "oxygen": oxygen, "weapons": weapons, "drones": drones, "medbay": medbay,
-    "teleporter": teleporter, "cloaking": cloaking, "hacking": hacking, "mind": mind, "pilot": pilot,
-    "sensors": sensors, "doors": doors, "battery": battery, "scrap": scrap, "fuel": fuel, "missiles": missiles,
-    "drone_parts": drone_parts, "hull": hull, "evasion": evasion, "crew": crew_icon, "fire": fire, "breach": breach,
-    "shop": shop, "lock": lock, "quest": quest, "skull": skull, "repair": wrench, "combat": fist, "jump": jump,
+    "shields": shields,
+    "engines": engines,
+    "oxygen": oxygen,
+    "weapons": weapons,
+    "drones": drones,
+    "medbay": medbay,
+    "teleporter": teleporter,
+    "cloaking": cloaking,
+    "hacking": hacking,
+    "mind": mind,
+    "pilot": pilot,
+    "sensors": sensors,
+    "doors": doors,
+    "battery": battery,
+    "scrap": scrap,
+    "fuel": fuel,
+    "missiles": missiles,
+    "drone_parts": drone_parts,
+    "hull": hull,
+    "evasion": evasion,
+    "crew": crew_icon,
+    "fire": fire,
+    "breach": breach,
+    "shop": shop,
+    "lock": lock,
+    "quest": quest,
+    "skull": skull,
+    "repair": wrench,
+    "combat": fist,
+    "jump": jump,
     "artillery": weapons,
 }
 
@@ -311,9 +364,15 @@ def gun(kind: str) -> Image.Image:
 
 def drone_sprite(kind: str) -> Image.Image:
     pen = Pen()
-    colors = {"combat": (240, 190, 60, 255), "beam": (150, 226, 110, 255), "ion": (100, 200, 250, 255),
-              "defense": (120, 130, 220, 255), "hull": (226, 200, 170, 255), "shield": (120, 220, 230, 255),
-              "probe": (230, 90, 150, 255)}
+    colors = {
+        "combat": (240, 190, 60, 255),
+        "beam": (150, 226, 110, 255),
+        "ion": (100, 200, 250, 255),
+        "defense": (120, 130, 220, 255),
+        "hull": (226, 200, 170, 255),
+        "shield": (120, 220, 230, 255),
+        "probe": (230, 90, 150, 255),
+    }
     color = colors[kind]
     if kind == "probe":
         for a in range(4):
@@ -324,8 +383,15 @@ def drone_sprite(kind: str) -> Image.Image:
         pen.oval(58, 45, 3, 3, W, 0)
         return shade(pen.image).resize((44, 44), Image.LANCZOS)
     for side in (-1, 1):
-        pen.poly([(40, 50 + side * 12), (28, 50 + side * 42), (52, 50 + side * 38), (62, 50 + side * 12)],
-                 (206, 226, 240, 255))
+        pen.poly(
+            [
+                (40, 50 + side * 12),
+                (28, 50 + side * 42),
+                (52, 50 + side * 38),
+                (62, 50 + side * 12),
+            ],
+            (206, 226, 240, 255),
+        )
     pen.oval(50, 50, 30, 18, color)
     if kind == "combat":
         for x in (34, 46):
@@ -348,7 +414,9 @@ def main() -> None:
     for name, paint in ICONS.items():
         glyph = Glyph()
         paint(glyph)
-        glyph.image.resize((SIZE, SIZE), Image.LANCZOS).save(OUT / f"icons/{name}.png", optimize=True)
+        glyph.image.resize((SIZE, SIZE), Image.LANCZOS).save(
+            OUT / f"icons/{name}.png", optimize=True
+        )
     for kind in ("laser", "ion", "beam", "missile", "bomb", "flak"):
         gun(kind).save(OUT / f"weapons/{kind}.png", optimize=True)
     for kind in ("combat", "beam", "ion", "defense", "hull", "shield", "probe"):
