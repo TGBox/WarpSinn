@@ -1,0 +1,1774 @@
+﻿<#
+.SYNOPSIS
+    Erstellt ein Versions-Tag, pusht den aktuellen Stand, baut lokal eine EXE-Datei
+    und erstellt ein GitHub- oder GitLab-Release inklusive herunterladbarer EXE-Datei.
+
+.DESCRIPTION
+    Generiert für Projekt "WarpSinn" (Vorlage: python-game).
+    Kompatibel mit Windows PowerShell 5.1 und PowerShell 7+.
+
+.EXAMPLE
+    .\scripts\release.ps1
+.EXAMPLE
+    .\scripts\release.ps1 -Bump patch
+.EXAMPLE
+    .\scripts\release.ps1 -Version 1.2.0 -ForceTag
+.EXAMPLE
+    .\scripts\release.ps1 -Version 1.2.0 -DryRun -Yes
+#>
+
+[CmdletBinding()]
+param(
+    [string]$Version = "",
+    [ValidateSet("", "patch", "minor", "major")]
+    [string]$Bump = "",
+    [string]$Tag = "",
+    [string]$Remote = "origin",
+    [string]$Title = "",
+    [string]$Notes = "",
+    [string]$NotesFile = "",
+    [string]$BuildCommand = "",
+    [string]$ArtifactPath = "",
+    [string]$Token = "",
+    [switch]$Draft,
+    [switch]$Prerelease,
+    [switch]$ForceTag,
+    [switch]$SkipBuild,
+    [switch]$SkipPush,
+    [switch]$AllowDirty,
+    [switch]$DryRun,
+    [switch]$Yes
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+# Ensure UTF-8 rendering for German umlauts and status symbols
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
+
+# Ensure TLS 1.2 for HTTPS API requests in Windows PowerShell 5.1
+try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+} catch {
+    # Ignore if runtime manages TLS automatically
+}
+
+$ProjectName = 'WarpSinn'
+$ProjectSlug = 'warpsinn'
+$TemplateId = 'python-game'
+$DefaultBranch = 'master'
+$ProjectDescription = 'A python adaptation of the space game FTL.'
+$ProjectAuthor = 'Daniel Rösch'
+$ProjectAuthorEmail = 'daniel.roesch91@gmail.com'
+$ProjectLicense = ''
+$ProjectCopyright = '© 2026 Daniel Rösch'
+$BuildKind = 'pyinstaller'
+$VersionSource = 'pyproject'
+$HasAppIcon = $true
+$AppIconIco = 'assets/WarpSinn.ico'
+$PyInstallerMode = 'windowed'
+$PyInstallerIncludeAssets = $true
+$DotnetAppType = 'console'
+$PluginFormats = 'vst3_standalone'
+
+function Write-Info {
+    param([string]$Message)
+    Write-Host $Message -ForegroundColor Cyan
+}
+
+function Write-Success {
+    param([string]$Message)
+    Write-Host "✔ $Message" -ForegroundColor Green
+}
+
+function Write-Warn {
+    param([string]$Message)
+    Write-Host "⚠ $Message" -ForegroundColor Yellow
+}
+
+function Write-Err {
+    param([string]$Message)
+    Write-Host "✖ $Message" -ForegroundColor Red
+}
+
+function Write-Utf8NoBom {
+    param(
+        [string]$Path,
+        [string]$Content
+    )
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($Path, $Content, $utf8NoBom)
+}
+
+function ConvertTo-FourPartVersion {
+    param([string]$Ver)
+    $clean = if ($null -ne $Ver) { $Ver.Trim() -replace '^v', '' } else { "" }
+    $nums = @([regex]::Matches($clean, '\d+') | ForEach-Object { [int]$_.Value })
+    $padded = New-Object System.Collections.Generic.List[int]
+    for ($i = 0; $i -lt 4; $i++) {
+        if ($i -lt $nums.Count) {
+            $padded.Add($nums[$i])
+        } else {
+            $padded.Add(0)
+        }
+    }
+    return ($padded -join '.')
+}
+
+function ConvertTo-PythonStringLiteral {
+    param([string]$Value)
+    $safe = if ($null -eq $Value) { "" } else { $Value }
+    $safe = $safe.Replace('\', '\\').Replace("'", "\'").Replace("`r", '\r').Replace("`n", '\n')
+    return "'$safe'"
+}
+
+function New-PyInstallerVersionFile {
+    param(
+        [string]$RepoRoot,
+        [string]$Version
+    )
+    $metaName = $ProjectName
+    $metaSlug = $ProjectSlug
+    $metaVer = if (-not [string]::IsNullOrWhiteSpace($Version)) { $Version.Trim() -replace '^v', '' } else { "0.1.0" }
+    $metaDesc = $ProjectDescription
+    $metaAuthor = $ProjectAuthor
+    $metaEmail = $ProjectAuthorEmail
+    $metaLicense = $ProjectLicense
+
+    $pyprojectPath = Join-Path $RepoRoot "pyproject.toml"
+    if (Test-Path -LiteralPath $pyprojectPath) {
+        $toml = [System.IO.File]::ReadAllText($pyprojectPath, [System.Text.Encoding]::UTF8)
+        $mVer = [regex]::Match($toml, '(?m)^version\s*=\s*["'']([^"'']+)["'']')
+        if ($mVer.Success) { $metaVer = $mVer.Groups[1].Value.Trim() }
+        $mDesc = [regex]::Match($toml, '(?m)^description\s*=\s*["'']([^"'']*)["'']')
+        if ($mDesc.Success -and -not [string]::IsNullOrWhiteSpace($mDesc.Groups[1].Value)) { $metaDesc = $mDesc.Groups[1].Value.Trim() }
+        $mName = [regex]::Match($toml, '(?m)^name\s*=\s*["'']([^"'']+)["'']')
+        if ($mName.Success -and -not [string]::IsNullOrWhiteSpace($mName.Groups[1].Value)) { $metaName = $mName.Groups[1].Value.Trim() }
+        $mAuthor = [regex]::Match($toml, '(?m)name\s*=\s*["'']([^"'']+)["'']')
+        if ($mAuthor.Success -and $toml -match '(?m)^authors\s*=') {
+            $authorsSection = [regex]::Match($toml, '(?ms)^authors\s*=\s*\[(.*?)\]')
+            if ($authorsSection.Success) {
+                $aName = [regex]::Match($authorsSection.Groups[1].Value, 'name\s*=\s*["'']([^"'']+)["'']')
+                if ($aName.Success) { $metaAuthor = $aName.Groups[1].Value.Trim() }
+                $aMail = [regex]::Match($authorsSection.Groups[1].Value, 'email\s*=\s*["'']([^"'']+)["'']')
+                if ($aMail.Success) { $metaEmail = $aMail.Groups[1].Value.Trim() }
+            }
+        }
+        $mLicDict = [regex]::Match($toml, '(?m)^license\s*=\s*\{\s*(?:text|file)\s*=\s*["'']([^"'']+)["'']')
+        $mLicStr = [regex]::Match($toml, '(?m)^license\s*=\s*["'']([^"'']+)["'']')
+        if ($mLicDict.Success) {
+            $metaLicense = $mLicDict.Groups[1].Value.Trim()
+        } elseif ($mLicStr.Success) {
+            $metaLicense = $mLicStr.Groups[1].Value.Trim()
+        }
+    }
+
+    $fourPart = ConvertTo-FourPartVersion -Ver $metaVer
+    $verParts = $fourPart.Split('.')
+    $versTuple = "($($verParts[0]), $($verParts[1]), $($verParts[2]), $($verParts[3]))"
+    $year = (Get-Date).Year
+    $holder = if (-not [string]::IsNullOrWhiteSpace($metaAuthor)) { $metaAuthor } else { $metaName }
+    $legalCopyright = if (-not [string]::IsNullOrWhiteSpace($metaLicense)) {
+        [char]0x00A9 + " $year $holder ($metaLicense)"
+    } else {
+        [char]0x00A9 + " $year $holder"
+    }
+    $commentParts = New-Object System.Collections.Generic.List[string]
+    if (-not [string]::IsNullOrWhiteSpace($metaLicense)) { $commentParts.Add($metaLicense) }
+    if (-not [string]::IsNullOrWhiteSpace($metaEmail)) { $commentParts.Add($metaEmail) }
+    $comments = $commentParts -join (" " + [char]0x2013 + " ")
+
+    $entries = New-Object System.Collections.Generic.List[string]
+    $entries.Add("          StringStruct('CompanyName', $(ConvertTo-PythonStringLiteral $holder))")
+    $entries.Add("          StringStruct('FileDescription', $(ConvertTo-PythonStringLiteral $(if ($metaDesc) { $metaDesc } else { $metaName })))")
+    $entries.Add("          StringStruct('FileVersion', $(ConvertTo-PythonStringLiteral $fourPart))")
+    $entries.Add("          StringStruct('InternalName', $(ConvertTo-PythonStringLiteral $metaSlug))")
+    $entries.Add("          StringStruct('LegalCopyright', $(ConvertTo-PythonStringLiteral $legalCopyright))")
+    $entries.Add("          StringStruct('OriginalFilename', $(ConvertTo-PythonStringLiteral "$metaName.exe"))")
+    $entries.Add("          StringStruct('ProductName', $(ConvertTo-PythonStringLiteral $metaName))")
+    $entries.Add("          StringStruct('ProductVersion', $(ConvertTo-PythonStringLiteral $metaVer))")
+    if (-not [string]::IsNullOrWhiteSpace($comments)) {
+        $entries.Add("          StringStruct('Comments', $(ConvertTo-PythonStringLiteral $comments))")
+    }
+
+    $entriesText = $entries -join ",`n"
+    $content = @"
+# UTF-8
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=$versTuple,
+    prodvers=$versTuple,
+    mask=0x3F,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0),
+  ),
+  kids=[
+    StringFileInfo([
+      StringTable(
+        '040904B0',
+        [
+$entriesText
+        ],
+      )
+    ]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])]),
+  ],
+)
+"@
+    $tmpPath = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "pyinstaller_ver_$([Guid]::NewGuid().ToString('N')).txt")
+    Write-Utf8NoBom -Path $tmpPath -Content $content
+    return $tmpPath
+}
+
+function Sync-GoWinResFile {
+    param(
+        [string]$RepoRoot,
+        [string]$Version
+    )
+    $winresPath = Join-Path $RepoRoot "winres\winres.json"
+    if (-not (Test-Path -LiteralPath $winresPath)) {
+        return $null
+    }
+    $cleanVer = $Version.Trim() -replace '^v', ''
+    $fourPart = ConvertTo-FourPartVersion -Ver $cleanVer
+    $content = [System.IO.File]::ReadAllText($winresPath, [System.Text.Encoding]::UTF8)
+    $updated = $content
+    $updated = [regex]::Replace($updated, '("file_version"\s*:\s*")[^"]*(")', "`${1}$fourPart`${2}")
+    $updated = [regex]::Replace($updated, '("product_version"\s*:\s*")[^"]*(")', "`${1}$fourPart`${2}")
+    $updated = [regex]::Replace($updated, '("FileVersion"\s*:\s*")[^"]*(")', "`${1}$fourPart`${2}")
+    $updated = [regex]::Replace($updated, '("ProductVersion"\s*:\s*")[^"]*(")', "`${1}$cleanVer`${2}")
+    if ($updated -ne $content) {
+        Write-Utf8NoBom -Path $winresPath -Content $updated
+    }
+    return $winresPath
+}
+
+function Sync-GodotExportPresets {
+    param(
+        [string]$PresetsPath,
+        [string]$Version
+    )
+    if (-not (Test-Path -LiteralPath $PresetsPath)) {
+        return $false
+    }
+    $cleanVer = $Version.Trim() -replace '^v', ''
+    $fourPart = ConvertTo-FourPartVersion -Ver $cleanVer
+    $holder = if (-not [string]::IsNullOrWhiteSpace($ProjectAuthor)) { $ProjectAuthor } else { $ProjectName }
+    $copyrightText = if (-not [string]::IsNullOrWhiteSpace($ProjectCopyright)) {
+        $ProjectCopyright
+    } elseif (-not [string]::IsNullOrWhiteSpace($ProjectLicense)) {
+        [char]0x00A9 + " $((Get-Date).Year) $holder ($ProjectLicense)"
+    } else {
+        [char]0x00A9 + " $((Get-Date).Year) $holder"
+    }
+    $escapeCfg = {
+        param([string]$v)
+        if ($null -eq $v) { return "" }
+        return $v.Replace('\', '\\').Replace('"', '\"')
+    }
+
+    $raw = [System.IO.File]::ReadAllText($PresetsPath, [System.Text.Encoding]::UTF8)
+    $lines = New-Object System.Collections.Generic.List[string]
+    foreach ($ln in ($raw -split "`r?`n")) {
+        $lines.Add($ln)
+    }
+
+    # Find preset index for Windows Desktop
+    $presetIdx = $null
+    $currentIdx = $null
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $t = $lines[$i].Trim()
+        if ($t -match '^\[preset\.(\d+)\]$') {
+            $currentIdx = $Matches[1]
+        } elseif ($null -ne $currentIdx -and $t -match '^platform="Windows Desktop"$') {
+            $presetIdx = $currentIdx
+            break
+        } elseif ($t -match '^\[') {
+            $currentIdx = $null
+        }
+    }
+    if ($null -eq $presetIdx) {
+        return $false
+    }
+
+    $optionsHeader = "[preset.$presetIdx.options]"
+    $optStart = -1
+    $optEnd = $lines.Count
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $t = $lines[$i].Trim()
+        if ($t -eq $optionsHeader) {
+            $optStart = $i
+        } elseif ($optStart -ge 0 -and $i -gt $optStart -and $t -match '^\[') {
+            $optEnd = $i
+            break
+        }
+    }
+
+    $updates = New-Object System.Collections.Specialized.OrderedDictionary
+    $updates["application/modify_resources"] = "true"
+    $updates["application/file_version"] = "`"$fourPart`""
+    $updates["application/product_version"] = "`"$cleanVer`""
+    $updates["application/company_name"] = "`"$(& $escapeCfg $holder)`""
+    $updates["application/product_name"] = "`"$(& $escapeCfg $ProjectName)`""
+    $updates["application/file_description"] = "`"$(& $escapeCfg $ProjectDescription)`""
+    $updates["application/copyright"] = "`"$(& $escapeCfg $copyrightText)`""
+
+    if ($optStart -lt 0) {
+        $lines.Add("")
+        $lines.Add($optionsHeader)
+        $lines.Add("")
+        foreach ($key in $updates.Keys) {
+            $lines.Add("$key=$($updates[$key])")
+        }
+        if ($HasAppIcon -and -not [string]::IsNullOrWhiteSpace($AppIconIco)) {
+            $lines.Add("application/icon=`"res://$(& $escapeCfg $AppIconIco)`"")
+        }
+    } else {
+        $foundKeys = @{}
+        $hasIconKey = $false
+        for ($i = $optStart + 1; $i -lt $optEnd; $i++) {
+            $line = $lines[$i]
+            foreach ($key in @($updates.Keys)) {
+                if ($line -match ("^" + [regex]::Escape($key) + "=")) {
+                    $lines[$i] = "$key=$($updates[$key])"
+                    $foundKeys[$key] = $true
+                }
+            }
+            if ($line -match '^application/icon=') {
+                $hasIconKey = $true
+            }
+        }
+        $insertPos = $optEnd
+        while ($insertPos -gt ($optStart + 1) -and [string]::IsNullOrWhiteSpace($lines[$insertPos - 1])) {
+            $insertPos--
+        }
+        foreach ($key in @($updates.Keys)) {
+            if (-not $foundKeys.ContainsKey($key)) {
+                $lines.Insert($insertPos, "$key=$($updates[$key])")
+                $insertPos++
+            }
+        }
+        if (-not $hasIconKey -and $HasAppIcon -and -not [string]::IsNullOrWhiteSpace($AppIconIco)) {
+            $lines.Insert($insertPos, "application/icon=`"res://$(& $escapeCfg $AppIconIco)`"")
+        }
+    }
+
+    Write-Utf8NoBom -Path $PresetsPath -Content ($lines -join "`n")
+    return $true
+}
+
+function Test-CommandExists {
+    param([string]$Name)
+    return $null -ne (Get-Command $Name -ErrorAction SilentlyContinue)
+}
+
+function Invoke-ExternalCommand {
+    param(
+        [string]$FilePath,
+        [string[]]$Arguments = @(),
+        [string]$ErrorMessage = "Befehl fehlgeschlagen.",
+        [switch]$AllowFailure
+    )
+    $previousPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $FilePath @Arguments
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousPref
+    }
+    if (-not $AllowFailure -and $exitCode -ne 0) {
+        throw "$ErrorMessage (Exit-Code: $exitCode)"
+    }
+    return $exitCode
+}
+
+function Invoke-ExternalCapture {
+    param(
+        [string]$FilePath,
+        [string[]]$Arguments = @()
+    )
+    $previousPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $output = & $FilePath @Arguments 2>&1
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousPref
+    }
+    $text = ""
+    if ($null -ne $output) {
+        $text = ($output | ForEach-Object { $_.ToString() }) -join "`n"
+    }
+    return @{
+        ExitCode = $exitCode
+        Output   = $text.Trim()
+    }
+}
+
+function Invoke-ShellCommand {
+    param(
+        [string]$CommandLine,
+        [string]$ErrorMessage = "Befehl fehlgeschlagen."
+    )
+    Write-Info "Führe aus: $CommandLine"
+    $previousPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        Invoke-Expression $CommandLine
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousPref
+    }
+    if ($null -ne $exitCode -and $exitCode -ne 0) {
+        throw "$ErrorMessage (Exit-Code: $exitCode)"
+    }
+}
+
+function ConvertFrom-SecureStringPlain {
+    param([System.Security.SecureString]$SecureValue)
+    $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($SecureValue)
+    try {
+        return [System.Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr)
+    } finally {
+        [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+    }
+}
+
+function Test-ObjectProperty {
+    param(
+        $InputObject,
+        [string]$PropertyName
+    )
+    if ($null -eq $InputObject) {
+        return $false
+    }
+    return $null -ne $InputObject.PSObject.Properties[$PropertyName]
+}
+
+function Get-ProjectVersionInfo {
+    param([string]$RepoRoot)
+
+    $info = @{
+        Version = ""
+        Source  = ""
+        File    = ""
+    }
+
+    switch ($VersionSource) {
+        "pyproject" {
+            $path = Join-Path $RepoRoot "pyproject.toml"
+            if (Test-Path -LiteralPath $path) {
+                $content = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+                $match = [regex]::Match($content, '(?m)^version\s*=\s*["''](\d+\.\d+\.\d+)["'']')
+                if ($match.Success) {
+                    return @{ Version = $match.Groups[1].Value; Source = "pyproject"; File = $path }
+                }
+            }
+        }
+        "cargo" {
+            $path = Join-Path $RepoRoot "Cargo.toml"
+            if (Test-Path -LiteralPath $path) {
+                $content = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+                $match = [regex]::Match($content, '(?ms)^\[package\].*?^version\s*=\s*["''](\d+\.\d+\.\d+)["'']')
+                if ($match.Success) {
+                    return @{ Version = $match.Groups[1].Value; Source = "cargo"; File = $path }
+                }
+            }
+        }
+        "csproj" {
+            $path = Join-Path $RepoRoot ("src\" + $ProjectName + ".csproj")
+            if (Test-Path -LiteralPath $path) {
+                $content = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+                $match = [regex]::Match($content, '<Version>(\d+\.\d+\.\d+)</Version>')
+                if ($match.Success) {
+                    return @{ Version = $match.Groups[1].Value; Source = "csproj"; File = $path }
+                }
+                return @{ Version = ""; Source = "csproj"; File = $path }
+            }
+        }
+        "cmake" {
+            $path = Join-Path $RepoRoot "CMakeLists.txt"
+            if (Test-Path -LiteralPath $path) {
+                $content = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+                $match = [regex]::Match($content, '(?is)project\s*\([^)]*?\bVERSION\s+(\d+\.\d+\.\d+)')
+                if ($match.Success) {
+                    return @{ Version = $match.Groups[1].Value; Source = "cmake"; File = $path }
+                }
+            }
+        }
+        "godot" {
+            $path = Join-Path $RepoRoot "project.godot"
+            if (Test-Path -LiteralPath $path) {
+                $content = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+                $match = [regex]::Match($content, '(?m)^config/version\s*=\s*["''](\d+\.\d+\.\d+)["'']')
+                if ($match.Success) {
+                    return @{ Version = $match.Groups[1].Value; Source = "godot"; File = $path }
+                }
+            }
+        }
+        "unity" {
+            $path = Join-Path $RepoRoot "ProjectSettings\ProjectSettings.asset"
+            if (Test-Path -LiteralPath $path) {
+                $content = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+                $match = [regex]::Match($content, '(?m)^\s*bundleVersion:\s*["'']?(\d+\.\d+\.\d+)["'']?')
+                if ($match.Success) {
+                    return @{ Version = $match.Groups[1].Value; Source = "unity"; File = $path }
+                }
+            }
+        }
+        "go_winres" {
+            $path = Join-Path $RepoRoot "winres\winres.json"
+            if (Test-Path -LiteralPath $path) {
+                $content = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+                $match = [regex]::Match($content, '"ProductVersion"\s*:\s*"(\d+\.\d+\.\d+)"')
+                if (-not $match.Success) {
+                    $match = [regex]::Match($content, '"file_version"\s*:\s*"(\d+\.\d+\.\d+)')
+                }
+                if ($match.Success) {
+                    return @{ Version = $match.Groups[1].Value; Source = "go_winres"; File = $path }
+                }
+                return @{ Version = ""; Source = "go_winres"; File = $path }
+            }
+        }
+        "android_gradle" {
+            $candidates = @(
+                (Join-Path $RepoRoot "app\build.gradle.kts"),
+                (Join-Path $RepoRoot "app\build.gradle")
+            )
+            foreach ($path in $candidates) {
+                if (Test-Path -LiteralPath $path) {
+                    $content = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+                    $match = [regex]::Match($content, 'versionName\s*=?\s*["''](\d+\.\d+\.\d+)["'']')
+                    if ($match.Success) {
+                        return @{ Version = $match.Groups[1].Value; Source = "android_gradle"; File = $path }
+                    }
+                    return @{ Version = ""; Source = "android_gradle"; File = $path }
+                }
+            }
+        }
+    }
+
+    # Fallback: VERSION file
+    $versionFile = Join-Path $RepoRoot "VERSION"
+    if (Test-Path -LiteralPath $versionFile) {
+        $raw = ([System.IO.File]::ReadAllText($versionFile, [System.Text.Encoding]::UTF8)).Trim()
+        $clean = $raw -replace '^v', ''
+        if ($clean -match '^\d+\.\d+\.\d+') {
+            return @{ Version = $clean; Source = "version_file"; File = $versionFile }
+        }
+    }
+
+    # Fallback: latest git tag
+    $tagRes = Invoke-ExternalCapture -FilePath "git" -Arguments @("describe", "--tags", "--abbrev=0")
+    if ($tagRes.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($tagRes.Output)) {
+        $cleanTag = $tagRes.Output.Trim() -replace '^v', ''
+        if ($cleanTag -match '^\d+\.\d+\.\d+$') {
+            return @{ Version = $cleanTag; Source = "git_tag"; File = $info.File }
+        }
+    }
+
+    # Fallback: Shields.io version badge in README.md
+    $readmePath = Join-Path $RepoRoot "README.md"
+    if (Test-Path -LiteralPath $readmePath) {
+        $readmeContent = [System.IO.File]::ReadAllText($readmePath, [System.Text.Encoding]::UTF8)
+        $badgeMatch = [regex]::Match($readmeContent, 'https://img\.shields\.io/badge/version-v?(\d+\.\d+\.\d+)-')
+        if ($badgeMatch.Success) {
+            return @{ Version = $badgeMatch.Groups[1].Value; Source = "readme_badge"; File = "" }
+        }
+    }
+
+    return @{ Version = "0.1.0"; Source = "default"; File = $info.File }
+}
+
+function Set-ProjectVersionFile {
+    param(
+        [hashtable]$VersionInfo,
+        [string]$NewVersion
+    )
+    $path = $VersionInfo.File
+    $source = $VersionInfo.Source
+    if ([string]::IsNullOrWhiteSpace($path) -or -not (Test-Path -LiteralPath $path)) {
+        return $null
+    }
+
+    $content = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
+    $updated = $content
+
+    switch ($source) {
+        "pyproject" {
+            $updated = [regex]::Replace($content, '(?m)^(version\s*=\s*["''])\d+\.\d+\.\d+(["''])', "`${1}$NewVersion`${2}", 1)
+        }
+        "cargo" {
+            $updated = [regex]::Replace(
+                $content,
+                '(?ms)(^\[package\].*?^version\s*=\s*["''])\d+\.\d+\.\d+(["''])',
+                "`${1}$NewVersion`${2}",
+                1
+            )
+        }
+        "csproj" {
+            $fourPart = ConvertTo-FourPartVersion -Ver $NewVersion
+            if ($updated -match '<Version>\d+\.\d+\.\d+</Version>') {
+                $updated = [regex]::Replace($updated, '(<Version>)\d+\.\d+\.\d+(</Version>)', "`${1}$NewVersion`${2}", 1)
+            } elseif ($updated -match '</PropertyGroup>') {
+                $updated = [regex]::Replace($updated, '(\s*</PropertyGroup>)', "`r`n    <Version>$NewVersion</Version>`$1", 1)
+            }
+            if ($updated -match '<AssemblyVersion>[^<]+</AssemblyVersion>') {
+                $updated = [regex]::Replace($updated, '(<AssemblyVersion>)[^<]+(</AssemblyVersion>)', "`${1}$fourPart`${2}", 1)
+            } elseif ($updated -match '</PropertyGroup>') {
+                $updated = [regex]::Replace($updated, '(\s*</PropertyGroup>)', "`r`n    <AssemblyVersion>$fourPart</AssemblyVersion>`$1", 1)
+            }
+            if ($updated -match '<FileVersion>[^<]+</FileVersion>') {
+                $updated = [regex]::Replace($updated, '(<FileVersion>)[^<]+(</FileVersion>)', "`${1}$fourPart`${2}", 1)
+            } elseif ($updated -match '</PropertyGroup>') {
+                $updated = [regex]::Replace($updated, '(\s*</PropertyGroup>)', "`r`n    <FileVersion>$fourPart</FileVersion>`$1", 1)
+            }
+        }
+        "go_winres" {
+            $fourPart = ConvertTo-FourPartVersion -Ver $NewVersion
+            $updated = [regex]::Replace($updated, '("file_version"\s*:\s*")[^"]*(")', "`${1}$fourPart`${2}")
+            $updated = [regex]::Replace($updated, '("product_version"\s*:\s*")[^"]*(")', "`${1}$fourPart`${2}")
+            $updated = [regex]::Replace($updated, '("FileVersion"\s*:\s*")[^"]*(")', "`${1}$fourPart`${2}")
+            $updated = [regex]::Replace($updated, '("ProductVersion"\s*:\s*")[^"]*(")', "`${1}$NewVersion`${2}")
+        }
+        "android_gradle" {
+            if ($updated -match 'versionName\s*=?\s*["'']\d+\.\d+\.\d+["'']') {
+                $updated = [regex]::Replace($updated, '(versionName\s*=?\s*["''])\d+\.\d+\.\d+(["''])', "`${1}$NewVersion`${2}", 1)
+            }
+            $codeMatch = [regex]::Match($updated, '(versionCode\s*=?\s*)(\d+)')
+            if ($codeMatch.Success) {
+                $nextCode = [int]$codeMatch.Groups[2].Value + 1
+                $updated = [regex]::Replace($updated, '(versionCode\s*=?\s*)\d+', "`${1}$nextCode", 1)
+            }
+        }
+        "cmake" {
+            $updated = [regex]::Replace(
+                $content,
+                '(?is)(project\s*\([^)]*?\bVERSION\s+)\d+\.\d+\.\d+',
+                "`${1}$NewVersion",
+                1
+            )
+        }
+        "godot" {
+            $updated = [regex]::Replace($content, '(?m)^(config/version\s*=\s*["''])\d+\.\d+\.\d+(["''])', "`${1}$NewVersion`${2}", 1)
+        }
+        "unity" {
+            $updated = [regex]::Replace($content, '(?m)^(\s*bundleVersion:\s*["'']?)\d+\.\d+\.\d+(["'']?)', "`${1}$NewVersion`${2}", 1)
+        }
+        "version_file" {
+            $updated = "$NewVersion`n"
+        }
+        default {
+            return $null
+        }
+    }
+
+    if ($updated -ne $content) {
+        Write-Utf8NoBom -Path $path -Content $updated
+        return $path
+    }
+    return $null
+}
+
+function Set-ReadmeVersionBadge {
+    param(
+        [string]$RepoRoot,
+        [string]$NewVersion
+    )
+    $readmePath = Join-Path $RepoRoot "README.md"
+    if (-not (Test-Path -LiteralPath $readmePath)) {
+        return $null
+    }
+    $content = [System.IO.File]::ReadAllText($readmePath, [System.Text.Encoding]::UTF8)
+    $pattern = '(https://img\.shields\.io/badge/version-)(v?)(\d+\.\d+\.\d+)(-[^\s)\]]+)'
+    $updated = [regex]::Replace($content, $pattern, "`${1}`${2}$NewVersion`${4}")
+    if ($updated -ne $content) {
+        Write-Utf8NoBom -Path $readmePath -Content $updated
+        return $readmePath
+    }
+    return $null
+}
+
+function Step-SemVer {
+    param(
+        [string]$CurrentVersion,
+        [string]$BumpType
+    )
+    $clean = $CurrentVersion.Trim() -replace '^v', ''
+    $parts = $clean.Split('.')
+    if ($parts.Length -lt 3) {
+        throw "Ungültige SemVer-Version '$CurrentVersion'. Erwartet wird das Format X.Y.Z."
+    }
+    $major = [int]$parts[0]
+    $minor = [int]$parts[1]
+    $patch = [int]($parts[2] -replace '[^0-9].*$', '')
+
+    switch ($BumpType.ToLowerInvariant()) {
+        "major" { return "$($major + 1).0.0" }
+        "minor" { return "$major.$($minor + 1).0" }
+        "patch" { return "$major.$minor.$($patch + 1)" }
+        default { throw "Unbekannter Bump-Typ '$BumpType'." }
+    }
+}
+
+function Parse-GitRemoteUrl {
+    param([string]$RemoteUrl)
+
+    $raw = $RemoteUrl.Trim()
+    if ([string]::IsNullOrWhiteSpace($raw)) {
+        return $null
+    }
+
+    $hostName = ""
+    $repoPath = ""
+
+    # SCP-like SSH syntax: git@host:group/subgroup/repo.git
+    $scpMatch = [regex]::Match($raw, '^[^@]+@([^:]+):(.+)$')
+    if ($scpMatch.Success -and $raw -notmatch '^[a-zA-Z]+://') {
+        $hostName = $scpMatch.Groups[1].Value.Trim()
+        $repoPath = $scpMatch.Groups[2].Value.Trim()
+    } elseif ($raw -match '^[a-zA-Z][a-zA-Z0-9+.-]*://') {
+        try {
+            $uri = [System.Uri]$raw
+            $hostName = $uri.Host
+            $repoPath = $uri.AbsolutePath.TrimStart('/')
+        } catch {
+            return $null
+        }
+    } else {
+        return $null
+    }
+
+    $repoPath = $repoPath -replace '\.git$', ''
+    $repoPath = $repoPath.Trim('/')
+    if ([string]::IsNullOrWhiteSpace($hostName) -or [string]::IsNullOrWhiteSpace($repoPath)) {
+        return $null
+    }
+
+    $lowerHost = $hostName.ToLowerInvariant()
+    $platform = "gitlab"
+    if ($lowerHost -eq "github.com" -or $lowerHost -eq "www.github.com" -or $lowerHost -like "*github*") {
+        $platform = "github"
+    } elseif ($lowerHost -like "*gitlab*") {
+        $platform = "gitlab"
+    }
+
+    $segments = $repoPath.Split('/')
+    $owner = ""
+    $repoName = $segments[$segments.Length - 1]
+    if ($segments.Length -ge 2) {
+        $owner = ($segments[0..($segments.Length - 2)] -join '/')
+    }
+
+    return @{
+        Platform = $platform
+        Host     = $hostName
+        RepoPath = $repoPath
+        Owner    = $owner
+        Repo     = $repoName
+        RawUrl   = $raw
+    }
+}
+
+function Get-ReleaseNotesText {
+    param(
+        [string]$RepoRoot,
+        [string]$TagName,
+        [string]$NormalizedVersion
+    )
+
+    if (-not [string]::IsNullOrWhiteSpace($NotesFile)) {
+        if (-not (Test-Path -LiteralPath $NotesFile)) {
+            throw "Release-Notes-Datei nicht gefunden: $NotesFile"
+        }
+        return [System.IO.File]::ReadAllText($NotesFile, [System.Text.Encoding]::UTF8)
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($Notes)) {
+        return $Notes
+    }
+
+    # Try extracting matching section from CHANGELOG.md
+    $changelogPath = Join-Path $RepoRoot "CHANGELOG.md"
+    if (Test-Path -LiteralPath $changelogPath) {
+        $clText = [System.IO.File]::ReadAllText($changelogPath, [System.Text.Encoding]::UTF8)
+        $escapedVer = [regex]::Escape($NormalizedVersion)
+        $pattern = "(?ms)^##\s+\[?v?$escapedVer\]?[^\r\n]*\r?\n(.*?)(?=^##\s+|\z)"
+        $clMatch = [regex]::Match($clText, $pattern)
+        if ($clMatch.Success) {
+            $section = $clMatch.Groups[1].Value.Trim()
+            if (-not [string]::IsNullOrWhiteSpace($section)) {
+                return $section
+            }
+        }
+    }
+
+    # Fallback: commit messages since previous tag
+    $prevTagRes = Invoke-ExternalCapture -FilePath "git" -Arguments @("tag", "--sort=-v:refname")
+    $prevTag = ""
+    if ($prevTagRes.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($prevTagRes.Output)) {
+        foreach ($line in ($prevTagRes.Output -split "`r?`n")) {
+            $candidate = $line.Trim()
+            if (-not [string]::IsNullOrWhiteSpace($candidate) -and $candidate -ne $TagName) {
+                $prevTag = $candidate
+                break
+            }
+        }
+    }
+
+    $rangeArgs = @("log", "-n", "20", "--pretty=format:- %s (%h)")
+    if (-not [string]::IsNullOrWhiteSpace($prevTag)) {
+        $rangeArgs = @("log", "$prevTag..HEAD", "--pretty=format:- %s (%h)")
+    }
+    $logRes = Invoke-ExternalCapture -FilePath "git" -Arguments $rangeArgs
+    if ($logRes.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($logRes.Output)) {
+        return "### Änderungen in $TagName`n`n$($logRes.Output)"
+    }
+
+    return "Release $TagName"
+}
+
+function Get-ExpectedBuildDescription {
+    if (-not [string]::IsNullOrWhiteSpace($BuildCommand)) {
+        return $BuildCommand
+    }
+    switch ($BuildKind) {
+        "pyinstaller" {
+            $specFiles = @(Get-ChildItem -Filter "*.spec" -File -ErrorAction SilentlyContinue)
+            if ($specFiles.Count -gt 0) {
+                return "uv run pyinstaller $($specFiles[0].Name)"
+            }
+            $modeFlag = if ($PyInstallerMode -eq "windowed") { "--windowed" } else { "--console" }
+            return "uv run pyinstaller --noconfirm --onefile $modeFlag --name `"$ProjectName`" src/main.py"
+        }
+        "cargo" { return "cargo build --release" }
+        "go" { return "go-winres (winres/winres.json) + go build -ldflags=`"-s -w -X main.version=<ver>`" -o `"dist\$ProjectName.exe`" ." }
+        "dotnet" { return "dotnet publish `"src\$ProjectName.csproj`" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:Version=<ver> -o `"dist\release`"" }
+        "cmake_juce" { return "cmake -B build && cmake --build build --config Release" }
+        "godot" { return "godot --headless --export-release `"Windows Desktop`" `"builds\$ProjectName.exe`"" }
+        "unity" { return "Unity.exe -batchmode -quit -nographics -projectPath `".`" -buildWindows64Player `"Builds\$ProjectName.exe`"" }
+        "android_gradle" { return "gradlew.bat assembleRelease (signiert) / assembleDebug" }
+        default { return "(kein Standard-Build definiert)" }
+    }
+}
+
+function Get-ExpectedArtifactHint {
+    if (-not [string]::IsNullOrWhiteSpace($ArtifactPath)) {
+        return $ArtifactPath
+    }
+    switch ($BuildKind) {
+        "pyinstaller" { return "dist\$ProjectName.exe" }
+        "cargo" { return "target\release\$ProjectName.exe" }
+        "go" { return "dist\$ProjectName.exe" }
+        "dotnet" { return "dist\release\$ProjectName.exe" }
+        "cmake_juce" { return "build\*_artefacts\Release\Standalone\*.exe" }
+        "godot" { return "builds\$ProjectName.exe (+ ggf. .pck)" }
+        "unity" { return "Builds\$ProjectName.exe (+ ggf. $ProjectName-win64.zip)" }
+        "android_gradle" { return "app\build\outputs\apk\*\*.apk" }
+        default { return "dist\*.exe" }
+    }
+}
+
+function Invoke-ProjectBuild {
+    param(
+        [string]$RepoRoot,
+        [string]$TargetVersion = ""
+    )
+
+    $artifacts = New-Object System.Collections.Generic.List[string]
+
+    if (-not [string]::IsNullOrWhiteSpace($BuildCommand)) {
+        Invoke-ShellCommand -CommandLine $BuildCommand -ErrorMessage "Benutzerdefinierter Build fehlgeschlagen."
+        if (-not [string]::IsNullOrWhiteSpace($ArtifactPath)) {
+            $resolved = if ([System.IO.Path]::IsPathRooted($ArtifactPath)) { $ArtifactPath } else { Join-Path $RepoRoot $ArtifactPath }
+            if (-not (Test-Path -LiteralPath $resolved)) {
+                throw "Das angegebene Artefakt wurde nicht gefunden: $resolved"
+            }
+            $artifacts.Add((Resolve-Path -LiteralPath $resolved).Path)
+        } else {
+            $foundExes = @(Get-ChildItem -Path $RepoRoot -Filter "*.exe" -File -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -notmatch '\\\.git\\' -and $_.FullName -notmatch '\\\.venv\\' } |
+                Sort-Object LastWriteTime -Descending)
+            if ($foundExes.Count -eq 0) {
+                throw "Build abgeschlossen, aber keine .exe-Datei gefunden. Bitte -ArtifactPath angeben."
+            }
+            $artifacts.Add($foundExes[0].FullName)
+        }
+        return $artifacts.ToArray()
+    }
+
+    switch ($BuildKind) {
+        "pyinstaller" {
+            $specFiles = @(Get-ChildItem -Path $RepoRoot -Filter "*.spec" -File -ErrorAction SilentlyContinue)
+            if ($specFiles.Count -gt 0) {
+                $specName = $specFiles[0].Name
+                Write-Info "Baue EXE mit PyInstaller-Spec '$specName'..."
+                if (Test-CommandExists "uv") {
+                    Invoke-ExternalCommand -FilePath "uv" -Arguments @("run", "pyinstaller", $specName) -ErrorMessage "PyInstaller-Build fehlgeschlagen." | Out-Null
+                } elseif (Test-CommandExists "pyinstaller") {
+                    Invoke-ExternalCommand -FilePath "pyinstaller" -Arguments @($specName) -ErrorMessage "PyInstaller-Build fehlgeschlagen." | Out-Null
+                } else {
+                    throw "Weder 'uv' noch 'pyinstaller' wurde im PATH gefunden."
+                }
+            } else {
+                $entryPoint = Join-Path $RepoRoot "src\main.py"
+                if (-not (Test-Path -LiteralPath $entryPoint)) {
+                    $entryPoint = Join-Path $RepoRoot "main.py"
+                }
+                if (-not (Test-Path -LiteralPath $entryPoint)) {
+                    throw "Kein Python-Einstiegspunkt (src/main.py oder main.py) gefunden."
+                }
+
+                $pyArgs = New-Object System.Collections.Generic.List[string]
+                $pyArgs.Add("--noconfirm")
+                $pyArgs.Add("--onefile")
+                if ($PyInstallerMode -eq "windowed") {
+                    $pyArgs.Add("--windowed")
+                } else {
+                    $pyArgs.Add("--console")
+                }
+                $pyArgs.Add("--name")
+                $pyArgs.Add($ProjectName)
+
+                $assetsFolder = Join-Path $RepoRoot "assets"
+                if ($PyInstallerIncludeAssets -and (Test-Path -LiteralPath $assetsFolder)) {
+                    $assetItems = @(Get-ChildItem -Path $assetsFolder -File -Recurse -ErrorAction SilentlyContinue)
+                    if ($assetItems.Count -gt 0) {
+                        $pyArgs.Add("--add-data")
+                        $pyArgs.Add("assets;assets")
+                    }
+                }
+
+                if ($HasAppIcon -and -not [string]::IsNullOrWhiteSpace($AppIconIco)) {
+                    $iconFull = Join-Path $RepoRoot $AppIconIco
+                    if (Test-Path -LiteralPath $iconFull) {
+                        $pyArgs.Add("--icon")
+                        $pyArgs.Add($iconFull)
+                    }
+                }
+                $versionFile = New-PyInstallerVersionFile -RepoRoot $RepoRoot -Version $TargetVersion
+                if (-not [string]::IsNullOrWhiteSpace($versionFile) -and (Test-Path -LiteralPath $versionFile)) {
+                    $pyArgs.Add("--version-file")
+                    $pyArgs.Add($versionFile)
+                }
+                $pyArgs.Add($entryPoint)
+
+                Write-Info "Baue eigenständige EXE mit PyInstaller (--onefile)..."
+                try {
+                    if (Test-CommandExists "uv") {
+                        $uvArgs = @("run", "pyinstaller") + $pyArgs.ToArray()
+                        $rc = Invoke-ExternalCommand -FilePath "uv" -Arguments $uvArgs -AllowFailure
+                        if ($rc -ne 0) {
+                            Write-Warn "PyInstaller nicht in Projektumgebung gefunden – versuche 'uv run --with pyinstaller pyinstaller'..."
+                            $uvWithArgs = @("run", "--with", "pyinstaller", "pyinstaller") + $pyArgs.ToArray()
+                            Invoke-ExternalCommand -FilePath "uv" -Arguments $uvWithArgs -ErrorMessage "PyInstaller-Build fehlgeschlagen." | Out-Null
+                        }
+                    } elseif (Test-CommandExists "pyinstaller") {
+                        Invoke-ExternalCommand -FilePath "pyinstaller" -Arguments $pyArgs.ToArray() -ErrorMessage "PyInstaller-Build fehlgeschlagen." | Out-Null
+                    } else {
+                        throw "Weder 'uv' noch 'pyinstaller' wurde im PATH gefunden."
+                    }
+                } finally {
+                    if (-not [string]::IsNullOrWhiteSpace($versionFile) -and (Test-Path -LiteralPath $versionFile)) {
+                        Remove-Item -LiteralPath $versionFile -Force -ErrorAction SilentlyContinue
+                    }
+                }
+            }
+
+            $expectedExe = Join-Path $RepoRoot ("dist\" + $ProjectName + ".exe")
+            if (Test-Path -LiteralPath $expectedExe) {
+                $artifacts.Add($expectedExe)
+            } else {
+                $distExes = @(Get-ChildItem -Path (Join-Path $RepoRoot "dist") -Filter "*.exe" -File -ErrorAction SilentlyContinue |
+                    Sort-Object LastWriteTime -Descending)
+                if ($distExes.Count -eq 0) {
+                    throw "Keine EXE-Datei im Ordner 'dist\' gefunden."
+                }
+                $artifacts.Add($distExes[0].FullName)
+            }
+        }
+        "cargo" {
+            if (-not (Test-CommandExists "cargo")) {
+                throw "'cargo' wurde im PATH nicht gefunden. Bitte Rust-Toolchain installieren."
+            }
+            Write-Info "Baue Rust-Release-Binary (cargo build --release)..."
+            Invoke-ExternalCommand -FilePath "cargo" -Arguments @("build", "--release") -ErrorMessage "Cargo Release-Build fehlgeschlagen." | Out-Null
+
+            $releaseDir = Join-Path $RepoRoot "target\release"
+            $candidates = @(
+                (Join-Path $releaseDir ($ProjectName + ".exe")),
+                (Join-Path $releaseDir ($ProjectSlug + ".exe"))
+            )
+            foreach ($cand in $candidates) {
+                if (Test-Path -LiteralPath $cand) {
+                    $artifacts.Add($cand)
+                    break
+                }
+            }
+            if ($artifacts.Count -eq 0) {
+                $cargoExes = @(Get-ChildItem -Path $releaseDir -Filter "*.exe" -File -ErrorAction SilentlyContinue |
+                    Sort-Object LastWriteTime -Descending)
+                if ($cargoExes.Count -eq 0) {
+                    throw "Keine EXE-Datei unter 'target\release\' gefunden."
+                }
+                $artifacts.Add($cargoExes[0].FullName)
+            }
+        }
+        "go" {
+            if (-not (Test-CommandExists "go")) {
+                throw "'go' wurde im PATH nicht gefunden. Bitte Go-Toolchain installieren."
+            }
+            $buildVer = if (-not [string]::IsNullOrWhiteSpace($TargetVersion)) { $TargetVersion.Trim() -replace '^v', '' } else { "0.1.0" }
+            $winresPath = Sync-GoWinResFile -RepoRoot $RepoRoot -Version $buildVer
+            $generatedSyso = $false
+            try {
+                if ($null -ne $winresPath) {
+                    if (Test-CommandExists "go-winres") {
+                        Write-Info "Erzeuge Windows-Ressourcen (.syso) mit go-winres..."
+                        $wrRc = Invoke-ExternalCommand -FilePath "go-winres" -Arguments @("make", "--in", $winresPath, "--out", "rsrc") -AllowFailure
+                        if ($wrRc -eq 0) {
+                            $generatedSyso = $true
+                        } else {
+                            Write-Warn "go-winres fehlgeschlagen – fahre ohne eingebettete Windows-Ressourcen fort."
+                        }
+                    } else {
+                        Write-Info "go-winres nicht gefunden – versuche 'go run github.com/tc-hib/go-winres@latest'..."
+                        $wrRc = Invoke-ExternalCommand -FilePath "go" -Arguments @("run", "github.com/tc-hib/go-winres@latest", "make", "--in", $winresPath, "--out", "rsrc") -AllowFailure
+                        if ($wrRc -eq 0) {
+                            $generatedSyso = $true
+                        } else {
+                            Write-Warn "Windows-Ressourcen (.syso) konnten nicht erstellt werden – fahre ohne EXE-Details fort."
+                        }
+                    }
+                }
+
+                $distDir = Join-Path $RepoRoot "dist"
+                New-Item -ItemType Directory -Force -Path $distDir | Out-Null
+                $outExe = Join-Path $distDir ($ProjectName + ".exe")
+                Write-Info "Baue Go-EXE ('$outExe')..."
+                Invoke-ExternalCommand -FilePath "go" -Arguments @("build", "-ldflags=-s -w -X main.version=$buildVer", "-o", $outExe, ".") -ErrorMessage "Go-Build fehlgeschlagen." | Out-Null
+                if (-not (Test-Path -LiteralPath $outExe)) {
+                    throw "Die Go-EXE wurde nicht erzeugt: $outExe"
+                }
+                $artifacts.Add($outExe)
+            } finally {
+                if ($generatedSyso) {
+                    Get-ChildItem -Path $RepoRoot -Filter "rsrc_windows_*.syso" -File -ErrorAction SilentlyContinue |
+                        Remove-Item -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+        "dotnet" {
+            if (-not (Test-CommandExists "dotnet")) {
+                throw "'dotnet' wurde im PATH nicht gefunden. Bitte .NET SDK installieren."
+            }
+            $csprojPath = Join-Path $RepoRoot ("src\" + $ProjectName + ".csproj")
+            if (-not (Test-Path -LiteralPath $csprojPath)) {
+                $foundCsproj = @(Get-ChildItem -Path (Join-Path $RepoRoot "src") -Filter "*.csproj" -File -ErrorAction SilentlyContinue)
+                if ($foundCsproj.Count -eq 0) {
+                    throw "Keine .csproj-Datei unter 'src\' gefunden."
+                }
+                $csprojPath = $foundCsproj[0].FullName
+            }
+            $publishDir = Join-Path $RepoRoot "dist\release"
+            New-Item -ItemType Directory -Force -Path $publishDir | Out-Null
+            $buildVer = if (-not [string]::IsNullOrWhiteSpace($TargetVersion)) { $TargetVersion.Trim() -replace '^v', '' } else { "0.1.0" }
+            $fourPart = ConvertTo-FourPartVersion -Ver $buildVer
+            Write-Info "Veröffentliche .NET Single-File EXE (win-x64, self-contained, Version $buildVer)..."
+            Invoke-ExternalCommand -FilePath "dotnet" -Arguments @(
+                "publish", $csprojPath,
+                "-c", "Release",
+                "-r", "win-x64",
+                "--self-contained", "true",
+                "-p:PublishSingleFile=true",
+                "-p:IncludeNativeLibrariesForSelfExtract=true",
+                "-p:Version=$buildVer",
+                "-p:FileVersion=$fourPart",
+                "-p:AssemblyVersion=$fourPart",
+                "-o", $publishDir
+            ) -ErrorMessage ".NET Publish fehlgeschlagen." | Out-Null
+
+            $expectedExe = Join-Path $publishDir ($ProjectName + ".exe")
+            if (Test-Path -LiteralPath $expectedExe) {
+                $artifacts.Add($expectedExe)
+            } else {
+                $dotnetExes = @(Get-ChildItem -Path $publishDir -Filter "*.exe" -File -ErrorAction SilentlyContinue |
+                    Sort-Object LastWriteTime -Descending)
+                if ($dotnetExes.Count -eq 0) {
+                    throw "Keine EXE-Datei unter '$publishDir' gefunden."
+                }
+                $artifacts.Add($dotnetExes[0].FullName)
+            }
+        }
+        "cmake_juce" {
+            if (-not (Test-CommandExists "cmake")) {
+                throw "'cmake' wurde im PATH nicht gefunden. Bitte CMake installieren."
+            }
+            $buildDir = Join-Path $RepoRoot "build"
+            if (-not (Test-Path -LiteralPath $buildDir)) {
+                Write-Info "Konfiguriere CMake-Build..."
+                Invoke-ExternalCommand -FilePath "cmake" -Arguments @("-B", "build") -ErrorMessage "CMake-Konfiguration fehlgeschlagen." | Out-Null
+            }
+            Write-Info "Baue C++ JUCE Release..."
+            Invoke-ExternalCommand -FilePath "cmake" -Arguments @("--build", "build", "--config", "Release") -ErrorMessage "CMake-Build fehlgeschlagen." | Out-Null
+
+            $standaloneExes = @(Get-ChildItem -Path $buildDir -Filter "*.exe" -File -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -match 'Standalone' -and $_.FullName -match 'Release' } |
+                Sort-Object LastWriteTime -Descending)
+            if ($standaloneExes.Count -gt 0) {
+                $artifacts.Add($standaloneExes[0].FullName)
+            } else {
+                $releaseExes = @(Get-ChildItem -Path $buildDir -Filter "*.exe" -File -Recurse -ErrorAction SilentlyContinue |
+                    Where-Object { $_.FullName -match 'Release' } |
+                    Sort-Object LastWriteTime -Descending)
+                if ($releaseExes.Count -eq 0) {
+                    throw "Keine Standalone-EXE unter 'build\' gefunden. Aktuelles Format: '$PluginFormats'. Bitte Standalone-Format in CMakeLists.txt aktivieren oder -ArtifactPath angeben."
+                }
+                $artifacts.Add($releaseExes[0].FullName)
+            }
+        }
+        "godot" {
+            $godotBin = ""
+            if (-not [string]::IsNullOrWhiteSpace($env:GODOT_BIN) -and (Test-Path -LiteralPath $env:GODOT_BIN)) {
+                $godotBin = $env:GODOT_BIN
+            } elseif (Test-CommandExists "godot") {
+                $godotBin = "godot"
+            } elseif (Test-CommandExists "godot4") {
+                $godotBin = "godot4"
+            } else {
+                throw "Godot wurde nicht gefunden (weder 'godot', 'godot4' im PATH noch GODOT_BIN gesetzt)."
+            }
+
+            $presetsFile = Join-Path $RepoRoot "export_presets.cfg"
+            $presetsExample = Join-Path $RepoRoot "export_presets.cfg.example"
+            if (-not (Test-Path -LiteralPath $presetsFile) -and (Test-Path -LiteralPath $presetsExample)) {
+                Copy-Item -LiteralPath $presetsExample -Destination $presetsFile -Force
+                Write-Info "export_presets.cfg aus export_presets.cfg.example erstellt."
+            }
+            if (-not (Test-Path -LiteralPath $presetsFile)) {
+                throw "Keine 'export_presets.cfg' gefunden. Bitte im Godot Editor unter Projekt -> Export einmalig ein Preset 'Windows Desktop' anlegen."
+            }
+            $buildVer = if (-not [string]::IsNullOrWhiteSpace($TargetVersion)) { $TargetVersion.Trim() -replace '^v', '' } else { "0.1.0" }
+            if (Sync-GodotExportPresets -PresetsPath $presetsFile -Version $buildVer) {
+                Write-Info "Godot Windows-Export-Metadaten auf Version $buildVer aktualisiert."
+            }
+
+            $buildsDir = Join-Path $RepoRoot "builds"
+            New-Item -ItemType Directory -Force -Path $buildsDir | Out-Null
+            $outExe = Join-Path $buildsDir ($ProjectName + ".exe")
+            Write-Info "Exportiere Godot-Spiel nach '$outExe'..."
+            Invoke-ExternalCommand -FilePath $godotBin -Arguments @("--headless", "--export-release", "Windows Desktop", $outExe) -ErrorMessage "Godot-Export fehlgeschlagen." | Out-Null
+            if (-not (Test-Path -LiteralPath $outExe)) {
+                throw "Die Godot-EXE wurde nicht erzeugt: $outExe"
+            }
+            $artifacts.Add($outExe)
+
+            $pckPath = [System.IO.Path]::ChangeExtension($outExe, ".pck")
+            if (Test-Path -LiteralPath $pckPath) {
+                $zipPath = Join-Path $buildsDir ($ProjectName + "-win64.zip")
+                if (Test-Path -LiteralPath $zipPath) {
+                    Remove-Item -LiteralPath $zipPath -Force
+                }
+                Compress-Archive -Path @($outExe, $pckPath) -DestinationPath $zipPath -Force
+                $artifacts.Add($zipPath)
+            }
+        }
+        "unity" {
+            $unityBin = ""
+            if (-not [string]::IsNullOrWhiteSpace($env:UNITY_EDITOR_PATH) -and (Test-Path -LiteralPath $env:UNITY_EDITOR_PATH)) {
+                $unityBin = $env:UNITY_EDITOR_PATH
+            } elseif (Test-CommandExists "Unity") {
+                $unityBin = "Unity"
+            } elseif (Test-CommandExists "Unity.exe") {
+                $unityBin = "Unity.exe"
+            } else {
+                $hubMatches = @(Get-ChildItem -Path "C:\Program Files\Unity\Hub\Editor\*\Editor\Unity.exe" -File -ErrorAction SilentlyContinue |
+                    Sort-Object FullName -Descending)
+                if ($hubMatches.Count -gt 0) {
+                    $unityBin = $hubMatches[0].FullName
+                }
+            }
+            if ([string]::IsNullOrWhiteSpace($unityBin)) {
+                throw "Unity Editor (Unity.exe) wurde nicht gefunden. Bitte PATH oder UNITY_EDITOR_PATH setzen."
+            }
+
+            $buildsDir = Join-Path $RepoRoot "Builds"
+            New-Item -ItemType Directory -Force -Path $buildsDir | Out-Null
+            $outExe = Join-Path $buildsDir ($ProjectName + ".exe")
+            Write-Info "Baue Unity Windows-64 Player nach '$outExe'..."
+            Invoke-ExternalCommand -FilePath $unityBin -Arguments @(
+                "-batchmode",
+                "-quit",
+                "-nographics",
+                "-projectPath", $RepoRoot,
+                "-buildWindows64Player", $outExe
+            ) -ErrorMessage "Unity-Build fehlgeschlagen." | Out-Null
+            if (-not (Test-Path -LiteralPath $outExe)) {
+                throw "Die Unity-EXE wurde nicht erzeugt: $outExe"
+            }
+            $artifacts.Add($outExe)
+
+            $dataDir = Join-Path $buildsDir ($ProjectName + "_Data")
+            if (Test-Path -LiteralPath $dataDir) {
+                $zipPath = Join-Path $buildsDir ($ProjectName + "-win64.zip")
+                if (Test-Path -LiteralPath $zipPath) {
+                    Remove-Item -LiteralPath $zipPath -Force
+                }
+                $zipItems = @(Get-ChildItem -Path $buildsDir | Where-Object { $_.FullName -ne $zipPath } | ForEach-Object { $_.FullName })
+                if ($zipItems.Count -gt 0) {
+                    Compress-Archive -Path $zipItems -DestinationPath $zipPath -Force
+                    $artifacts.Add($zipPath)
+                }
+            }
+        }
+        "android_gradle" {
+            $gradlewBat = Join-Path $RepoRoot "gradlew.bat"
+            $gradleBin = ""
+            if (Test-Path -LiteralPath $gradlewBat) {
+                $gradleBin = $gradlewBat
+            } elseif (Test-CommandExists "gradle") {
+                $gradleBin = "gradle"
+            } else {
+                throw "Weder 'gradlew.bat' noch 'gradle' wurde gefunden. Bitte Gradle installieren oder Wrapper einrichten."
+            }
+
+            $keystoreProps = Join-Path $RepoRoot "keystore.properties"
+            $hasSigning = (Test-Path -LiteralPath $keystoreProps) -or (-not [string]::IsNullOrWhiteSpace($env:ANDROID_KEYSTORE_PATH))
+            $task = if ($hasSigning) { "assembleRelease" } else { "assembleDebug" }
+            $variant = if ($hasSigning) { "release" } else { "debug" }
+
+            if ($hasSigning) {
+                Write-Info "Signierungskonfiguration gefunden – baue signierte Release-APK ($task)..."
+            } else {
+                Write-Warn "Keine Signierungskonfiguration (keystore.properties / ANDROID_KEYSTORE_PATH) gefunden – baue Debug-APK ($task)."
+            }
+
+            Invoke-ExternalCommand -FilePath $gradleBin -Arguments @($task) -ErrorMessage "Android-Gradle-Build fehlgeschlagen." | Out-Null
+
+            $apkDir = Join-Path $RepoRoot "app\build\outputs\apk\$variant"
+            $apks = @(Get-ChildItem -Path $apkDir -Filter "*.apk" -File -ErrorAction SilentlyContinue |
+                Sort-Object LastWriteTime -Descending)
+            if ($apks.Count -eq 0) {
+                throw "Keine APK-Datei unter '$apkDir' gefunden."
+            }
+            $artifacts.Add($apks[0].FullName)
+        }
+        default {
+            throw "Unbekannter Build-Typ '$BuildKind'."
+        }
+    }
+
+    return $artifacts.ToArray()
+}
+
+function Get-ApiToken {
+    param(
+        [string]$Platform,
+        [string]$HostName
+    )
+    if (-not [string]::IsNullOrWhiteSpace($Token)) {
+        return $Token.Trim()
+    }
+    if ($Platform -eq "github") {
+        if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)) {
+            return $env:GITHUB_TOKEN.Trim()
+        }
+        if (-not [string]::IsNullOrWhiteSpace($env:GH_TOKEN)) {
+            return $env:GH_TOKEN.Trim()
+        }
+        if (Test-CommandExists "gh") {
+            $ghRes = Invoke-ExternalCapture -FilePath "gh" -Arguments @("auth", "token", "--hostname", $HostName)
+            if ($ghRes.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($ghRes.Output)) {
+                return $ghRes.Output.Trim()
+            }
+        }
+    } else {
+        if (-not [string]::IsNullOrWhiteSpace($env:GITLAB_TOKEN)) {
+            return $env:GITLAB_TOKEN.Trim()
+        }
+        if (-not [string]::IsNullOrWhiteSpace($env:GLAB_TOKEN)) {
+            return $env:GLAB_TOKEN.Trim()
+        }
+    }
+
+    if ($Yes) {
+        throw "Kein API-Token für $Platform ($HostName) gefunden. Bitte -Token oder Umgebungsvariable setzen."
+    }
+
+    $secureToken = Read-Host "Bitte $Platform Access Token für '$HostName' eingeben" -AsSecureString
+    $plainToken = ConvertFrom-SecureStringPlain -SecureValue $secureToken
+    if ([string]::IsNullOrWhiteSpace($plainToken)) {
+        throw "Kein Token eingegeben. Release-Erstellung abgebrochen."
+    }
+    return $plainToken.Trim()
+}
+
+function Publish-GitHubRelease {
+    param(
+        [hashtable]$RemoteInfo,
+        [string]$TagName,
+        [string]$ReleaseTitle,
+        [string]$ReleaseNotes,
+        [string[]]$Artifacts
+    )
+
+    $useGhCli = $false
+    if ([string]::IsNullOrWhiteSpace($Token) -and (Test-CommandExists "gh")) {
+        $authRes = Invoke-ExternalCapture -FilePath "gh" -Arguments @("auth", "status", "--hostname", $RemoteInfo.Host)
+        if ($authRes.ExitCode -eq 0) {
+            $useGhCli = $true
+        }
+    }
+
+    $tempNotes = [System.IO.Path]::GetTempFileName()
+    try {
+        Write-Utf8NoBom -Path $tempNotes -Content $ReleaseNotes
+
+        if ($useGhCli) {
+            Write-Info "Erstelle/Aktualisiere GitHub-Release über 'gh' CLI..."
+            $viewRes = Invoke-ExternalCapture -FilePath "gh" -Arguments @("release", "view", $TagName, "--repo", $RemoteInfo.RepoPath)
+            if ($viewRes.ExitCode -eq 0) {
+                $editArgs = @("release", "edit", $TagName, "--repo", $RemoteInfo.RepoPath, "--title", $ReleaseTitle, "--notes-file", $tempNotes)
+                Invoke-ExternalCommand -FilePath "gh" -Arguments $editArgs -ErrorMessage "GitHub-Release konnte nicht aktualisiert werden." | Out-Null
+                $uploadArgs = @("release", "upload", $TagName) + $Artifacts + @("--repo", $RemoteInfo.RepoPath, "--clobber")
+                Invoke-ExternalCommand -FilePath "gh" -Arguments $uploadArgs -ErrorMessage "Release-Assets konnten nicht hochgeladen werden." | Out-Null
+            } else {
+                $createArgs = @("release", "create", $TagName) + $Artifacts + @("--repo", $RemoteInfo.RepoPath, "--title", $ReleaseTitle, "--notes-file", $tempNotes)
+                if ($Draft) {
+                    $createArgs += "--draft"
+                }
+                if ($Prerelease) {
+                    $createArgs += "--prerelease"
+                }
+                Invoke-ExternalCommand -FilePath "gh" -Arguments $createArgs -ErrorMessage "GitHub-Release konnte nicht erstellt werden." | Out-Null
+            }
+            $urlRes = Invoke-ExternalCapture -FilePath "gh" -Arguments @("release", "view", $TagName, "--repo", $RemoteInfo.RepoPath, "--json", "url", "-q", ".url")
+            if ($urlRes.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($urlRes.Output)) {
+                return $urlRes.Output.Trim()
+            }
+            return "https://$($RemoteInfo.Host)/$($RemoteInfo.RepoPath)/releases/tag/$TagName"
+        }
+
+        # Fallback: GitHub REST API
+        $apiToken = Get-ApiToken -Platform "github" -HostName $RemoteInfo.Host
+        $apiBase = if ($RemoteInfo.Host.ToLowerInvariant() -in @("github.com", "www.github.com")) {
+            "https://api.github.com"
+        } else {
+            "https://$($RemoteInfo.Host)/api/v3"
+        }
+        $headers = @{
+            "Authorization"        = "Bearer $apiToken"
+            "Accept"               = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+            "User-Agent"           = "release-ps1"
+        }
+
+        $releaseObj = $null
+        $tagEscaped = [Uri]::EscapeDataString($TagName)
+        try {
+            $releaseObj = Invoke-RestMethod -Method Get -Uri "$apiBase/repos/$($RemoteInfo.RepoPath)/releases/tags/$tagEscaped" -Headers $headers
+            Write-Info "Bestehendes GitHub-Release '$TagName' gefunden – aktualisiere..."
+            $patchBody = @{
+                name       = $ReleaseTitle
+                body       = $ReleaseNotes
+                draft      = [bool]$Draft
+                prerelease = [bool]$Prerelease
+            } | ConvertTo-Json -Depth 5
+            $releaseObj = Invoke-RestMethod -Method Patch -Uri "$apiBase/repos/$($RemoteInfo.RepoPath)/releases/$($releaseObj.id)" -Headers $headers -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($patchBody))
+        } catch {
+            Write-Info "Lege neues GitHub-Release '$TagName' per REST API an..."
+            $createBody = @{
+                tag_name   = $TagName
+                name       = $ReleaseTitle
+                body       = $ReleaseNotes
+                draft      = [bool]$Draft
+                prerelease = [bool]$Prerelease
+            } | ConvertTo-Json -Depth 5
+            $releaseObj = Invoke-RestMethod -Method Post -Uri "$apiBase/repos/$($RemoteInfo.RepoPath)/releases" -Headers $headers -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($createBody))
+        }
+
+        $uploadBase = ($releaseObj.upload_url -replace '\{\?.*\}$', '')
+        $existingAssets = @()
+        if (Test-ObjectProperty -InputObject $releaseObj -PropertyName "assets") {
+            $existingAssets = @($releaseObj.assets)
+        }
+
+        foreach ($artifact in $Artifacts) {
+            $fileName = [System.IO.Path]::GetFileName($artifact)
+            foreach ($oldAsset in $existingAssets) {
+                if ((Test-ObjectProperty -InputObject $oldAsset -PropertyName "name") -and $oldAsset.name -eq $fileName) {
+                    Write-Info "Entferne altes Release-Asset '$fileName'..."
+                    Invoke-RestMethod -Method Delete -Uri "$apiBase/repos/$($RemoteInfo.RepoPath)/releases/assets/$($oldAsset.id)" -Headers $headers | Out-Null
+                }
+            }
+            $encodedName = [Uri]::EscapeDataString($fileName)
+            $uploadUrl = "$($uploadBase)?name=$encodedName"
+            Write-Info "Lade Release-Asset hoch: $fileName..."
+            Invoke-RestMethod -Method Post -Uri $uploadUrl -Headers $headers -InFile $artifact -ContentType "application/octet-stream" | Out-Null
+        }
+
+        if (Test-ObjectProperty -InputObject $releaseObj -PropertyName "html_url") {
+            return $releaseObj.html_url
+        }
+        return "https://$($RemoteInfo.Host)/$($RemoteInfo.RepoPath)/releases/tag/$TagName"
+    } finally {
+        if (Test-Path -LiteralPath $tempNotes) {
+            Remove-Item -LiteralPath $tempNotes -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+function Publish-GitLabRelease {
+    param(
+        [hashtable]$RemoteInfo,
+        [string]$TagName,
+        [string]$NormalizedVersion,
+        [string]$ReleaseTitle,
+        [string]$ReleaseNotes,
+        [string[]]$Artifacts
+    )
+
+    $apiToken = Get-ApiToken -Platform "gitlab" -HostName $RemoteInfo.Host
+    $apiBase = "https://$($RemoteInfo.Host)/api/v4"
+    $encodedProject = [Uri]::EscapeDataString($RemoteInfo.RepoPath)
+    $headers = @{
+        "PRIVATE-TOKEN" = $apiToken
+    }
+
+    $packageName = ($ProjectName.ToLowerInvariant() -replace '[^a-z0-9._-]', '-')
+    if ([string]::IsNullOrWhiteSpace($packageName)) {
+        $packageName = "app"
+    }
+    $packageVersion = if (-not [string]::IsNullOrWhiteSpace($NormalizedVersion)) { $NormalizedVersion } else { ($TagName -replace '^v', '') }
+    $links = New-Object System.Collections.Generic.List[hashtable]
+
+    foreach ($artifact in $Artifacts) {
+        $fileName = [System.IO.Path]::GetFileName($artifact)
+        $encodedFileName = [Uri]::EscapeDataString($fileName)
+        $uploadUrl = "$apiBase/projects/$encodedProject/packages/generic/$packageName/$packageVersion/$encodedFileName"
+        Write-Info "Lade Artefakt in GitLab Package Registry hoch: $fileName..."
+        Invoke-RestMethod -Method Put -Uri $uploadUrl -Headers $headers -InFile $artifact -ContentType "application/octet-stream" | Out-Null
+        $links.Add(@{
+            name              = $fileName
+            url               = $uploadUrl
+            direct_asset_path = "/$fileName"
+            link_type         = "package"
+        })
+    }
+
+    $tagEscaped = [Uri]::EscapeDataString($TagName)
+    $releaseExists = $false
+    try {
+        Invoke-RestMethod -Method Get -Uri "$apiBase/projects/$encodedProject/releases/$tagEscaped" -Headers $headers | Out-Null
+        $releaseExists = $true
+    } catch {
+        $releaseExists = $false
+    }
+
+    if ($releaseExists) {
+        Write-Info "Aktualisiere bestehendes GitLab-Release '$TagName'..."
+        $updateBody = @{
+            name        = $ReleaseTitle
+            description = $ReleaseNotes
+        } | ConvertTo-Json -Depth 5
+        Invoke-RestMethod -Method Put -Uri "$apiBase/projects/$encodedProject/releases/$tagEscaped" -Headers $headers -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($updateBody)) | Out-Null
+
+        $existingLinks = @()
+        try {
+            $existingLinks = @(Invoke-RestMethod -Method Get -Uri "$apiBase/projects/$encodedProject/releases/$tagEscaped/assets/links" -Headers $headers)
+        } catch {
+            $existingLinks = @()
+        }
+        foreach ($link in $links) {
+            foreach ($oldLink in $existingLinks) {
+                if ((Test-ObjectProperty -InputObject $oldLink -PropertyName "name") -and $oldLink.name -eq $link.name) {
+                    Invoke-RestMethod -Method Delete -Uri "$apiBase/projects/$encodedProject/releases/$tagEscaped/assets/links/$($oldLink.id)" -Headers $headers | Out-Null
+                }
+            }
+            $linkBody = $link | ConvertTo-Json -Depth 4
+            Invoke-RestMethod -Method Post -Uri "$apiBase/projects/$encodedProject/releases/$tagEscaped/assets/links" -Headers $headers -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($linkBody)) | Out-Null
+        }
+    } else {
+        Write-Info "Erstelle neues GitLab-Release '$TagName'..."
+        $createBody = @{
+            name        = $ReleaseTitle
+            tag_name    = $TagName
+            description = $ReleaseNotes
+            assets      = @{
+                links = $links.ToArray()
+            }
+        } | ConvertTo-Json -Depth 6
+        Invoke-RestMethod -Method Post -Uri "$apiBase/projects/$encodedProject/releases" -Headers $headers -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($createBody)) | Out-Null
+    }
+
+    return "https://$($RemoteInfo.Host)/$($RemoteInfo.RepoPath)/-/releases/$TagName"
+}
+
+# =============================================================================
+# Hauptablauf
+# =============================================================================
+try {
+    if (-not (Test-CommandExists "git")) {
+        throw "'git' wurde im PATH nicht gefunden."
+    }
+
+    $repoRootRes = Invoke-ExternalCapture -FilePath "git" -Arguments @("rev-parse", "--show-toplevel")
+    if ($repoRootRes.ExitCode -ne 0 -or [string]::IsNullOrWhiteSpace($repoRootRes.Output)) {
+        throw "Dieses Skript muss innerhalb eines Git-Repositories ausgeführt werden."
+    }
+    $repoRoot = $repoRootRes.Output
+    Push-Location -LiteralPath $repoRoot
+
+    try {
+        # 1. Working tree check
+        $statusRes = Invoke-ExternalCapture -FilePath "git" -Arguments @("status", "--porcelain")
+        $isDirty = ($statusRes.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($statusRes.Output))
+
+        if ($isDirty -and -not $AllowDirty -and -not $DryRun) {
+            if ($Yes) {
+                throw "Es gibt uncommittete Änderungen im Repository. Bitte zuerst committen oder -AllowDirty angeben."
+            }
+            Write-Warn "Es gibt uncommittete Änderungen im Arbeitsverzeichnis:"
+            Write-Host $statusRes.Output
+            Write-Host ""
+            Write-Host "Wie möchtest du fortfahren?"
+            Write-Host "  [1] Alle Änderungen jetzt stagen und committen"
+            Write-Host "  [2] Ohne Commit fortfahren (aktuellen HEAD verwenden)"
+            Write-Host "  [3] Abbrechen"
+            $dirtyChoice = Read-Host "Auswahl [1/2/3]"
+            switch ($dirtyChoice.Trim()) {
+                "1" {
+                    $commitMsg = Read-Host "Commit-Nachricht (Standard: chore: prepare release)"
+                    if ([string]::IsNullOrWhiteSpace($commitMsg)) {
+                        $commitMsg = "chore: prepare release"
+                    }
+                    Invoke-ExternalCommand -FilePath "git" -Arguments @("add", "-A") -ErrorMessage "git add fehlgeschlagen." | Out-Null
+                    Invoke-ExternalCommand -FilePath "git" -Arguments @("commit", "-m", $commitMsg) -ErrorMessage "git commit fehlgeschlagen." | Out-Null
+                }
+                "2" {
+                    Write-Warn "Fahre ohne Commit fort (aktueller HEAD wird verwendet)."
+                }
+                default {
+                    Write-Info "Release-Vorgang abgebrochen."
+                    exit 0
+                }
+            }
+        }
+
+        # 2. Current branch & remote inspection
+        $branchRes = Invoke-ExternalCapture -FilePath "git" -Arguments @("symbolic-ref", "--short", "HEAD")
+        $currentBranch = if ($branchRes.ExitCode -eq 0) { $branchRes.Output.Trim() } else { "" }
+
+        $remoteUrlRes = Invoke-ExternalCapture -FilePath "git" -Arguments @("remote", "get-url", $Remote)
+        if ($remoteUrlRes.ExitCode -ne 0 -or [string]::IsNullOrWhiteSpace($remoteUrlRes.Output)) {
+            if (-not $SkipPush -or -not $DryRun) {
+                throw "Git-Remote '$Remote' wurde nicht gefunden."
+            }
+        }
+        $remoteUrl = if ($remoteUrlRes.ExitCode -eq 0) { $remoteUrlRes.Output.Trim() } else { "" }
+        $remoteInfo = Parse-GitRemoteUrl -RemoteUrl $remoteUrl
+
+        # 3. Version & tag resolution
+        $versionInfo = Get-ProjectVersionInfo -RepoRoot $repoRoot
+        $currentVersion = $versionInfo.Version
+        $targetVersion = $currentVersion
+        $targetTag = $Tag.Trim()
+
+        if (-not [string]::IsNullOrWhiteSpace($targetTag)) {
+            $targetVersion = $targetTag -replace '^v', ''
+        } elseif (-not [string]::IsNullOrWhiteSpace($Version)) {
+            $targetVersion = $Version.Trim() -replace '^v', ''
+            $targetTag = "v$targetVersion"
+        } elseif (-not [string]::IsNullOrWhiteSpace($Bump)) {
+            $targetVersion = Step-SemVer -CurrentVersion $currentVersion -BumpType $Bump
+            $targetTag = "v$targetVersion"
+        } elseif (-not $Yes -and -not $DryRun) {
+            Write-Host ""
+            Write-Info "Aktuelle Projektversion: $currentVersion"
+            Write-Host "Welche Version soll für das Release verwendet werden?"
+            Write-Host "  [0] Aktuelle Version beibehalten (v$currentVersion)"
+            Write-Host "  [1] Patch erhöhen (v$(Step-SemVer -CurrentVersion $currentVersion -BumpType 'patch'))"
+            Write-Host "  [2] Minor erhöhen (v$(Step-SemVer -CurrentVersion $currentVersion -BumpType 'minor'))"
+            Write-Host "  [3] Major erhöhen (v$(Step-SemVer -CurrentVersion $currentVersion -BumpType 'major'))"
+            Write-Host "  [4] Eigene Version eingeben"
+            $verChoice = Read-Host "Auswahl [0-4]"
+            switch ($verChoice.Trim()) {
+                "1" { $targetVersion = Step-SemVer -CurrentVersion $currentVersion -BumpType "patch" }
+                "2" { $targetVersion = Step-SemVer -CurrentVersion $currentVersion -BumpType "minor" }
+                "3" { $targetVersion = Step-SemVer -CurrentVersion $currentVersion -BumpType "major" }
+                "4" {
+                    $customVer = Read-Host "Neue Version (z. B. 1.2.3)"
+                    $targetVersion = $customVer.Trim() -replace '^v', ''
+                }
+                default { $targetVersion = $currentVersion }
+            }
+            $targetTag = "v$targetVersion"
+        } else {
+            $targetTag = "v$currentVersion"
+        }
+
+        if ([string]::IsNullOrWhiteSpace($targetTag)) {
+            throw "Es konnte kein gültiger Tag-Name ermittelt werden."
+        }
+
+        $releaseTitle = if (-not [string]::IsNullOrWhiteSpace($Title)) { $Title } else { "$ProjectName $targetTag" }
+        $versionChanged = ($targetVersion -ne $currentVersion) -and ($targetVersion -match '^\d+\.\d+\.\d+$')
+        $expectedBuild = Get-ExpectedBuildDescription
+        $expectedArtifact = Get-ExpectedArtifactHint
+
+        # 4. Dry-Run summary
+        if ($DryRun) {
+            Write-Host ""
+            Write-Info "=== Dry-Run: Release-Vorschau ==="
+            Write-Host "Projekt:          $ProjectName ($TemplateId)"
+            Write-Host "Branch:           $(if ($currentBranch) { $currentBranch } else { '(detached HEAD)' })"
+            Write-Host "Version:          $currentVersion -> $targetVersion"
+            Write-Host "Tag:              $targetTag"
+            Write-Host "Release-Titel:    $releaseTitle"
+            if ($null -ne $remoteInfo) {
+                $platformLabel = if ($remoteInfo.Platform -eq "github") { "GitHub" } else { "GitLab" }
+                Write-Host "Plattform:        $platformLabel ($($remoteInfo.Host))"
+                Write-Host "Repository-Pfad:  $($remoteInfo.RepoPath)"
+            } else {
+                Write-Host "Remote:           $remoteUrl"
+            }
+            Write-Host "Build-Schritt:    $(if ($SkipBuild) { 'übersprungen (-SkipBuild)' } else { $expectedBuild })"
+            Write-Host "Artefakt:         $expectedArtifact"
+            Write-Host "Push:             $(if ($SkipPush) { 'übersprungen (-SkipPush)' } else { "Branch + Tag an '$Remote'" })"
+            Write-Host "================================="
+            Write-Success "Dry-Run abgeschlossen. Keine Änderungen vorgenommen."
+            exit 0
+        }
+
+        # 5. Update version file and README badge if changed
+        if ($versionChanged) {
+            $updatedFiles = New-Object System.Collections.Generic.List[string]
+            if (-not [string]::IsNullOrWhiteSpace($versionInfo.File)) {
+                $updatedFile = Set-ProjectVersionFile -VersionInfo $versionInfo -NewVersion $targetVersion
+                if ($null -ne $updatedFile) {
+                    $updatedFiles.Add($updatedFile)
+                }
+            }
+            $updatedReadme = Set-ReadmeVersionBadge -RepoRoot $repoRoot -NewVersion $targetVersion
+            if ($null -ne $updatedReadme) {
+                $updatedFiles.Add($updatedReadme)
+            }
+            if ($updatedFiles.Count -gt 0) {
+                Write-Info "Aktualisiere Versionsdatei(en) auf $targetVersion ($($updatedFiles -join ', '))..."
+                $prevChangelogFlag = $env:GIT_CHANGELOG_RUNNING
+                $env:GIT_CHANGELOG_RUNNING = "1"
+                try {
+                    foreach ($fileToStage in $updatedFiles) {
+                        Invoke-ExternalCommand -FilePath "git" -Arguments @("add", $fileToStage) -ErrorMessage "Versionsdatei konnte nicht gestagt werden: $fileToStage" | Out-Null
+                    }
+                    Invoke-ExternalCommand -FilePath "git" -Arguments @("commit", "-m", "chore(release): $targetTag") -ErrorMessage "Versions-Commit fehlgeschlagen." | Out-Null
+                } finally {
+                    $env:GIT_CHANGELOG_RUNNING = $prevChangelogFlag
+                }
+                Write-Success "Versionsdatei(en) aktualisiert und committet."
+            }
+        }
+
+        # 6. Create or move annotated tag to HEAD
+        $headRes = Invoke-ExternalCapture -FilePath "git" -Arguments @("rev-parse", "HEAD")
+        if ($headRes.ExitCode -ne 0) {
+            throw "HEAD-Commit konnte nicht ermittelt werden."
+        }
+        $headSha = $headRes.Output.Trim()
+        $existingTagRes = Invoke-ExternalCapture -FilePath "git" -Arguments @("rev-list", "-n", "1", $targetTag)
+        $tagMoved = $false
+
+        if ($existingTagRes.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($existingTagRes.Output)) {
+            $existingSha = $existingTagRes.Output.Trim()
+            if ($existingSha -eq $headSha) {
+                Write-Success "Tag '$targetTag' zeigt bereits auf den aktuellen HEAD."
+            } else {
+                $shouldMove = $ForceTag.IsPresent
+                if (-not $shouldMove -and -not $Yes) {
+                    $moveAnswer = Read-Host "Tag '$targetTag' existiert bereits auf einem älteren Commit. Auf HEAD verschieben? [j/N]"
+                    $shouldMove = ($moveAnswer.Trim() -match '^(j|J|ja|JA|y|Y|yes|YES)$')
+                }
+                if (-not $shouldMove) {
+                    throw "Tag '$targetTag' existiert bereits und zeigt nicht auf HEAD. Verwende -ForceTag oder eine neue Version."
+                }
+                Invoke-ExternalCommand -FilePath "git" -Arguments @("tag", "-a", $targetTag, "-m", "Release $targetTag", "-f") -ErrorMessage "Tag konnte nicht verschoben werden." | Out-Null
+                $tagMoved = $true
+                Write-Success "Tag '$targetTag' auf aktuellen HEAD aktualisiert."
+            }
+        } else {
+            Invoke-ExternalCommand -FilePath "git" -Arguments @("tag", "-a", $targetTag, "-m", "Release $targetTag") -ErrorMessage "Tag konnte nicht erstellt werden." | Out-Null
+            Write-Success "Tag '$targetTag' angelegt."
+        }
+
+        # 7. Push branch and tag
+        if (-not $SkipPush) {
+            if (-not [string]::IsNullOrWhiteSpace($currentBranch)) {
+                Write-Info "Pushe Branch '$currentBranch' nach '$Remote'..."
+                Invoke-ExternalCommand -FilePath "git" -Arguments @("push", "-u", $Remote, $currentBranch) -ErrorMessage "Branch-Push fehlgeschlagen." | Out-Null
+                Write-Success "Branch '$currentBranch' gepusht."
+            } else {
+                Write-Warn "Detached HEAD erkannt – es wird nur der Tag gepusht."
+            }
+
+            Write-Info "Pushe Tag '$targetTag' nach '$Remote'..."
+            $tagPushArgs = @("push", $Remote, "refs/tags/$targetTag")
+            if ($tagMoved) {
+                $tagPushArgs += "--force"
+            }
+            Invoke-ExternalCommand -FilePath "git" -Arguments $tagPushArgs -ErrorMessage "Tag-Push fehlgeschlagen." | Out-Null
+            Write-Success "Tag '$targetTag' gepusht."
+        } else {
+            Write-Warn "Push übersprungen (-SkipPush)."
+        }
+
+        # 8. Build EXE artifact locally
+        $artifacts = @()
+        if ($SkipBuild) {
+            if ([string]::IsNullOrWhiteSpace($ArtifactPath)) {
+                throw "Bei -SkipBuild muss -ArtifactPath angegeben werden."
+            }
+            $resolvedArtifact = if ([System.IO.Path]::IsPathRooted($ArtifactPath)) { $ArtifactPath } else { Join-Path $repoRoot $ArtifactPath }
+            if (-not (Test-Path -LiteralPath $resolvedArtifact)) {
+                throw "Angegebenes Artefakt wurde nicht gefunden: $resolvedArtifact"
+            }
+            $artifacts = @((Resolve-Path -LiteralPath $resolvedArtifact).Path)
+            Write-Info "Build übersprungen – verwende Artefakt: $($artifacts[0])"
+        } else {
+            $artifacts = @(Invoke-ProjectBuild -RepoRoot $repoRoot -TargetVersion $targetVersion)
+            if ($artifacts.Count -eq 0) {
+                throw "Es wurde kein Release-Artefakt erstellt."
+            }
+            foreach ($art in $artifacts) {
+                Write-Success "Artefakt bereit: $art"
+            }
+        }
+
+        # 9. Build release notes
+        $releaseNotes = Get-ReleaseNotesText -RepoRoot $repoRoot -TagName $targetTag -NormalizedVersion $targetVersion
+
+        # 10. Create/update release on GitHub or GitLab
+        if ($null -eq $remoteInfo) {
+            throw "Remote-URL '$remoteUrl' konnte weder als GitHub noch als GitLab erkannt werden."
+        }
+
+        if ($remoteInfo.Platform -eq "github") {
+            $releaseUrl = Publish-GitHubRelease -RemoteInfo $remoteInfo -TagName $targetTag -ReleaseTitle $releaseTitle -ReleaseNotes $releaseNotes -Artifacts $artifacts
+        } else {
+            $releaseUrl = Publish-GitLabRelease -RemoteInfo $remoteInfo -TagName $targetTag -NormalizedVersion $targetVersion -ReleaseTitle $releaseTitle -ReleaseNotes $releaseNotes -Artifacts $artifacts
+        }
+
+        Write-Host ""
+        Write-Success "Release '$targetTag' erfolgreich erstellt!"
+        Write-Info "URL: $releaseUrl"
+    } finally {
+        Pop-Location
+    }
+} catch {
+    Write-Err "Release fehlgeschlagen: $($_.Exception.Message)"
+    exit 1
+}
