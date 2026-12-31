@@ -29,7 +29,7 @@ def pick_enemy(factions: tuple[str, ...], sector: int, rng: random.Random) -> Sh
 def build_enemy(definition: ShipDef, sector: int, difficulty: int, rng: random.Random) -> Ship:
     """Scales a blueprint. ``difficulty`` is 0 (easy), 1 or 2."""
     ship = Ship(definition, "enemy", rng)
-    threat = sector + (-0.6, 0.3, 1.2)[difficulty]
+    threat = sector + (-0.7, -0.1, 0.8)[difficulty]
     ship.hull = ship.hull_max = round(definition.hull + (threat - 1) * 0.9)
 
     def raise_to(system: str, level: float) -> None:
@@ -38,7 +38,7 @@ def build_enemy(definition: ShipDef, sector: int, difficulty: int, rng: random.R
             ship.systems[system].level = max(ship.systems[system].level, min(cap, round(level)))
 
     base = definition.systems
-    raise_to("shields", base["shields"] + max(0, 2 * int((threat + rng.uniform(-0.5, 0.8)) / 2.4)))
+    raise_to("shields", base["shields"] + max(0, 2 * int((threat + rng.uniform(-0.6, 0.6)) / 2.9)))
     raise_to("engines", base["engines"] + threat * 0.45)
     raise_to("oxygen", 1 + threat // 4)
     raise_to("doors", 1 + threat // 4)
@@ -46,12 +46,13 @@ def build_enemy(definition: ShipDef, sector: int, difficulty: int, rng: random.R
     ship.systems["shields"].level = min(8, ship.systems["shields"].level)
 
     # Weapons: power budget grows with the sector.
-    budget = max(2, round(1.3 + threat * 0.72 + rng.uniform(-0.4, 0.5)))
+    budget = max(2, round(1.4 + threat * 0.6 + rng.uniform(-0.4, 0.5)))
     raise_to("weapons", budget)
     budget = ship.systems["weapons"].level = max(2, min(8, budget))
     pool = [WEAPONS[w] for w in definition.weapon_pool]
     ship.weapons = []
-    while budget > 0 and len(ship.weapons) < 4:
+    mounts = 2 if threat < 3 else 3 if threat < 6 else 4
+    while budget > 0 and len(ship.weapons) < mounts:
         affordable = [w for w in pool if w.power <= budget]
         fitting = [w for w in affordable if w.power * 4 >= budget] or affordable
         if not fitting:
