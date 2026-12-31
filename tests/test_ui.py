@@ -204,3 +204,13 @@ def monkey(driver: Driver, seed: int, steps: int) -> None:
                 pos = tuple(map(int, scene.enemy_view.room_rect(room).center))
             driver.click(pos, rng.choice([1, 1, 1, 3]))
         driver.wait(rng.choice([0, 0, 0.07, 0.2]))
+
+
+def test_continue_saved_campaign(driver: Driver) -> None:
+    scene = start(driver)
+    scene.run.ship.res.scrap = 77
+    driver.game.to_menu()
+    driver.frame()
+    driver.click((300, 410))
+    assert isinstance(driver.game.scene, PlayScene)
+    assert driver.game.scene.run.ship.res.scrap == 77
