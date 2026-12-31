@@ -736,9 +736,12 @@ class Battle:
         if self.enemy.hull <= 0:
             self.result = "destroyed"
             self.emit("explosion", "enemy", (self.enemy.layout.width / 2, self.enemy.layout.height / 2))
-        elif not self.enemy.automated and not [c for c in self.enemy.own_crew if not c.from_drone]:
-            if not any(c.side == "enemy" for c in self.player.crew):
-                self.result = "crew_dead"
+        elif not self.enemy.automated and not self._enemy_alive():
+            self.result = "crew_dead"
+
+    def _enemy_alive(self) -> bool:
+        crews = [*self.player.crew, *(self.enemy.crew if self.enemy else [])]
+        return any(c.side == "enemy" and not c.from_drone for c in crews)
 
     def _crew_away(self) -> list[Crew]:
         return [c for c in self.enemy.crew if c.side == "player" and not c.from_drone] if self.enemy else []

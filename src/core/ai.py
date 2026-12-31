@@ -120,9 +120,8 @@ class EnemyAI:
                 if not free:
                     return
                 member = min(free, key=lambda c: math.dist(c.pos, room.center) / c.species.speed)
-                if member.target is None or ship.layout.cell_room[member.target] != room.id:
-                    if ship.layout.cell_room[member.cell] != room.id and not ship.order_move(member, room.id):
-                        break
+                if not ship.order_move(member, room.id):
+                    break
                 free.remove(member)
 
     def _intruders(self) -> None:
@@ -130,7 +129,7 @@ class EnemyAI:
         battle = self.battle
         for ship in filter(None, (battle.player, battle.enemy)):
             for member in list(ship.crew):
-                if member.path or member.stun > 0 or member.from_drone:
+                if member not in ship.crew or member.path or member.stun > 0 or member.from_drone:
                     continue
                 if ship.side == "player" and member.side == "enemy" and member.charmed <= 0:
                     self._boarder(ship, member)
