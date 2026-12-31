@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING
 import pygame
 
 from src.core.run import Run
+from src.data.awards import AWARDS
 from src.data.sectors import FINAL_SECTOR
-from src.data.ships import PLAYER_SHIPS
+from src.data.ships import HANGAR_ORDER, PLAYER_SHIPS
 from src.scenes.base import Scene
 from src.ui import theme
 from src.ui.assets import image, scaled
@@ -27,11 +28,20 @@ class ResultScene(Scene):
         self.run = run
         self.won = run.over == "victory"
         app.profile.finish_run(run)
-        self.best = app.profile.scores[0]["score"] <= run.score
+        self.best = 0 < run.score >= app.profile.scores[0]["score"]
+        self.goals = self._next_goals()
         self.effects = Effects()
         self.time = 0.0
         app.audio.play("victory" if self.won else "defeat")
         app.audio.music("menu")
+
+    def _next_goals(self) -> list[tuple[str, str]]:
+        """A few open goals as a reason to try again."""
+        profile = self.app.profile
+        ships = [s for s in HANGAR_ORDER if s not in profile.unlocked]
+        goals = [(PLAYER_SHIPS[s].name, PLAYER_SHIPS[s].unlock) for s in ships[:2]]
+        awards = [a for a in AWARDS.values() if a.id not in profile.awards]
+        return goals + [(a.name, a.goal) for a in awards[: 4 - len(goals)]]
 
     def update(self, dt: float) -> None:
         self.time += dt
@@ -112,6 +122,19 @@ class ResultScene(Scene):
                     "bold",
                     "midtop",
                 )
+            y += 176
+        if run.awards:
+            y = self._awards(target, ui, rect, y)
+        if self.goals and y < rect.bottom - 250:
+            theme.text(
+                target, "Beim nächsten Mal vielleicht:", (rect.x + 90, y), 22, theme.MUTED, "head"
+            )
+            for i, (name, goal) in enumerate(self.goals[: 4 if y < rect.bottom - 340 else 2]):
+                column, row = i % 2, i // 2
+                x = rect.x + 90 + column * 560
+                theme.text(target, name, (x, y + 36 + row * 92), 23, theme.ACCENT, "bold")
+                area = pygame.Rect(x, y + 64 + row * 92, 520, 60)
+                theme.paragraph(target, goal, area, 20, theme.TEXT)
         if ui.button(
             pygame.Rect(rect.centerx - 330, rect.bottom - 86, 310, 60),
             "Nochmal!",
@@ -128,3 +151,23 @@ class ResultScene(Scene):
             key=pygame.K_ESCAPE,
         ):
             self.app.to_menu()
+
+    def _awards(self, target: pygame.Surface, ui: UI, rect: pygame.Rect, y: int) -> int:
+        """Badges earned in this campaign. Returns the next free line."""
+        theme.text(target, "Auszeichnungen:", (rect.x + 90, y), 22, theme.MUTED, "head")
+        x, line = rect.x + 90, y + 36
+        for award_id in self.run.awards:
+            award = AWARDS[award_id]
+            label = theme.render(award.name, 20, theme.YELLOW, "bold")
+            badge = pygame.Rect(x, line, label.get_width() + 28, 38)
+            if badge.right > rect.right - 90:
+                badge.topleft = (rect.x + 90, line + 46)
+                x, line = badge.topleft
+            if badge.bottom > rect.bottom - 100:
+                break
+            theme.panel(target, badge, theme.INK, theme.YELLOW, 255, 8)
+            target.blit(label, label.get_rect(center=badge.center))
+            if ui.over(badge):
+                ui.tooltip(award.name, [award.goal, award.quip])
+            x = badge.right + 12
+        return line + 62
