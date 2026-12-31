@@ -172,3 +172,14 @@ def test_opening_fight_keeps_the_mix_of_beacons() -> None:
         if kinds["fight"] >= near:
             assert after == kinds
         assert all(b.hazard for b in plain.beacons if b.kind == "hazard")
+
+
+def test_save_with_a_removed_quest_still_loads() -> None:
+    run = Run("feierabend", seed=3)
+    target = run.star_map.neighbours()[0]
+    target.event, target.kind = "quest_long_gone", "quest_goal"
+    run.pending_quests = ["quest_long_gone_end"]
+    loaded = Run.from_dict(json.loads(json.dumps(run.to_dict())))
+    assert loaded.pending_quests == []
+    assert loaded.jump(target.id)
+    assert loaded.view is not None

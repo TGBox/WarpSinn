@@ -1100,7 +1100,12 @@ class Run:
         run.star_map = StarMap.from_dict(data["map"])
         run.tally = Tally(**data["tally"])
         run.awards = data.get("awards", [])
-        run.seen, run.pending_quests, run.cargo = set(data["seen"]), data["quests"], data["cargo"]
+        run.seen, run.cargo = set(data["seen"]), data["cargo"]
+        # Older saves may point to quests that no longer exist.
+        run.pending_quests = [q for q in data["quests"] if q in EVENTS]
+        for beacon in run.star_map.beacons:
+            if beacon.event and beacon.event not in EVENTS:
+                beacon.event, beacon.kind = "", "neutral"
         run.boss_phase, run.boss_at, run.boss_siege, run.boss_clock = data["boss"]
         run.unlocked = data["unlocked"]
         run.battle = Battle(ship, None, run.rng)
