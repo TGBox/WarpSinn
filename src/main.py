@@ -1,17 +1,18 @@
+"""Application: window, scaling, input and the main loop."""
+
+import os
 import sys
 from pathlib import Path
 
 import pygame
 
-from src.settings import (
-    COLOR_BACKGROUND,
-    COLOR_PRIMARY,
-    COLOR_TEXT,
-    FPS,
-    SCREEN_HEIGHT,
-    SCREEN_WIDTH,
-    TITLE,
-)
+from src.core.profile import Profile
+from src.scenes.base import Scene
+from src.scenes.menu import MenuScene
+from src.settings import FPS, SCREEN_HEIGHT, SCREEN_WIDTH, TITLE
+from src.ui import theme
+from src.ui.audio import Audio
+from src.ui.widgets import UI
 
 
 def _get_app_icon_path() -> Path | None:
@@ -24,78 +25,113 @@ def _get_app_icon_path() -> Path | None:
 
 
 class Game:
-    def __init__(self) -> None:
+    """Owns the window and the current scene.
+
+    Scenes draw on a fixed 1920x1080 canvas. It is scaled to the window with black bars where the ratio differs.
+    """
+
+    def __init__(self, profile: Profile | None = None) -> None:
+        if sys.platform == "win32":
+            os.environ.setdefault("SDL_WINDOWS_DPI_AWARENESS", "permonitorv2")
+        pygame.mixer.pre_init(44100, -16, 2, 512)
         pygame.init()
         pygame.display.set_caption(TITLE)
         icon_path = _get_app_icon_path()
         if icon_path is not None:
             pygame.display.set_icon(pygame.image.load(str(icon_path)))
-        self.screen_width = SCREEN_WIDTH
-        self.screen_height = SCREEN_HEIGHT
-        self.is_fullscreen = False
-        self.screen = pygame.display.set_mode(
-            (self.screen_width, self.screen_height), pygame.RESIZABLE
-        )
+        self.profile = profile or Profile()
+        self.window_size = (SCREEN_WIDTH, SCREEN_HEIGHT)
+        self.screen: pygame.Surface
+        self.apply_display()
+        theme.set_colorblind(self.profile.settings["colorblind"])
+        self.canvas = pygame.Surface((theme.WIDTH, theme.HEIGHT)).convert()
+        self.audio = Audio(self.profile.settings)
+        self.ui = UI(self.audio)
         self.clock = pygame.time.Clock()
         self.running = True
-        self.font = pygame.font.SysFont(None, 36)
-        self.info_font = pygame.font.SysFont(None, 24)
+        self.scene: Scene = MenuScene(self)
 
-    def toggle_fullscreen(self) -> None:
-        self.is_fullscreen = not self.is_fullscreen
-        if self.is_fullscreen:
+    # ----------------------------------------------------------------- display
+    def apply_display(self) -> None:
+        """Creates the window according to the fullscreen setting."""
+        if self.profile.settings["fullscreen"]:
             self.screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
         else:
-            self.screen = pygame.display.set_mode(
-                (self.screen_width, self.screen_height), pygame.RESIZABLE
-            )
+            self.screen = pygame.display.set_mode(self.window_size, pygame.RESIZABLE)
 
-    def handle_events(self) -> None:
-        for event in pygame.event.get():
+    def toggle_fullscreen(self) -> None:
+        self.profile.settings["fullscreen"] = not self.profile.settings["fullscreen"]
+        self.apply_display()
+        self.profile.save()
+
+    @property
+    def viewport(self) -> pygame.Rect:
+        """Largest centred 16:9 area of the window."""
+        width, height = self.screen.get_size()
+        scale = min(width / theme.WIDTH, height / theme.HEIGHT)
+        rect = pygame.Rect(
+            0, 0, max(1, round(theme.WIDTH * scale)), max(1, round(theme.HEIGHT * scale))
+        )
+        rect.center = (width // 2, height // 2)
+        return rect
+
+    def to_canvas(self, point: tuple[int, int]) -> tuple[int, int]:
+        rect = self.viewport
+        return round((point[0] - rect.x) * theme.WIDTH / rect.width), round(
+            (point[1] - rect.y) * theme.HEIGHT / rect.height
+        )
+
+    # ------------------------------------------------------------------ scenes
+    def switch(self, scene: Scene) -> None:
+        self.scene.leave()
+        self.scene = scene
+
+    def to_menu(self) -> None:
+        self.switch(MenuScene(self))
+
+    # -------------------------------------------------------------------- loop
+    def frame(self, events: list[pygame.event.Event], mouse: tuple[int, int], dt: float) -> None:
+        """Processes one frame. ``mouse`` is given in canvas coordinates."""
+        for event in events:
             if event.type == pygame.QUIT:
                 self.running = False
-            elif event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    self.running = False
-                elif event.key == pygame.K_F11:
-                    self.toggle_fullscreen()
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_F11:
+                self.toggle_fullscreen()
+            elif event.type == pygame.VIDEORESIZE and not self.profile.settings["fullscreen"]:
+                self.window_size = (event.w, event.h)
+        self.ui.begin(self.canvas, events, mouse, dt)
+        self.scene.update(dt)
+        self.scene.draw(self.canvas, self.ui)
+        self.ui.enabled = True
+        self.ui.end()
+        self.audio.update(dt)
 
-    def update(self, dt: float) -> None:
-        pass
-
-    def draw(self) -> None:
-        self.screen.fill(COLOR_BACKGROUND)
-
-        title_surf = self.font.render("Willkommen bei WarpSinn!", True, COLOR_PRIMARY)
-        title_rect = title_surf.get_rect(
-            center=(self.screen.get_width() // 2, self.screen.get_height() // 2 - 40)
-        )
-        self.screen.blit(title_surf, title_rect)
-
-        hint_surf = self.info_font.render(
-            "F11: Vollbild umschalten | ESC: Beenden", True, COLOR_TEXT
-        )
-        hint_rect = hint_surf.get_rect(
-            center=(self.screen.get_width() // 2, self.screen.get_height() // 2 + 20)
-        )
-        self.screen.blit(hint_surf, hint_rect)
-
+    def present(self) -> None:
+        """Scales the canvas into the window."""
+        rect = self.viewport
+        if rect.size == self.canvas.get_size():
+            self.screen.blit(self.canvas, rect)
+        else:
+            if rect.size != self.screen.get_size():
+                self.screen.fill((0, 0, 0))
+                self.screen.blit(pygame.transform.smoothscale(self.canvas, rect.size), rect)
+            else:
+                pygame.transform.smoothscale(self.canvas, rect.size, self.screen)
         pygame.display.flip()
 
     def run(self) -> None:
         while self.running:
-            dt = self.clock.tick(FPS) / 1000.0
-            self.handle_events()
-            self.update(dt)
-            self.draw()
-
+            dt = min(0.1, self.clock.tick(FPS) / 1000.0)
+            self.frame(pygame.event.get(), self.to_canvas(pygame.mouse.get_pos()), dt)
+            self.present()
+        self.scene.leave()
+        self.profile.save()
         pygame.quit()
         sys.exit(0)
 
 
 def main() -> None:
-    game = Game()
-    game.run()
+    Game().run()
 
 
 if __name__ == "__main__":
