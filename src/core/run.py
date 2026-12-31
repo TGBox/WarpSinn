@@ -16,6 +16,7 @@ from src.core.shop import add_augment, add_crew, add_drone, add_weapon, make_sho
 from src.core.starmap import Beacon, StarMap, generate, generate_final
 from src.data import events_fights as fights
 from src.data.events_general import EVENTS as GENERAL
+from src.data.events_more import EVENTS as MORE
 from src.data.events_species import EVENTS as SPECIAL
 from src.data.gear import AUGMENTS, DRONES
 from src.data.sectors import DEFEATS, FINAL_SECTOR, SECTORS, VICTORY, SectorDef
@@ -24,7 +25,9 @@ from src.data.species import PLAYABLE, SPECIES
 from src.data.systems import SYSTEMS
 from src.data.weapons import WEAPONS
 
-EVENTS: dict[str, Event] = {e.id: e for e in [*GENERAL, *SPECIAL, *fights.QUESTS, *fights.MISC]}
+EVENTS: dict[str, Event] = {
+    e.id: e for e in [*GENERAL, *MORE, *SPECIAL, *fights.QUESTS, *fights.MISC]
+}
 SCRAP_TIERS = {
     "low": (10, 16, 2.0),
     "med": (20, 30, 3.6),
