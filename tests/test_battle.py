@@ -1,0 +1,141 @@
+"""Simulation tests for ships and battles."""
+
+import random
+
+import pytest
+
+from src.core.ai import EnemyAI
+from src.core.battle import Battle
+from src.core.encounters import build_enemy
+from src.core.ship import Ship
+from src.data.ships import ENEMIES, PLAYER_SHIPS
+
+DT = 1 / 20
+
+
+def make_battle(ship: str = "feierabend", enemy: str = "zob_scout", sector: int = 1, seed: int = 1) -> Battle:
+    rng = random.Random(seed)
+    return Battle(Ship(PLAYER_SHIPS[ship], "player", rng), build_enemy(ENEMIES[enemy], sector, 1, rng), rng)
+
+
+def run(battle: Battle, seconds: float, ai: EnemyAI | None = None) -> None:
+    for _ in range(int(seconds / DT)):
+        battle.tick(DT)
+        if ai:
+            ai.tick(DT)
+
+
+@pytest.mark.parametrize("ship", PLAYER_SHIPS)
+def test_starting_ship_powers_its_weapons(ship: str) -> None:
+    vessel = Ship(PLAYER_SHIPS[ship], "player", random.Random(1))
+    assert vessel.power_free >= 0
+    assert any(w.powered for w in vessel.weapons)
+    assert vessel.evasion > 0
+
+
+@pytest.mark.parametrize("enemy", ENEMIES)
+@pytest.mark.parametrize("sector", [1, 4, 8])
+def test_every_enemy_survives_a_simulated_fight(enemy: str, sector: int) -> None:
+    battle = make_battle(enemy=enemy, sector=sector)
+    ai = EnemyAI(battle, battle.rng)
+    assert battle.enemy and battle.enemy.weapons
+    run(battle, 60, ai)
+    assert battle.player.hull <= battle.player.hull_max
+
+
+def test_missile_ignores_shields() -> None:
+    battle = make_battle()
+    enemy = battle.enemy
+    assert enemy
+    enemy.systems["engines"].power = 0
+    before = enemy.hull
+    weapon = battle.player.weapons[1]
+    weapon.powered, weapon.stored, weapon.target_room = True, 1, 0
+    battle.fire("player", 1)
+    run(battle, 3)
+    assert enemy.hull == before - 2
+
+
+def test_open_airlock_drains_oxygen_and_suffocates() -> None:
+    ship = Ship(PLAYER_SHIPS["feierabend"], "player", random.Random(1))
+    ship.systems["oxygen"].power = 0
+    for door in ship.layout.doors:
+        door.open = True
+    crew = ship.own_crew[0]
+    for _ in range(int(60 / DT)):
+        ship.tick(DT)
+    assert ship.oxygen_average < 20
+    assert crew.dead
+
+
+def test_crew_repairs_system_and_extinguishes_fire() -> None:
+    ship = Ship(PLAYER_SHIPS["feierabend"], "player", random.Random(1))
+    room = ship.layout.room_of("shields")
+    assert room
+    ship.damage_system(room, 1)
+    ship.start_fire(room)
+    for member in ship.own_crew:
+        ship.order_move(member, room.id)
+    for _ in range(int(40 / DT)):
+        ship.tick(DT)
+    assert not room.fires
+    assert ship.systems["shields"].damage == 0
+
+
+def test_damage_removes_power() -> None:
+    ship = Ship(PLAYER_SHIPS["feierabend"], "player", random.Random(1))
+    room = ship.layout.room_of("weapons")
+    assert room
+    ship.damage_system(room, 3)
+    assert ship.systems["weapons"].power == 0
+    assert not any(w.powered for w in ship.weapons)
+
+
+def test_ion_blocks_and_recovers() -> None:
+    ship = Ship(PLAYER_SHIPS["feierabend"], "player", random.Random(1))
+    room = ship.layout.room_of("shields")
+    assert room
+    ship.ion_system(room, 1)
+    assert ship.shield_max == 0
+    for _ in range(int(8 / DT)):
+        ship.tick(DT)
+    assert ship.shield_max == 1
+
+
+def test_teleport_and_crew_kill() -> None:
+    battle = make_battle("zwickmuehle", "crab_scout")
+    player, enemy = battle.player, battle.enemy
+    assert enemy
+    pad = player.layout.room_of("teleporter")
+    assert pad
+    for member in player.own_crew:
+        player.place(member, pad.id)
+    player.systems["teleporter"].power = 1
+    for foe in enemy.own_crew:
+        foe.hp = 5
+    assert battle.teleport_out("player", 0) == 4
+    ai = EnemyAI(battle, battle.rng)
+    run(battle, 90, ai)
+    assert battle.result == "crew_dead"
+    battle.finish()
+    assert len(player.own_crew) >= 1
+
+
+def test_lumen_crew_supplies_power() -> None:
+    ship = Ship(PLAYER_SHIPS["lichtblick"], "player", random.Random(1))
+    assert sum(s.bonus for s in ship.systems.values()) >= 3
+
+
+def test_cloak_and_hack_and_mind() -> None:
+    battle = make_battle("schneckenpost", "zob_scout")
+    battle.player.reactor = 12
+    battle.player.systems["hacking"].power = 1
+    battle.player.systems["mind"].power = 1
+    assert battle.launch_hack("player", "shields") is None
+    run(battle, 3)
+    assert battle.pulse_hack("player") is None
+    run(battle, 3)
+    assert battle.enemy and battle.enemy.shields == 0
+    victim = battle.enemy.own_crew[0]
+    assert battle.mind_control("player", victim) is None
+    assert victim.fights_for == "player"
