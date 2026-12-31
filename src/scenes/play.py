@@ -236,6 +236,9 @@ class PlayScene(Scene):
         for ship_id in self.app.profile.absorb(run):
             self.toast(f"Neues Schiff im Hangar: {PLAYER_SHIPS[ship_id].name}", theme.YELLOW)
             self.app.audio.play("levelup")
+        for award in self.app.profile.honor(run):
+            self.toast(f"Auszeichnung: {award.name}", theme.YELLOW)
+            self.app.audio.play("levelup")
         if run.over:
             self.end_delay += dt
             if self.end_delay > (2.6 if run.over == "victory" else 2.2):
