@@ -8,25 +8,28 @@ _ALL = [
     SystemDef(
         "shields",
         "Schilde",
-        "Eine Seifenblase mit Jurastudium: Sie lässt nichts durch und widerspricht allem.",
+        "Eine hauchdünne Blase zwischen dir und allem, was dich umbringen will. Also allem.",
         8,
         (30, 25, 40, 60, 80, 100, 120),
         125,
         levels=(
-            "Halbe Blase (nutzlos, aber hübsch)",
+            "Halbe Schicht (schützt höchstens das Gewissen)",
             "1 Schildschicht",
-            "Halbe Schicht (Vorarbeit für die nächste Stufe)",
+            "Halbe Schicht (Vorstufe)",
             "2 Schichten",
-            "Halbe Schicht (Vorarbeit für die nächste Stufe)",
+            "Halbe Schicht (Vorstufe)",
             "3 Schichten",
-            "Halbe Schicht (Vorarbeit für die nächste Stufe)",
+            "Halbe Schicht (Vorstufe)",
             "4 Schichten",
         ),
     ),
     SystemDef(
         "engines",
         "Triebwerke",
-        "Machen hinten Feuer, damit es vorne weitergeht. Mehr Energie: mehr Ausweichen, schnellerer Sprung.",
+        (
+            "Machen hinten Feuer, damit das Feuer vorne dich nicht trifft. Mehr Energie: mehr "
+            "Ausweichen, schnellerer Sprung."
+        ),
         8,
         (10, 15, 30, 40, 60, 80, 120),
         levels=("5 % Ausweichen", "10 %", "15 %", "20 %", "25 %", "28 %", "31 %", "35 %"),
@@ -38,12 +41,16 @@ _ALL = [
         3,
         (25, 50),
         60,
-        levels=("Atmen möglich", "Dreifach frische Brise", "Sechsfach, riecht nach Alpen"),
+        levels=(
+            "Atmen möglich",
+            "Dreifach, kein Röcheln mehr",
+            "Sechsfach, reicht sogar zum Schreien",
+        ),
     ),
     SystemDef(
         "weapons",
         "Waffen",
-        "Hier werden Meinungsverschiedenheiten in Lichtgeschwindigkeit ausgetragen.",
+        "Hier wird diplomatisch verhandelt, mit annähernd Lichtgeschwindigkeit.",
         8,
         (40, 25, 35, 50, 75, 90, 100),
         levels=tuple(f"{i} Energie für Waffen" for i in range(1, 9)),
@@ -51,7 +58,7 @@ _ALL = [
     SystemDef(
         "drones",
         "Drohnen",
-        "Praktikanten mit Propellern. Unbezahlt, aber motiviert.",
+        "Kleine Helfer ohne Gewissen, Bezahlung oder Rückflugticket.",
         8,
         (10, 20, 30, 45, 60, 80, 100),
         70,
@@ -60,16 +67,19 @@ _ALL = [
     SystemDef(
         "medbay",
         "Krankenstation",
-        "Heilt fast alles mit Pflastern und passiver Aggression.",
+        "Heilt fast alles. Der Rest wird nebenan im Kühlraum behandelt.",
         3,
         (35, 45),
         60,
-        levels=("Heilt langsam", "Heilt doppelt so schnell", "Heilt dreifach, mit Lolli"),
+        levels=("Heilt langsam", "Heilt doppelt so schnell", "Heilt dreifach, sogar fast Tote"),
     ),
     SystemDef(
         "teleporter",
         "Teleporter",
-        "Beamt Besatzung auf fremde Schiffe. Socken kommen gelegentlich später nach.",
+        (
+            "Beamt Besatzung auf fremde Schiffe. Technisch gesehen stirbt dabei jedes Mal jemand. "
+            "Nicht darüber nachdenken."
+        ),
         3,
         (30, 60),
         90,
@@ -78,7 +88,7 @@ _ALL = [
     SystemDef(
         "cloaking",
         "Tarnung",
-        "Das Schiff hält sich die Augen zu. Erstaunlicherweise funktioniert das.",
+        "Das Schiff tut so, als gäbe es dich nicht. Das Universum hilft gern mit.",
         3,
         (30, 50),
         150,
@@ -87,25 +97,35 @@ _ALL = [
     SystemDef(
         "hacking",
         "Hacking",
-        "Schickt eine Sonde los, die gegnerische Systeme zu einem Update zwingt.",
+        "Schießt eine Sonde ins Gegnerschiff und flüstert seinen Systemen Zweifel ein.",
         3,
         (35, 60),
         80,
-        levels=("4 s Zwangsupdate", "7 s Zwangsupdate", "10 s Zwangsupdate"),
+        levels=("4 s Sabotage", "7 s Sabotage", "10 s Sabotage"),
     ),
     SystemDef(
         "mind",
         "Gedankenkontrolle",
-        "Sendet einen Werbejingle, den man nie wieder loswird. Opfer wechseln vorübergehend die Seite.",
+        (
+            "Eine freundliche Stimme im Kopf, die nicht die eigene ist. Opfer wechseln vorübergehend "
+            "die Seite."
+        ),
         3,
         (30, 60),
         75,
-        levels=("14 s Ohrwurm", "20 s Ohrwurm, stärker", "28 s Ohrwurm, viel stärker"),
+        levels=(
+            "14 s Fremdbestimmung",
+            "20 s Fremdbestimmung, stärker",
+            "28 s Fremdbestimmung, viel stärker",
+        ),
     ),
     SystemDef(
         "pilot",
         "Cockpit",
-        "Lenkrad, Hupe, Wackeldackel. Ohne Pilot weicht hier niemand aus.",
+        (
+            "Steuerknüppel, Schleudersitz (klemmt), Foto der Vorgängerin. Ohne Pilot weicht hier "
+            "niemand aus."
+        ),
         3,
         (20, 50),
         subsystem=True,
@@ -114,7 +134,7 @@ _ALL = [
     SystemDef(
         "sensors",
         "Sensoren",
-        "Neugier als Schiffssystem.",
+        "Man sieht, was auf einen zukommt. Nicht jeder will das.",
         3,
         (25, 40),
         40,
@@ -128,17 +148,17 @@ _ALL = [
     SystemDef(
         "doors",
         "Türen",
-        "Halten Feuer, Vakuum und Vertreter draußen.",
+        "Halten Feuer, Vakuum und Enterkommandos draußen. Oder drinnen, je nachdem, wo du stehst.",
         3,
         (20, 50),
         60,
         subsystem=True,
-        levels=("Türen steuerbar", "Brandschutztüren", "Panzertüren mit Türsteher"),
+        levels=("Türen steuerbar", "Brandschutztüren", "Panzertüren, sehr endgültig"),
     ),
     SystemDef(
         "battery",
         "Notbatterie",
-        "Vierhundert AA-Batterien und ein Traum.",
+        "Letzte Reserve. Gesammelt aus Herzschrittmachern, die keiner mehr braucht.",
         2,
         (50,),
         35,

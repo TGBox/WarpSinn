@@ -77,7 +77,7 @@ class System:
 ARTILLERY = SystemDef(
     "artillery",
     "Artillerie",
-    "Hier wird die Tagesordnung verschossen.",
+    "Hier wird die Rechnung geschrieben.",
     4,
     (0, 0, 0),
     subsystem=True,
@@ -566,7 +566,7 @@ class Ship:
         if amount <= 0:
             return
         if self.rng.random() < self.augment("plating"):
-            self.notify("plating", "Klebeband hält!")
+            self.notify("plating", "Sargdeckel hält!")
             return
         self.hull = max(0, self.hull - amount)
         self.shake = min(1.0, self.shake + 0.35 * amount)

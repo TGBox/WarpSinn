@@ -87,7 +87,7 @@ HAZARD_ROCK = WeaponDef(
     0,
     1,
     0,
-    "Ein Stein. Sehr entschlossen.",
+    "Ein Stein. Hat vier Milliarden Jahre auf dich gewartet.",
     damage=1,
     fire=0.1,
     breach=0.1,
@@ -536,7 +536,7 @@ class Battle:
             return None
         if not drone.deployed:
             if drone.dead > 0:
-                return f"Drohne wird noch zusammengeklebt ({drone.dead:.0f} s)"
+                return f"Drohne wird noch aus Resten geschweißt ({drone.dead:.0f} s)"
             if drone.definition.kind in ("combat", "beam", "ion", "boarder") and not self.active:
                 return "Kein Gegner in Reichweite"
             if ship.res.drone_parts < 1:
@@ -636,7 +636,7 @@ class Battle:
                         "intercept",
                         ship.side,
                         shot.target,
-                        "Du kommst hier nicht rein!",
+                        "Abgefangen!",
                         shot.progress,
                     )
                     break
@@ -804,9 +804,7 @@ class Battle:
         system.active = seconds
         system.cooldown = HACK_COOLDOWN
         room = target.layout.room_of(system_id)
-        self.emit(
-            "hack", target.side, room.center if room else (0, 0), "Updates werden installiert …"
-        )
+        self.emit("hack", target.side, room.center if room else (0, 0), "Zweifel werden gesät …")
         if system_id == "mind":
             for member in [*self.player.crew, *(self.enemy.crew if self.enemy else [])]:
                 if member.side == side:
@@ -837,7 +835,7 @@ class Battle:
         if problem:
             return problem
         if victim.species.telepathic:
-            return "Glibberaner sind immun: Sie kennen den Jingle schon"
+            return "Glibberaner sind immun: In ihrem Kopf ist es schon voll"
         if victim.from_drone:
             return "Drohnen haben keine Gedanken"
         if victim.fights_for == side:
