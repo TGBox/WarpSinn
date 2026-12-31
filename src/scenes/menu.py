@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import pygame
 
 from src import __version__
+from src.data.awards import AWARDS
 from src.data.ships import PLAYER_SHIPS
 from src.scenes.base import Scene
 from src.scenes.hangar import HangarScene
@@ -70,6 +71,8 @@ class MenuScene(Scene):
                 closed = draw_settings(self.app, target, ui)
             elif self.page == "help":
                 closed = self.handbook.draw(target, ui)
+            elif self.page == "awards":
+                closed = self._awards(target, ui)
             else:
                 closed = self._scores(target, ui)
             if closed:
@@ -112,6 +115,7 @@ class MenuScene(Scene):
         entries = [
             ("Neue Reise", "new"),
             ("Bestenliste", "scores"),
+            ("Auszeichnungen", "awards"),
             ("Handbuch", "help"),
             ("Einstellungen", "settings"),
             ("Beenden", "quit"),
@@ -120,11 +124,11 @@ class MenuScene(Scene):
             entries.insert(0, ("Weiterspielen", "continue"))
         for i, (label, action) in enumerate(entries):
             if ui.button(
-                pygame.Rect(126, 380 + i * 82, 420, 66), label, size=31, active=i == 0, align="left"
+                pygame.Rect(126, 380 + i * 78, 420, 64), label, size=31, active=i == 0, align="left"
             ):
                 self._act(action)
         if self.notice:
-            theme.text(target, self.notice, (126, 900), 23, theme.RED, "head")
+            theme.text(target, self.notice, (126, 940), 23, theme.RED, "head")
         theme.text(target, f"Version {__version__}  ·  F11 Vollbild", (126, 1026), 20, theme.DIM)
         theme.text(
             target,
@@ -150,6 +154,32 @@ class MenuScene(Scene):
             self.app.running = False
         else:
             self.page = action
+
+    def _awards(self, target: pygame.Surface, ui: UI) -> bool:
+        owned = self.app.profile.awards
+        frame(target, "Auszeichnungen")
+        theme.text(
+            target,
+            f"{len(owned & AWARDS.keys())} von {len(AWARDS)}",
+            (FRAME.right - 110, FRAME.y + 36),
+            28,
+            theme.YELLOW,
+            "head",
+            "topright",
+        )
+        for i, award in enumerate(AWARDS.values()):
+            column, row = divmod(i, 9)
+            card = pygame.Rect(FRAME.x + 40 + column * 376, FRAME.y + 98 + row * 82, 366, 76)
+            done = award.id in owned
+            theme.panel(target, card, theme.INK, theme.YELLOW if done else theme.DIM, 255, 10)
+            color = theme.YELLOW if done else theme.MUTED
+            theme.text(target, award.name, (card.x + 16, card.y + 6), 21, color, "bold")
+            detail = theme.TEXT if done else theme.MUTED
+            for j, line in enumerate(theme.wrap(award.goal, 17, card.width - 30)[:2]):
+                theme.text(target, line, (card.x + 16, card.y + 32 + j * 19), 17, detail)
+            if ui.over(card):
+                ui.tooltip(award.name, [award.quip if done else "Noch offen. " + award.goal])
+        return close_button(ui)
 
     def _scores(self, target: pygame.Surface, ui: UI) -> bool:
         profile = self.app.profile
