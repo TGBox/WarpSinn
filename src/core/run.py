@@ -13,7 +13,7 @@ from src.core.encounters import build_enemy, pick_enemy
 from src.core.event_defs import Choice, Event, Outcome, opt, out
 from src.core.ship import Drone, Ship, System, Tally, Weapon
 from src.core.shop import add_augment, add_crew, add_drone, add_weapon, make_shop, roll_item
-from src.core.starmap import Beacon, StarMap, generate, generate_final
+from src.core.starmap import Beacon, StarMap, generate, generate_final, open_with_fight
 from src.data import events_fights as fights
 from src.data.events_general import EVENTS as GENERAL
 from src.data.events_species import EVENTS as SPECIAL
@@ -63,6 +63,7 @@ class Run:
         self.sector_id = "suburb"
         self.sector_path = ["suburb"]
         self.star_map = generate(self.sector, self.rng)
+        open_with_fight(self.star_map, self.rng)
         self.tally = Tally()
         self.seen: set[str] = set()
         self.pending_quests: list[str] = []
@@ -76,6 +77,7 @@ class Run:
         self.over: str | None = None  # dead or victory
         self.epilogue = ""
         self.unlocked: list[str] = []
+        self.awards: list[str] = []
         self.sector_choice = False
         self._win_outcome: Outcome | None = None
         self._queued: dict[str, Any] | None = None
@@ -83,6 +85,7 @@ class Run:
         self._enemy_flees = False
         self._reward_factor = 1.0
         self._fight_done = True
+        self._hull_before = self.ship.hull
 
     # ------------------------------------------------------------------- basics
     @property
@@ -108,6 +111,10 @@ class Run:
         base = t.scrap_total + t.ships_destroyed * 20 + t.jumps * 10 + (self.sector_index - 1) * 150
         base += 1000 if self.over == "victory" else 0
         return round(base * (0.75, 1.0, 1.35)[self.difficulty])
+
+    def count(self, key: str) -> None:
+        """Counts something noteworthy for ship unlocks and awards."""
+        self.tally.extra[key] = self.tally.extra.get(key, 0) + 1
 
     # ------------------------------------------------------------------- travel
     def jump(self, beacon_id: int) -> bool:
@@ -136,6 +143,8 @@ class Run:
         """Waits at a beacon while the fleet closes in. Used when fuel has run out."""
         if self.in_fight or self.view or self.over:
             return
+        if self.ship.res.fuel <= 0:
+            self.count("stranded")
         if self.sector.kind == "final":
             self._move_boss()
         else:
@@ -147,15 +156,20 @@ class Run:
             return
         if self.rng.random() < 0.55:
             self.view = View(
-                "Du hältst einen Pappbecher ins All. Ein vorbeifliegender Frachter hat Mitleid und füllt "
-                "ihn auf.",
+                (
+                    "Du setzt einen Notruf ab. Ein Frachter hält an, zapft sich zwei Fässer ab und sagt: "
+                    "»Beim Letzten bin ich nicht rangegangen.« Er klingt, als träume er davon."
+                ),
                 [opt("Danke!", out("", fuel=self.rng.randint(2, 4)))],
             )
         elif self.rng.random() < 0.5:
             self._ambush()
         else:
             self.view = View(
-                "Du wartest. Jemand zählt Sterne. Er hat sich verzählt und fängt von vorne an.",
+                (
+                    "Du wartest. Es wird kälter. In der Ferne geht ein Stern aus. Jemand macht einen Strich "
+                    "an die Wand."
+                ),
                 [opt("Weiter warten.", out(""))],
             )
 
@@ -187,8 +201,10 @@ class Run:
             return
         if beacon.kind == "exit" and first:
             self.view = View(
-                "Das Ausfahrtsschild blinkt: »Nächster Sektor: 1 Sprung. Bitte vorher austrinken.« Von hier "
-                "aus kannst du über die Karte den Sektor wechseln.",
+                (
+                    "Das Sprungtor am Sektorrand. Jemand hat »Umkehren zwecklos« hineingeritzt, und darunter, "
+                    "in anderer Schrift: »Stimmt«. Von hier aus kannst du über die Karte den Sektor wechseln."
+                ),
                 [opt("Alles klar.", out(""))],
             )
             return
@@ -295,6 +311,8 @@ class Run:
         choice = self.view.choices[index]
         if not self.meets(choice.req):
             return
+        if self.is_special(choice):
+            self.count("special")
         outcome = self.rng.choices(choice.outcomes, [o.weight for o in choice.outcomes])[0]
         title, portrait = self.view.title, self.view.portrait
         self.view = None
@@ -363,7 +381,7 @@ class Run:
         return f"{value:+d} {label}" if value else ""
 
     def _fx_fuel(self, value: int) -> str:
-        return self._supply("fuel", value, "Espresso")
+        return self._supply("fuel", value, "Treibstoff")
 
     def _fx_missiles(self, value: int) -> str:
         return self._supply("missiles", value, "Raketen")
@@ -375,7 +393,7 @@ class Run:
         before = self.ship.hull
         self.ship.hull = min(self.ship.hull_max, before + value)
         if self.ship.hull <= 0:
-            self._game_over("Die Hülle hat gekündigt. Fristlos.")
+            self._game_over("Die Hülle gibt nach. Es wird sehr schnell sehr still.")
         change = self.ship.hull - before
         return f"{change:+d} Hülle" if change else ""
 
@@ -533,13 +551,28 @@ class Run:
         text = self.rng.choice(fights.FIGHT_INTROS[definition.faction])
         self._queued = None
         choices = [Choice("Kampfstationen!", (out("", fight=definition.id),))]
+        if self.tally.jumps <= 1:  # the campaign opens with a fight, no way around it
+            self.view = View(
+                text, choices, definition.name, definition.crew[0] if definition.crew else ""
+            )
+            return
         if self.ship.level("cloaking"):
             choices.append(
                 Choice(
                     "Unsichtbar vorbeischleichen.",
                     (
-                        out("Auf Zehenspitzen (metaphorisch) fliegst du vorbei.", 3),
-                        out("Jemand niest.", 1, fight=definition.id),
+                        out(
+                            (
+                                "Ihr gleitet lautlos vorbei. Durch das Fenster drüben sieht man jemanden Waffen putzen "
+                                "und lächeln."
+                            ),
+                            3,
+                        ),
+                        out(
+                            "Jemand niest. Im All hört das keiner, die Sensoren aber schon.",
+                            1,
+                            fight=definition.id,
+                        ),
                     ),
                     "system:cloaking",
                 )
@@ -550,8 +583,17 @@ class Run:
                 Choice(
                     f"Bestechen ({cost} Schrott).",
                     (
-                        out("»Mit Ihnen macht man gern Geschäfte.«", 3, scrap=-cost),
-                        out("»Danke! Und jetzt den Rest.«", 1, scrap=-cost, fight=definition.id),
+                        out(
+                            "»Heute stirbt hier niemand. Schönes Leben noch, solange es dauert.«",
+                            3,
+                            scrap=-cost,
+                        ),
+                        out(
+                            "»Danke! Den Rest holen wir aus dem Wrack.«",
+                            1,
+                            scrap=-cost,
+                            fight=definition.id,
+                        ),
                     ),
                     f"scrap:{cost}",
                 )
@@ -563,13 +605,13 @@ class Run:
                     f"{same.name} mit den Verwandten reden lassen.",
                     (
                         out(
-                            "Es stellt sich heraus, dass man dieselbe Tante hat. Es gibt Proviant statt Prügel.",
+                            "Man kennt sich. Man hat dieselben Leute begraben. Es gibt Treibstoff statt Tod.",
                             2,
                             fuel=2,
                             scrap="low",
                         ),
                         out(
-                            "Es stellt sich heraus, dass man dieselbe Tante hat. Und sie hasst.",
+                            "Man kennt sich. Es geht um eine alte Erbschaft. Sie laden durch.",
                             1,
                             fight=definition.id,
                         ),
@@ -619,6 +661,7 @@ class Run:
         self._surrender_done = False
         self._enemy_flees = False
         self._fight_done = False
+        self._hull_before = self.ship.hull
 
     def update(self, dt: float) -> None:
         """Advances the simulation in real time."""
@@ -681,14 +724,17 @@ class Run:
                             "Annehmen.",
                             (
                                 out(
-                                    "Man trennt sich in gegenseitigem Misstrauen.",
+                                    (
+                                        "Man trennt sich in gegenseitigem Misstrauen. Beide Seiten zielen, bis die andere außer "
+                                        "Sicht ist."
+                                    ),
                                     scrap=offer,
                                     truce=True,
                                     **extra,
                                 ),
                             ),
                         ),
-                        Choice("»Heute nicht.«", (out("", truce=False),)),
+                        Choice("»Zu spät.«", (out("", truce=False),)),
                     ],
                     "Kapitulation",
                     enemy.definition.crew[0] if enemy.definition.crew else "",
@@ -737,8 +783,16 @@ class Run:
         self.ship.situation_bark("win")
         if result == "crew_dead":
             self.tally.crews_killed += 1
-        if burning:
-            self.tally.extra["burning_win"] = 1
+        for key, happened in (
+            ("burning_win", burning),
+            ("low_hull_win", 0 < self.ship.hull <= 3),
+            ("clean_win", self.ship.hull >= self._hull_before),
+            ("quick_win", self.battle.time < 20),
+            ("solo_win", len(self.ship.own_crew) == 1),
+            ("fleet_win", self._reward_factor == 0.0),
+        ):
+            if happened:
+                self.count(key)
         self._check_unlocks()
         if self.boss_active:
             self._boss_defeated()
@@ -793,8 +847,9 @@ class Run:
             self.boss_siege += 1
             if self.boss_siege > BOSS_SIEGE_JUMPS:
                 self._game_over(
-                    "TOP 1 hat das Hauptquartier erreicht. Die Große Dauerbesprechung hat begonnen. "
-                    "Jemand teilt gerade seinen Bildschirm. Den falschen."
+                    "Die Endabrechnung hat das Hauptquartier erreicht. Es gab noch einen Funkspruch: »Wo "
+                    "bleibt ihr?« Dann wurden die Sterne ausgeschaltet, einer nach dem anderen, ganz "
+                    "ordentlich."
                 )
             return
         self.boss_clock += 1
@@ -807,7 +862,10 @@ class Run:
     def _boss_fight(self) -> None:
         self._begin(self.build_boss(), None)
         self.view = View(
-            fights.BOSS_INTROS[self.boss_phase], [opt("Einspruch!", out(""))], BOSS.name, "clerk"
+            fights.BOSS_INTROS[self.boss_phase],
+            [opt("Rechnung nicht akzeptiert!", out(""))],
+            BOSS.name,
+            "clerk",
         )
 
     def build_boss(self) -> Ship:
@@ -947,7 +1005,8 @@ class Run:
     def give_up(self) -> None:
         """Ends the campaign on request of the player."""
         self._game_over(
-            "Du hast gekündigt. Fristgerecht, in dreifacher Ausfertigung und mit Rückgabe der Kaffeetasse."
+            "Du hast aufgegeben. Der Bordcomputer steuert das Schiff in die nächste Sonne und bedankt "
+            "sich für die gemeinsame Zeit."
         )
 
     def _check_unlocks(self) -> None:
@@ -984,6 +1043,7 @@ class Run:
             "path": self.sector_path,
             "map": self.star_map.to_dict(),
             "tally": self.tally.__dict__,
+            "awards": self.awards,
             "seen": sorted(self.seen),
             "quests": self.pending_quests,
             "cargo": self.cargo,
@@ -1039,7 +1099,13 @@ class Run:
         )
         run.star_map = StarMap.from_dict(data["map"])
         run.tally = Tally(**data["tally"])
-        run.seen, run.pending_quests, run.cargo = set(data["seen"]), data["quests"], data["cargo"]
+        run.awards = data.get("awards", [])
+        run.seen, run.cargo = set(data["seen"]), data["cargo"]
+        # Older saves may point to quests that no longer exist.
+        run.pending_quests = [q for q in data["quests"] if q in EVENTS]
+        for beacon in run.star_map.beacons:
+            if beacon.event and beacon.event not in EVENTS:
+                beacon.event, beacon.kind = "", "neutral"
         run.boss_phase, run.boss_at, run.boss_siege, run.boss_clock = data["boss"]
         run.unlocked = data["unlocked"]
         run.battle = Battle(ship, None, run.rng)

@@ -93,7 +93,7 @@ class ShipWindow:
         if locked:
             theme.text(
                 target,
-                "Im Kampf wird nicht geschraubt. Versicherungsgründe.",
+                "Im Kampf wird nicht geschraubt. Der letzte Mechaniker liegt noch da.",
                 (FRAME.centerx, FRAME.bottom - 14),
                 20,
                 theme.ACCENT,
@@ -198,7 +198,12 @@ class ShipWindow:
         if hovered:
             ui.tooltip(
                 "Reaktor",
-                ["Systeme aufzurüsten bringt wenig, wenn der Strom fehlt. Fragt mal eure Eltern."],
+                [
+                    (
+                        "Systeme aufzurüsten bringt wenig, wenn der Strom fehlt. Im Dunkeln stirbt es sich "
+                        "schlecht."
+                    )
+                ],
             )
         button = pygame.Rect(rect.right - 146, rect.y + 18, 130, 52)
         if cost is None:
@@ -269,11 +274,11 @@ class ShipWindow:
                     size=18,
                     color=theme.RED,
                     active=sure,
-                    hint="Bekommt ein Zeugnis: »Hat sich stets bemüht.«",
+                    hint="Verlässt das Schiff durch die Schleuse. Mit Anzug, wir sind ja keine ZOB.",
                 ):
                     if sure:
                         run.ship.crew.remove(member)
-                        self.scene.toast(f"{member.name} geht. Mit der guten Kaffeetasse.")
+                        self.scene.toast(f"{member.name} geht. Mit dem guten Raumanzug.")
                     self.fired = None if sure else member
 
     # --------------------------------------------------------------- equipment
@@ -306,7 +311,7 @@ class ShipWindow:
         if not slots:
             theme.text(
                 target,
-                "Ohne Drohnensteuerung sind Drohnen nur teure Briefbeschwerer.",
+                "Ohne Drohnensteuerung sind Drohnen nur Särge für Ameisen.",
                 (x, y + 32),
                 21,
                 theme.DIM,

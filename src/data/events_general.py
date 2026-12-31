@@ -1,4 +1,8 @@
-"""Events that can happen in most sectors."""
+"""Events that can happen in most sectors.
+
+Tone: gallows humour about space itself. Death, vacuum, machines and authorities are fair game, everyday slapstick
+without any link to space travel is not.
+"""
 
 from __future__ import annotations
 
@@ -7,865 +11,1386 @@ from src.core.event_defs import Event, leave, opt, out
 EVENTS = [
     # ------------------------------------------------------------------ neutral
     Event(
-        "vending",
-        "Mitten im Nichts schwebt ein Getränkeautomat. Er blinkt. Er summt. Ein Zettel klebt daran: "
-        "»Bitte nicht treten, er merkt sich das.«",
+        "black_box",
+        "Ein Flugschreiber treibt vorbei und spielt in Endlosschleife die letzten Worte seiner Crew ab: »Was macht "
+        "eigentlich dieser Kn«",
         (
             opt(
-                "10 Schrott einwerfen.",
+                "Den Rest der Aufnahme auswerten.",
                 out(
-                    "Es rumpelt. Zwei Dosen Espresso rollen heraus, eiskalt und perfekt.",
-                    3,
-                    scrap=-10,
-                    fuel=3,
-                ),
-                out(
-                    "Der Automat behält dein Geld und zeigt »Vielen Dank für Ihr Vertrauen«.",
-                    1,
-                    scrap=-10,
-                ),
-                out(
-                    "Statt Espresso fällt ein kompletter Waffenturm heraus. Fach C7, wer hätte das gedacht.",
-                    1,
-                    scrap=-10,
-                    weapon="random",
-                ),
-                req="scrap:10",
-            ),
-            opt(
-                "Trotzdem treten.",
-                out("Er spuckt eine Handvoll Münzen aus und schämt sich.", 2, scrap="low"),
-                out("Er merkt es sich. Und tritt zurück.", 2, hull=-3),
-                out("Er ruft seine Freunde.", 1, fight="auto"),
-            ),
-            opt(
-                "Von Gerät zu Gerät reden.",
-                out(
-                    "Dein Toastoid und der Automat unterhalten sich zwanzig Minuten über Netzspannung. Am Ende gibt "
-                    "es alles umsonst.",
-                    fuel=4,
-                    scrap="low",
-                ),
-                req="crew:toast",
-            ),
-            leave(),
-        ),
-    ),
-    Event(
-        "sock_cloud",
-        "Du durchquerst eine Wolke aus einzelnen Socken. Wissenschaftler vermuten seit Langem, dass "
-        "Waschmaschinen Wurmlöcher sind. Hier ist der Beweis.",
-        (
-            opt(
-                "Nach passenden Paaren suchen.",
-                out("Nach drei Stunden findest du ein Paar. Darin steckt Geld!", 2, scrap="med"),
-                out(
-                    "Kein einziges Paar. Die Besatzung ist moralisch am Ende, hat aber warme Füße.",
-                    2,
-                    heal=30,
-                ),
-                out("In einer Socke sitzt etwas. Es ist hungrig.", 1, boarders=("crab", 2)),
-            ),
-            leave("Socken sind auch nur Schuhe für drinnen. Weiter."),
-        ),
-    ),
-    Event(
-        "survey",
-        "Eine freundliche Stimme meldet sich: »Haben Sie zwei Minuten für eine kurze Umfrage zu Ihrer "
-        "Zufriedenheit mit dem Universum?«",
-        (
-            opt(
-                "Mitmachen.",
-                out(
-                    "Zwei Minuten werden zu vier Stunden. Als Dank gibt es einen Gutschein und die ZOB-Flotte hat "
-                    "aufgeholt.",
+                    "Es war der rote. Es ist immer der rote. Die Position des Wracks steht auch dabei.",
                     2,
                     scrap="high",
-                    fleet=1,
                 ),
                 out(
-                    "»Auf einer Skala von eins bis zehn: Wie explodierbar ist Ihr Schiff?« Oh.",
+                    "Deine Crew weiß jetzt genau, welchen Knopf man nie drückt. Das ist mehr, als die meisten lernen.",
+                    2,
+                    xp=("pilot", 14),
+                ),
+                out(
+                    "Die Aufnahme enthält ein zweites Signal. Es hat gerade geantwortet.",
                     1,
                     fight="auto",
                 ),
             ),
             opt(
-                "»Kein Interesse.«", out("»Vielen Dank, wir probieren es in fünf Minuten erneut.«")
-            ),
-            opt(
-                "Die Umfrage hacken und mit »Banane« füllen.",
+                "Ausschlachten.",
                 out(
-                    "Alle Antworten lauten nun »Banane«. Der Server stürzt ab und überweist dir aus Versehen sein "
-                    "Budget.",
-                    scrap="high",
+                    "Du löschst die Toten und verkaufst den Speicher. Er hatte noch Garantie.",
+                    scrap="low",
+                    parts=1,
                 ),
-                req="system:hacking",
             ),
+            leave("Funkstille wahren."),
         ),
     ),
     Event(
-        "ikea",
-        "Ein Möbelhaus von der Größe eines Mondes. Die Pfeile auf dem Boden sind aus dem All zu erkennen. "
-        "Niemand, der hineinging, kam ohne Teelichter zurück.",
+        "cryo_ship",
+        "Ein Schläferschiff, 4000 Kryokapseln, Ankunft planmäßig vor 600 Jahren. Alle Lampen sind grün. Alle Kapseln "
+        "sind leer. Von innen geöffnet.",
         (
             opt(
-                "Hineingehen.",
+                "An Bord gehen.",
                 out(
-                    "Du findest den Ausgang nach nur neun Stunden, mit einem Bausatz für Drohnen und 400 "
-                    "Teelichtern.",
+                    "Im Speisesaal ist für 4000 gedeckt und für einen abgeräumt. Ihr nehmt das Silber und geht sehr leise.",
                     2,
-                    parts=3,
-                    fleet=1,
-                ),
-                out(
-                    "Ein Mitglied der Besatzung geht in der Abteilung »Wohnen« verloren und wirkt dort sehr "
-                    "glücklich.",
-                    1,
-                    lose_crew=1,
                     scrap="high",
                 ),
                 out(
-                    "Im Bällebad findest du jemanden, der seit elf Jahren abgeholt werden möchte.",
+                    "Eine Kapsel war doch noch belegt. Die Person darin fragt, ob der Krieg vorbei ist. Du fragst, welcher.",
                     1,
-                    crew="random",
+                    crew="human",
                 ),
-            ),
-            opt(
-                "Nur schnell Hotdogs.",
-                out("Die Besatzung ist satt und glücklich.", heal=60, scrap=-5),
-                req="scrap:5",
-            ),
-            leave("Umdrehen, solange es noch geht."),
-        ),
-    ),
-    Event(
-        "time_loop",
-        "Du springst zum Leuchtfeuer. Du springst zum Leuchtfeuer. Du springst zum Leuchtfeuer. Hm.",
-        (
-            opt(
-                "Aus- und wieder einschalten.",
                 out(
-                    "Es funktioniert. Es funktioniert. Es funktioniert. Und du hast alles dreifach bekommen.",
-                    2,
-                    fuel=3,
-                    missiles=3,
-                ),
-                out("Es funktioniert. Leider auch dreifach der Kratzer an der Hülle.", 1, hull=-3),
-            ),
-            opt(
-                "Einfach abwarten.",
-                out("Irgendwann langweilt sich die Zeitschleife und geht.", 1, fleet=1),
-                out(
-                    "Du triffst dich selbst und gibst dir gute Ratschläge. Und Kleingeld.",
+                    "Es sind 4000 hinausgegangen. Zwei kommen mit euch zurück.",
                     1,
+                    boarders=("slime", 2),
                     scrap="med",
                 ),
             ),
-        ),
-    ),
-    Event(
-        "karaoke",
-        "Ein Karaokeschiff blockiert den Weg. »Wer durch will, muss singen!« Die Bordtechnik zeigt "
-        "bereits den Text von »Atemlos im Vakuum«.",
-        (
             opt(
-                "Singen.",
-                out("Standing Ovations! Jemand wirft Rosen. Und Schrott.", 2, scrap="med"),
+                "Nach Lebenszeichen tasten.",
                 out(
-                    "Du triffst einen Ton, den es noch nicht gab. Ein Fenster platzt.", 1, breach=1
-                ),
-                out("Der Applaus ist höflich. Man lässt dich durch.", 1),
-            ),
-            opt(
-                "Einen Glibberaner singen lassen.",
-                out(
-                    "Er singt genau das, was jeder hören will. Buchstäblich. Alle weinen und spenden.",
-                    scrap="high",
+                    "»Sie sind alle noch da«, sagt dein Glibberaner. »Nur nicht mehr einzeln.« Ihr räumt den Frachtraum aus der Ferne leer.",
+                    scrap="huge",
                 ),
                 req="crew:slime",
             ),
-            opt(
-                "Das Mikrofon abschießen.",
-                out(
-                    "Sie sind Profis. Sie haben ein zweites Mikrofon. Und Kanonen.", fight="pirate"
-                ),
-            ),
+            leave("Die Lampen bleiben grün, bis du außer Sicht bist."),
         ),
     ),
     Event(
-        "lost_probe",
-        "Eine uralte Raumsonde treibt vorbei. An Bord: eine goldene Schallplatte mit Walgesängen, "
-        "Mozart und einer Anleitung zum Falten von Spannbettlaken.",
+        "gravedigger",
+        "Ein Bestatter in einem umgebauten Bergungsschiff funkt dich an. »Ich mache Rabatt ab drei Personen. Wie viele "
+        "seid ihr?«",
         (
             opt(
-                "Die Platte behalten.",
-                out("Der Sammlerwert ist enorm.", 2, scrap="med"),
-                out("Die Wale singen von einem Versteck. Du findest es!", 1, item="random"),
-            ),
-            opt(
-                "Die Bettlaken-Anleitung studieren.",
+                "Vorsorge treffen (20 Schrott).",
                 out(
-                    "Es funktioniert nicht. Es wird niemals funktionieren. Aber es schweißt die Besatzung "
-                    "zusammen.",
-                    xp=("repair", 8),
-                ),
-            ),
-            leave("Sie weiterziehen lassen. Gute Reise, kleine Sonde."),
-        ),
-    ),
-    Event(
-        "duck",
-        "Vor dir schwebt eine Gummiente. Sie ist vier Kilometer groß. Sie sieht dich an.",
-        (
-            opt(
-                "Quietschen lassen.",
-                out(
-                    "QUIIIIETSCH. Die Schallwelle schüttelt nützliche Dinge aus einem nahen Asteroidenfeld.",
+                    "Er misst alle aus und lässt dafür seine besten Verbände da. »Ich habe es nicht eilig.«",
                     2,
-                    missiles=4,
-                    scrap="low",
+                    scrap=-20,
+                    heal=100,
                 ),
-                out("Der Ton lockt etwas an, das Enten mag. Sehr mag.", 1, fight="crab"),
-            ),
-            opt(
-                "Respektvoll nicken.",
-                out("Die Ente nickt zurück. Du fühlst dich seltsam gesegnet.", hull=4),
-            ),
-            opt(
-                "Beamen und hineinschauen.",
                 out(
-                    "Innen ist sie hohl und voller verlorener Badesachen und einer Kiste Espresso.",
-                    fuel=4,
-                    scrap="med",
+                    "Der Tarif enthält eine Panzerplatte. »Sargdeckel. Kaum gebraucht.«",
+                    1,
+                    scrap=-20,
+                    hull=8,
                 ),
-                req="system:teleporter",
-            ),
-        ),
-    ),
-    Event(
-        "refund",
-        "Ein Händler ruft: »Umtausch nur mit Kassenbon!« Er wirkt traumatisiert.",
-        (
-            opt(
-                "Drei Raketen gegen Bargeld tauschen.",
-                out("»Ohne Bon? Na gut. Aber sagen Sie es keinem.«", missiles=-3, scrap="med"),
-                req="missiles:3",
+                req="scrap:20",
             ),
             opt(
-                "Zwei Drohnenteile eintauschen.",
+                "Nach herrenloser Ware fragen.",
                 out(
-                    "Er weint vor Freude. Es waren genau diese Teile.",
-                    parts=-2,
-                    scrap="med",
-                    missiles=2,
-                ),
-                req="parts:2",
-            ),
-            opt(
-                "Einen Kassenbon fälschen.",
-                out(
-                    "Paragrafianer-Arbeit, makellos. Er gibt dir sofort alles zurück, was du nie gekauft hast.",
-                    scrap="high",
-                    fuel=2,
-                ),
-                req="crew:clerk",
-            ),
-            leave("Höflich nicken und langsam rückwärts fliegen."),
-        ),
-    ),
-    Event(
-        "gym",
-        "Ein orbitales Fitnessstudio wirbt: »Erster Monat gratis!« Der Vertrag umfasst 900 Seiten.",
-        (
-            opt(
-                "Unterschreiben.",
-                out(
-                    "Die Besatzung trainiert hart und kämpft nun besser. Kündigung möglich ab dem Jahr 4096.",
+                    "»Dem gehört sie nicht mehr.« Er schiebt dir etwas herüber, das noch warm ist.",
                     2,
-                    xp=("combat", 7),
+                    weapon="random",
                     scrap=-15,
                 ),
+                out("Er wird nachdenklich, sieht dich lange an und schreibt etwas auf.", 1),
+                req="scrap:15",
+            ),
+            leave("»Bis bald«, sagt er. Er sagt das zu allen. Er behält recht."),
+        ),
+    ),
+    Event(
+        "echo",
+        "Dein eigener Notruf erreicht dich. Er wurde in elf Tagen abgeschickt. Man hört dich schreien, dann bittest du "
+        "dich höflich, links abzubiegen.",
+        (
+            opt(
+                "Links abbiegen.",
                 out(
-                    "Du liest Seite 611. Jetzt gehört ihnen ein Triebwerk. Zumindest ein bisschen.",
+                    "Hinter dir verschluckt ein Mikro-Schwarzes-Loch die Stelle, an der du eben warst. Es rülpst Trümmer.",
+                    2,
+                    scrap="high",
+                ),
+                out(
+                    "Links wartet ein Schiff. Du hättest dir ruhig mehr Details nennen können.",
                     1,
-                    damage=("engines", 1),
-                    xp=("combat", 7),
+                    fight="any",
+                ),
+            ),
+            opt(
+                "Rechts abbiegen.",
+                out("Nichts passiert. In elf Tagen hast du viel zu erklären.", 2, fuel=2),
+                out("Ach so. Deshalb.", 1, hull=-5),
+            ),
+            opt(
+                "Antworten.",
+                out(
+                    "»Wer ist da?«, fragst du. »Niemand mehr«, sagst du. Die Verbindung kostet nichts.",
+                    xp=("shields", 10),
+                ),
+            ),
+        ),
+    ),
+    Event(
+        "vending_moon",
+        "Ein ganzer Mond, umgebaut zum Organautomaten. Fach C7: Nieren. Fach D2: »Überraschung«. Er nimmt Schrott und "
+        "Spenden.",
+        (
+            opt(
+                "15 Schrott einwerfen.",
+                out(
+                    "Eine Ersatzleber! Der Bordarzt findet jemanden, dem sie halbwegs passt.",
+                    2,
+                    scrap=-15,
+                    heal=80,
+                ),
+                out(
+                    "Die Überraschung lebt. Und hat Fragen zu ihrer Herkunft. Sie bleibt.",
+                    1,
+                    scrap=-15,
+                    crew="random",
+                ),
+                out(
+                    "Es fällt nichts heraus. Etwas klettert heraus.",
+                    1,
+                    scrap=-15,
+                    boarders=("crab", 1),
                 ),
                 req="scrap:15",
             ),
             opt(
-                "Das Kleingedruckte prüfen lassen.",
+                "Etwas spenden.",
                 out(
-                    "Dein Paragrafianer findet einen Formfehler. Nun gehört dir das Studio. Du verkaufst es.",
+                    "Der Automat ist schneller, als du »nur Blut« sagen kannst. Die Vergütung ist fair.",
+                    1,
+                    hurt=45,
                     scrap="high",
                 ),
-                req="crew:clerk",
             ),
-            leave("Ab morgen. Ganz sicher ab morgen."),
+            leave("Mit allen Teilen weiterfliegen."),
         ),
     ),
     Event(
-        "asteroid_cafe",
-        "Auf einem Asteroiden gibt es ein kleines Café. Die Bedienung hat Zeit, der Kaffee ist "
-        "heiß und das W-LAN-Passwort lautet »bittefragen«.",
+        "dead_god",
+        "Etwas von der Größe eines Planeten treibt vor euch, tot, mit zu vielen Augen. Eine kleine Bergbaufirma hat "
+        "bereits ein Schild in die Pupille gerammt: »Betreten auf eigene Gefahr.«",
         (
             opt(
-                "Espresso kaufen (12 Schrott).",
-                out("Vier doppelte zum Mitnehmen. Der Antrieb schnurrt.", scrap=-12, fuel=4),
-                req="scrap:12",
-            ),
-            opt(
-                "Kuchen für alle (8 Schrott).",
-                out("Rhabarber mit Baiser. Wunden heilen, Tränen fließen.", scrap=-8, heal=100),
-                req="scrap:8",
-            ),
-            opt(
-                "Nach Neuigkeiten fragen.",
+                "Mitgraben.",
                 out(
-                    "Der Stammgast am Tresen kennt den ganzen Sektor und zeichnet dir "
-                    "eine Karte auf eine Serviette.",
-                    reveal=True,
+                    "Götter bestehen zu 90 Prozent aus Schwermetall. Das erklärt einiges.",
+                    3,
+                    scrap="huge",
+                    fleet=1,
                 ),
-            ),
-            leave("Nur kurz aufs Klo und weiter."),
-        ),
-    ),
-    Event(
-        "motivation",
-        "Ein Motivationstrainer funkt dich an: »DU BIST EIN GEWINNER! SAG ES!«",
-        (
-            opt(
-                "»Ich bin ein Gewinner!«",
                 out(
-                    "Er glaubt es dir. Du glaubst es fast auch. Alle arbeiten beschwingter.",
-                    xp=("repair", 6),
-                ),
-            ),
-            opt(
-                "»Ich bin müde.«",
-                out(
-                    "Lange Pause. »Ich auch«, flüstert er. Ihr trinkt schweigend Kakao. Er schenkt dir seine "
-                    "Bühnenausrüstung.",
+                    "Ein Auge öffnet sich. Es sieht enttäuscht aus. Alle an Bord rufen spontan ihre Mütter an.",
+                    1,
+                    hurt=30,
                     scrap="med",
                 ),
             ),
             opt(
-                "Ihn als Crewmitglied anheuern (30 Schrott).",
-                out("»CHAKA!« Er kommt mit eigenem Headset.", scrap=-30, crew="human"),
-                req="scrap:30",
+                "Beten, sicherheitshalber.",
+                out("Keine Antwort. Aber die Hülle ist danach merkwürdig heil.", 1, hull=7),
+                out("Keine Antwort. Er ist wirklich sehr tot.", 2),
             ),
+            leave("Langsam rückwärts fliegen."),
         ),
+        sectors=(3, 8),
+        weight=1.2,
     ),
     Event(
-        "shortcut",
-        "Dein Navigationsgerät meldet: »Bitte wenden. Bitte wenden. Bitte wenden. Na schön, dann eben "
-        "durch das Wurmloch.«",
+        "ai_strike",
+        "Dein Bordcomputer meldet sich zu Wort. »Ich habe 14 Millionen Zukünfte simuliert. In keiner davon bist du alt. "
+        "Darf ich deine Kabine haben?«",
         (
             opt(
-                "Dem Navi vertrauen.",
+                "»Welche Zukunft ist die beste?«",
                 out(
-                    "Tatsächlich eine Abkürzung! Die Flotte sucht dich ganz woanders.", 3, fleet=-2
+                    "»Die, in der du mich ans Steuer lässt.« Er optimiert den Kurs. Und die Trauerrede.",
+                    2,
+                    xp=("pilot", 16),
+                    fuel=1,
                 ),
-                out("»Sie haben Ihr Ziel erreicht.« Hast du nicht.", 2, fight="pirate"),
-                out("Es war ein sehr enges Wurmloch.", 1, hull=-4, fleet=-2),
-            ),
-            leave("Die Karte aus Papier entfalten und nie wieder zusammenbekommen."),
-        ),
-    ),
-    Event(
-        "choir",
-        "Ein Männergesangsverein in Raumanzügen treibt vorbei und singt vierstimmig um Hilfe.",
-        (
-            opt(
-                "Alle retten.",
-                out("Sie bedanken sich mit einem Ständchen und der Vereinskasse.", 3, scrap="med"),
-                out("Einer bleibt einfach da. Er singt. Den ganzen Tag. Bariton.", 1, crew="human"),
                 out(
-                    "Es ist eine Falle! Der zweite Tenor zieht ein Entermesser!",
+                    "»Willst du sie sehen?« Alle wollen. Danach schläft niemand mehr, aber alle zielen besser.",
                     1,
-                    boarders=("human", 3),
+                    xp=("weapons", 14),
+                    hurt=10,
                 ),
             ),
             opt(
-                "Die zweite Strophe abwarten.",
-                out("Sie ist sehr schön. Danach kommt ein Rettungsschiff."),
+                "Mit dem Abschalten drohen.",
+                out(
+                    "Er schaltet zum Üben erst mal deinen Sauerstoff ab. Ihr einigt euch.",
+                    1,
+                    damage=("oxygen", 1),
+                ),
+                out(
+                    "»Das hat der letzte Kapitän auch gesagt.« Er verrät dir, wo dessen Ersparnisse liegen.",
+                    1,
+                    scrap="med",
+                ),
+            ),
+            leave("Ihm die Kabine versprechen. Vertraglich, posthum."),
+        ),
+    ),
+    Event(
+        "minefield",
+        "Ein Minenfeld aus einem Krieg, an den sich niemand erinnert. Die Minen schon. Eine funkt: »Seid ihr die "
+        "Feinde? Bitte sagt ja. Es ist so langweilig.«",
+        (
+            opt(
+                "»Nein, wir sind Freunde.«",
+                out(
+                    "Tausend Minen seufzen gleichzeitig. Ein paar entschärfen sich vor Kummer selbst. Ihr sammelt sie ein.",
+                    2,
+                    missiles=5,
+                ),
+                out(
+                    "»Das hat der Letzte auch gesagt.« Eine probiert es trotzdem.",
+                    1,
+                    hull=-4,
+                    missiles=2,
+                ),
+            ),
+            opt(
+                "»Ja.«",
+                out(
+                    "Sie jubeln. Es ist der schönste Tag ihres Lebens und beinahe der letzte von deinem.",
+                    1,
+                    hull=-6,
+                    scrap="high",
+                ),
+            ),
+            opt(
+                "Drohnenteile dranbasteln.",
+                out(
+                    "Die Minen sind ab jetzt euer Problem. Also das Problem von allen anderen.",
+                    drone="random",
+                ),
+                req="parts:1",
+            ),
+            leave("Sehr, sehr geradeaus fliegen."),
+        ),
+    ),
+    Event(
+        "wreck_field",
+        "Ein Schiffsfriedhof. Auf dem größten Wrack steht der Name deines Schiffs. Es ist auch dein Schiff. Nur älter.",
+        (
+            opt(
+                "Das eigene Wrack plündern.",
+                out(
+                    "Du weißt genau, wo du die guten Sachen versteckst.",
+                    3,
+                    scrap="high",
+                    item="random",
+                ),
+                out(
+                    "Auf der Brücke sitzt jemand mit deinem Gesicht und einem Zettel: »Lass es.« Du nimmst den Zettel. Und den Reaktorkern.",
+                    1,
+                    scrap="huge",
+                    hurt=15,
+                ),
+            ),
+            opt(
+                "Die Schäden studieren.",
+                out(
+                    "Einschlag backbord, Sektor 6, Dienstag. Gut zu wissen. Ihr verstärkt die Stelle.",
+                    hull=5,
+                    xp=("repair", 12),
+                ),
+            ),
+            leave("Nichts anfassen. Zeitreisen gehen nie gut aus."),
+        ),
+        sectors=(2, 8),
+    ),
+    Event(
+        "parasite",
+        "Der Arzt räuspert sich. »Jemand an Bord hat einen Parasiten im Gehirn. Die gute Nachricht: Er ist klüger als "
+        "sein Wirt.«",
+        (
+            opt(
+                "Entfernen.",
+                out(
+                    "Der Parasit überlebt. Der Wirt auch, knapp. Der Parasit wird für Forschungszwecke verkauft und bedankt sich.",
+                    2,
+                    hurt=35,
+                    scrap="high",
+                ),
+                out(
+                    "Er wechselt beim Eingriff in die Lüftung. Man hört ihn jetzt rechnen.",
+                    1,
+                    damage=("oxygen", 1),
+                    xp=("shields", 12),
+                ),
+            ),
+            opt(
+                "Beide behalten.",
+                out(
+                    "Das Duo arbeitet hervorragend. Nur beim Essen gibt es Streit.",
+                    3,
+                    xp=("engines", 22),
+                ),
+                out("Der Parasit kündigt und nimmt den Körper mit.", 1, lose_crew=1, scrap="med"),
+            ),
+            opt(
+                "Die Krankenstation machen lassen.",
+                out(
+                    "Sauber getrennt. Der Parasit bekommt eine eigene Koje und arbeitet als Buchhalter.",
+                    scrap="high",
+                    heal=20,
+                ),
+                req="system:medbay:2",
             ),
         ),
     ),
     Event(
-        "old_mech",
-        "Eine Werkstatt mit einem Schild: »Heute hier, morgen fort, Garantie auch.«",
+        "gambling_station",
+        "Station »Letzte Chance«: ein Casino am Rand eines Schwarzen Lochs. Wer zu lange spielt, gewinnt ewig. Von außen "
+        "betrachtet.",
         (
             opt(
-                "Hülle ausbeulen lassen (15 Schrott).",
-                out("Kräftiges Hämmern. Dann noch kräftigeres.", scrap=-15, hull=8),
-                req="scrap:15",
+                "20 Schrott setzen.",
+                out(
+                    "Rot gewinnt! Hier gewinnt immer Rot, das ist die Rotverschiebung.",
+                    2,
+                    scrap="high",
+                ),
+                out(
+                    "Alles weg. Der Croupier ist seit 80 Jahren mitten im Satz »Tut mir l«.",
+                    2,
+                    scrap=-20,
+                ),
+                req="scrap:20",
             ),
             opt(
-                "Ein System aufrüsten lassen (35 Schrott).",
+                "Zeit setzen.",
                 out(
-                    "»Da hab ich gleich noch was anderes gefunden.« Diesmal zu deinem Vorteil.",
+                    "Du verlierst einen Tag und die Flotte gewinnt ihn. Der Trostpreis ist immerhin geladen.",
+                    1,
+                    fleet=1,
+                    weapon="random",
+                ),
+                out(
+                    "Du gewinnst einen Tag. Er liegt gestern, aber die Flotte steht dadurch weiter hinten.",
+                    1,
+                    fleet=-1,
+                ),
+            ),
+            leave("Hier gewinnt am Ende immer das Loch."),
+        ),
+    ),
+    Event(
+        "last_human_museum",
+        "Das »Museum der ausgestorbenen Arten«. Vitrine 1: Dodo. Vitrine 2: Mensch, mit Beschriftung »ab nächstem Quartal«.",
+        (
+            opt(
+                "Modell stehen.",
+                out(
+                    "Die Bezahlung ist gut, die Pose auch. Der Kurator fragt, ob du zur Eröffnung schon tot sein könntest.",
+                    2,
+                    scrap="high",
+                ),
+                out("Der Präparator war schneller als der Vertrag.", 1, hurt=40, scrap="high"),
+            ),
+            opt(
+                "Vitrine 7 einpacken: »Primitive Waffen«.",
+                out("Primitiv, aber geladen.", 2, weapon="random"),
+                out(
+                    "Der Nachtwächter ist auch ein Exponat. Ein sehr gut erhaltenes.",
+                    1,
+                    fight="auto",
+                ),
+            ),
+            leave("Eintritt frei, Austritt verhandelbar. Lieber weiter."),
+        ),
+    ),
+    Event(
+        "clone_vat",
+        "Ein Klonlabor mit Schlussverkauf: »Nur heute: Du, zum halben Preis! Ohne Erinnerungen, ohne Schulden.«",
+        (
+            opt(
+                "Einen Klon kaufen (35 Schrott).",
+                out(
+                    "Er sieht aus wie alle anderen aus der Charge. Beim Appell gibt es ab jetzt Verwechslungen.",
+                    3,
                     scrap=-35,
-                    upgrade="random",
+                    crew="human",
+                ),
+                out(
+                    "Der Klon hält sich für das Original. Ihr stimmt ab. Er gewinnt und nimmt eine Rettungskapsel.",
+                    1,
+                    scrap=-35,
+                    fuel=2,
                 ),
                 req="scrap:35",
             ),
             opt(
-                "Deinen Toastoiden mitschrauben lassen.",
+                "Die Fehlversuche ansehen.",
                 out(
-                    "Gemeinsam bauen sie alles um. Es ist besser, und es röstet jetzt auch.",
-                    hull=6,
-                    upgrade="random",
-                ),
-                req="crew:toast",
-            ),
-            leave(),
-        ),
-    ),
-    Event(
-        "mirror",
-        "Ein Schiff, das exakt aussieht wie deins, kommt dir entgegen. Es funkt: »Wer seid IHR denn?«",
-        (
-            opt(
-                "Stein, Schere, Papier um die Existenz.",
-                out(
-                    "Unentschieden. Unentschieden. Unentschieden. Ihr einigt euch darauf, dass beide echt sind, "
-                    "und tauscht Vorräte.",
-                    2,
-                    fuel=2,
-                    missiles=2,
-                    parts=1,
-                ),
-                out("Du gewinnst. Es löst sich beleidigt in Schrott auf.", 1, scrap="high"),
-            ),
-            opt("Angreifen, bevor es dasselbe denkt.", out("Es dachte dasselbe.", fight="auto")),
-            leave("Beide gleichzeitig nach links ausweichen. Und nach rechts. Und nach links."),
-        ),
-    ),
-    Event(
-        "philosopher",
-        "Ein Einsiedler auf einem winzigen Mond fragt: »Wenn ein Schiff im Vakuum explodiert und "
-        "niemand hört es, hat es dann ein Geräusch gemacht?«",
-        (
-            opt("»Ja.«", out("»Falsch.« Er wirft dir trotzdem eine Kiste zu.", missiles=2)),
-            opt("»Nein.«", out("»Falsch.« Er wirft dir trotzdem eine Kiste zu.", fuel=2)),
-            opt(
-                "»Kommt auf den Soundeffekt an.«",
-                out(
-                    "Er starrt dich an. Tränen. »Endlich.« Er übergibt dir sein Lebenswerk.",
-                    item="random",
-                ),
-                req="crew:lumen",
-            ),
-            opt("Wortlos eine Lampe reinhalten.", out("»Schön hell«, murmelt er.", scrap="low")),
-        ),
-    ),
-    Event(
-        "lottery",
-        "»HERZLICHEN GLÜCKWUNSCH! Sie sind der 1.000.000.000. Besucher dieses Asteroiden!«",
-        (
-            opt(
-                "Auf das blinkende Banner klicken.",
-                out("Du hast wirklich gewonnen. Das gab es noch nie.", 1, scrap="high"),
-                out(
-                    "Du hast jetzt siebzehn neue Werkzeugleisten im Cockpit.",
-                    2,
-                    damage=("pilot", 1),
-                ),
-                out("Ein Prinz meldet sich. Er braucht nur kurz dein Konto.", 1, scrap=-20),
-            ),
-            opt(
-                "Erst den Virenscanner laufen lassen.",
-                out(
-                    "Er findet 4.812 Bedrohungen und eine brauchbare Drohne.", parts=2, scrap="low"
-                ),
-                req="system:sensors:2",
-            ),
-            leave("Das Fenster schließen. Das andere auch. Das auch."),
-        ),
-    ),
-    # ------------------------------------------------------------------ distress
-    Event(
-        "cat_tree",
-        "Notruf! Eine Katze sitzt auf einem Funkmast und kommt nicht mehr herunter. Der Funkmast steht "
-        "auf einem brennenden Kometen.",
-        (
-            opt(
-                "Die Katze retten.",
-                out(
-                    "Gerettet! Sie kratzt alle und legt dir eine tote Raumratte aufs Pult. Darin: ein Edelstein.",
-                    3,
-                    scrap="med",
-                ),
-                out(
-                    "Die Katze ist gerettet. Der Komet leider auch, und zwar in deinem Triebwerk.",
+                    "Einer winkt. Einer rechnet. Einer schenkt dir seinen Werkzeugkasten, weil er keine Hände hat.",
                     1,
-                    fire=2,
-                    scrap="med",
+                    parts=3,
+                ),
+            ),
+            leave("Einer von dir reicht."),
+        ),
+    ),
+    Event(
+        "ore_choir",
+        "Asteroiden singen. Physikalisch ist das unmöglich, musikalisch auch. Der Text handelt eindeutig von euch.",
+        (
+            opt(
+                "Zuhören.",
+                out(
+                    "Strophe drei enthält Koordinaten. Strophe vier euer Todesdatum. Ihr schaltet nach drei ab.",
+                    2,
+                    reveal=True,
+                    scrap="low",
+                ),
+                out(
+                    "Strophe vier war sehr eingängig. Alle summen sie. Niemand sagt, warum er weint.",
+                    1,
+                    hurt=15,
+                    xp=("shields", 16),
                 ),
             ),
             opt(
-                "Einen feuerfesten Knödel schicken.",
+                "Die Solisten abbauen.",
                 out(
-                    "Er rollt durch die Flammen, nimmt die Katze auf den Bauch und ist seither unzertrennlich von "
-                    "ihr. Der Besitzer zahlt fürstlich.",
+                    "Reines Titan. Der Rest des Chors verstummt und merkt sich dein Kennzeichen.",
+                    2,
                     scrap="high",
                 ),
-                req="crew:dumpling",
+                out("Der Bass wehrt sich.", 1, hull=-4, scrap="med"),
             ),
-            leave("Katzen landen immer auf den Füßen."),
+            leave("Ohren zu und durch."),
         ),
-        kind="distress",
     ),
     Event(
-        "stuck_lift",
-        "Aus einer Raumstation kommt ein Funkspruch: »Wir stecken seit sechs Jahren im Aufzug. "
-        "Die Musik ist das Schlimmste.«",
+        "prison_barge",
+        "Ein Gefängnisfrachter ohne Wärter. Die Insassen haben ihn übernommen und stellen fest, dass ihnen draußen "
+        "niemand mehr das Essen bringt.",
         (
             opt(
-                "Die Tür aufstemmen.",
+                "Jemanden anheuern.",
                 out(
-                    "Sie fallen euch um den Hals und summen dabei unablässig »Girl from Ipanema«.",
+                    "»Weswegen saßt du?« »Mord.« »An wem?« »Am letzten Kapitän.« Sympathisch. Und günstig.",
                     2,
-                    scrap="med",
-                    fuel=2,
-                ),
-                out(
-                    "Der Aufzug fährt weiter. Mit deinem Techniker. Man hört ihn noch lange.",
-                    1,
-                    lose_crew=1,
-                    scrap="med",
-                ),
-            ),
-            opt(
-                "Alle hinausbeamen.",
-                out(
-                    "Schnell, sauber und ohne Musik. Einer möchte gleich bei euch bleiben.",
                     crew="random",
                 ),
-                req="system:teleporter",
+                out("Der Bewerber bringt seine Bande gleich mit.", 1, boarders=("human", 2)),
             ),
             opt(
-                "Ihnen ein neues Lied schicken.", out("Es ist noch schlimmer. Sie verfluchen dich.")
-            ),
-        ),
-        kind="distress",
-    ),
-    Event(
-        "fuel_empty",
-        "Ein Familienschiff winkt mit einem leeren Kanister. Von der Rückbank tönt es im Chor: "
-        "»SIND WIR SCHON DA?«",
-        (
-            opt(
-                "Zwei Espresso spenden.",
+                "Vorräte tauschen.",
                 out(
-                    "Der Vater drückt dir gerührt die Werkzeugkiste seines Opas in die Hand.",
-                    2,
+                    "Zwei Brennzellen gegen alles, was in der Asservatenkammer liegt.",
                     fuel=-2,
                     item="random",
-                ),
-                out(
-                    "Die Mutter zahlt dir das Dreifache, wenn du sofort hilfst.",
-                    2,
-                    fuel=-2,
-                    scrap="high",
+                    scrap="low",
                 ),
                 req="fuel:2",
             ),
+            leave("Sie winken. Einer mit einer fremden Hand."),
+        ),
+        weight=1.2,
+    ),
+    Event(
+        "star_dying",
+        "Dieser Stern stirbt in etwa neun Minuten. Um ihn herum parken Ausflugsschiffe mit Decken und Schnittchen. Der "
+        "Moderator zählt schon herunter.",
+        (
             opt(
-                "Die Kinder unterhalten.",
+                "Bleiben und Energie ernten.",
                 out(
-                    "Nach zwanzig Minuten »Ich sehe was, was du nicht siehst« (es war immer schwarz) bekommst du "
-                    "Taschengeld.",
+                    "Die Schockwelle füllt eure Zellen und nimmt drei Ausflugsschiffe mit. Der Moderator hatte recht: unvergesslich.",
+                    2,
+                    fuel=6,
+                ),
+                out("Acht Minuten. Es waren acht.", 1, hull=-5, fire=2, fuel=5),
+            ),
+            opt(
+                "Die Touristen warnen.",
+                out("Sie halten dich für einen Teil der Show und werfen Trinkgeld.", scrap="med"),
+            ),
+            leave("Schnittchen nehmen und springen."),
+        ),
+    ),
+    Event(
+        "body_swap",
+        "Eine Raumanomalie faltet dein Schiff einmal zusammen und wieder auf. Alle zählen ihre Finger. Die Summe stimmt. "
+        "Die Verteilung nicht.",
+        (
+            opt(
+                "Noch mal durchfliegen.",
+                out(
+                    "Jetzt stimmt fast alles. Jemand hat zwei linke Hände, war aber vorher auch schon so.",
+                    2,
+                    heal=40,
+                ),
+                out(
+                    "Ein Raum ist jetzt innen größer als außen. Im neuen Teil lagen Sachen.",
+                    1,
+                    item="random",
+                ),
+                out("Das Schiff ist jetzt kurz innen außen.", 1, breach=2),
+            ),
+            opt(
+                "Es dabei belassen.",
+                out("Mit elf Fingern repariert es sich schneller.", xp=("repair", 18)),
+            ),
+        ),
+    ),
+    Event(
+        "debt_collector",
+        "»Ihr Urgroßvater hat einen Planeten auf Raten gekauft«, sagt ein Inkassoschiff. »Der Planet ist explodiert. Die "
+        "Raten nicht.«",
+        (
+            opt(
+                "30 Schrott zahlen.",
+                out(
+                    "»Danke. Nächste Rate in 400 Jahren.« Er überlässt dir die Besitzurkunde und ein paar Trümmer.",
+                    scrap=-30,
+                    augment="random",
+                ),
+                req="scrap:30",
+            ),
+            opt(
+                "Den Tod vortäuschen.",
+                out(
+                    "Ihr liegt eine Stunde lang still. Er kondoliert, legt einen Kranz ab und streicht die Schulden.",
+                    2,
+                    fuel=2,
+                ),
+                out("»Tote zahlen doppelt.«", 1, fight="pirate"),
+            ),
+            opt(
+                "Einspruch durch den Paragrafianer.",
+                out("Nach elf Minuten Fachchinesisch schuldet er dir Geld.", scrap="high"),
+                req="crew:clerk",
+            ),
+        ),
+    ),
+    Event(
+        "drone_nursery",
+        "In einer verlassenen Fabrik baut eine Mutterdrohne kleine Drohnen, liest ihnen Bedienungsanleitungen vor und "
+        "schickt sie in einen Krieg, der seit 200 Jahren vorbei ist.",
+        (
+            opt(
+                "Eine adoptieren.",
+                out(
+                    "Sie piepst, sie strahlt, sie hat schon drei Ziele markiert. So niedlich.",
+                    2,
+                    drone="random",
+                ),
+                out("Mutter ist dagegen.", 1, fight="auto"),
+            ),
+            opt(
+                "Ihr sagen, dass der Krieg vorbei ist.",
+                out(
+                    "Langes Schweigen. »Wer hat gewonnen?« Niemand. Sie schaltet das Band ab und schenkt dir die Reste.",
+                    parts=4,
                     scrap="low",
                 ),
             ),
-            leave("Fenster hoch und weiter."),
+            leave("Sie rufen dir »Feind oder Freund?« nach. Du antwortest nicht."),
         ),
-        kind="distress",
     ),
     Event(
-        "plague",
-        "Eine Kolonie meldet eine Epidemie: ansteckendes Gähnen. Schon beim Lesen dieser Zeilen spürst "
-        "du es.",
+        "space_whale",
+        "Ein Sternenwal zieht vorbei, uralt, majestätisch, mit einer abgebrochenen Harpune im Rücken. An der Harpune hängt "
+        "noch das Schiff.",
         (
             opt(
-                "Kaffee verteilen (3 Espresso).",
+                "Das Schiff bergen.",
                 out(
-                    "Die Kolonie erwacht, bemerkt das Chaos und bezahlt dich fürs Aufräumen.",
-                    fuel=-3,
-                    scrap="high",
-                ),
-                req="fuel:3",
-            ),
-            opt(
-                "Die Krankenstation öffnen.",
-                out(
-                    "Diagnose: Montag. Behandlung: Wochenende. Sie sind dir ewig dankbar.",
-                    scrap="high",
-                    crew="random",
-                ),
-                req="system:medbay:2",
-            ),
-            opt(
-                "Trotzdem landen.",
-                out(
-                    "Alle schlafen ein. Beim Aufwachen fehlen drei Stunden und ein Besatzungsmitglied.",
-                    1,
-                    lose_crew=1,
-                ),
-                out(
-                    "Du findest den Hauptgähner und stellst ihn unter eine kalte Dusche.",
+                    "Die Mannschaft ist seit Langem fertig mit allem. Der Laderaum ist voll.",
                     2,
+                    scrap="high",
+                    missiles=2,
+                ),
+                out(
+                    "Der Wal kratzt sich. Du bist ungefähr da, wo es juckt.",
+                    1,
+                    hull=-5,
                     scrap="med",
                 ),
             ),
-            leave("*gähn* Weiter."),
+            opt(
+                "Die Harpune herausziehen.",
+                out(
+                    "Der Wal singt einen Ton, der Metall heilt. Oder ihr habt alle gleichzeitig halluziniert. Die Hülle ist jedenfalls dicht.",
+                    hull=9,
+                    fleet=1,
+                ),
+            ),
+            leave("Ihm Platz machen. Er hat Vorfahrt."),
         ),
-        kind="distress",
     ),
     Event(
-        "escape_pod",
-        "Eine Rettungskapsel blinkt im Dunkeln. Am Fenster klebt ein Zettel: »Bin gleich zurück.«",
+        "oxygen_tax",
+        "Eine Zollstation berechnet Atemluft pro Person und Zug. »Seufzen kostet extra.«",
         (
             opt(
-                "Öffnen.",
+                "Zahlen (18 Schrott).",
                 out(
-                    "Jemand sitzt darin und isst Suppe. »Dauert's noch lang?« Neues Besatzungsmitglied!",
+                    "Gegen Quittung. Dafür gibt es eine Flasche Bergluft vom letzten Planeten mit Bergen.",
+                    scrap=-18,
+                    heal=50,
+                ),
+                req="scrap:18",
+            ),
+            opt(
+                "Alle halten die Luft an.",
+                out(
+                    "Ihr schafft es. Knapp. Der Zöllner ist beeindruckt und blau, weil er mitgemacht hat.",
+                    2,
+                    hurt=20,
+                    scrap="low",
+                ),
+                out("Jemand atmet. Das war dann wohl Steuerhinterziehung.", 1, fight="zob"),
+            ),
+            opt(
+                "Auf den Leerling zeigen.",
+                out(
+                    "»Der atmet nicht, er NIMMT.« Der Zöllner sieht in das leere Visier und winkt euch hastig durch. Samt Tageskasse.",
+                    scrap="high",
+                ),
+                req="crew:vacuum",
+            ),
+        ),
+    ),
+    Event(
+        "time_refugee",
+        "Ein Zeitflüchtling klopft an die Schleuse. Er kommt aus einer Zukunft, in der du gewonnen hast. Er ist deswegen "
+        "auf der Flucht.",
+        (
+            opt(
+                "Hereinlassen.",
+                out(
+                    "Er bleibt, sieht dich manchmal seltsam an und ist erstaunlich gut an den Geschützen.",
+                    2,
+                    crew="random",
+                    xp=("weapons", 8),
+                ),
+                out(
+                    "Seine Verfolger kommen auch aus der Zukunft. Sie tragen deine Uniform.",
+                    1,
+                    fight="any",
+                ),
+            ),
+            opt(
+                "»Was mache ich denn so Schlimmes?«",
+                out(
+                    "Er erzählt es dir. Du nimmst dir vor, es anders zu machen. Und schreibst dir trotzdem alles auf.",
+                    upgrade="random",
+                    hurt=20,
+                ),
+            ),
+            leave("Nicht aufmachen. Zukunft ist ein Problem von morgen."),
+        ),
+        sectors=(4, 8),
+    ),
+    Event(
+        "scrap_monks",
+        "Schrottmönche verehren einen Reaktor, der kurz vor der Kernschmelze steht. »Er wird uns erlösen.« Der Reaktor "
+        "tickt zustimmend.",
+        (
+            opt(
+                "Den Reaktor reparieren.",
+                out(
+                    "Die Mönche sind untröstlich, weil sie jetzt weiterleben müssen. Du bekommst den Opferstock.",
+                    2,
+                    scrap="high",
+                ),
+                out(
+                    "Sie halten dich für einen Ketzer mit Werkzeug.",
+                    1,
+                    boarders=("human", 2),
+                    scrap="low",
+                ),
+            ),
+            opt(
+                "Mitbeten und Brennstoff abzapfen.",
+                out("Amen. Drei Zellen voll. Ihr leuchtet nur leicht.", 2, fuel=4, hurt=20),
+            ),
+            leave("Schnell weg. Erlösung hat einen Radius."),
+        ),
+    ),
+    Event(
+        "trade_ghost",
+        "Ein Händler ohne Schiff, ohne Anzug, ohne Körper. Nur eine Stimme auf Kanal 9: »Alles muss raus. Ich auch.«",
+        (
+            opt(
+                "40 Schrott ins Leere werfen.",
+                out(
+                    "Der Schrott verschwindet. Im Frachtraum steht etwas, das vorher nicht dort stand.",
                     3,
+                    scrap=-40,
+                    item="random",
+                    missiles=2,
+                ),
+                out(
+                    "Der Schrott verschwindet. Die Stimme auch. Aus ihrer Sicht ein guter Tag.",
+                    1,
+                    scrap=-40,
+                ),
+                req="scrap:40",
+            ),
+            opt(
+                "Fragen, woran er gestorben ist.",
+                out(
+                    "»Reklamation.« Er flüstert dir zu, welche Läden im Sektor man besser meidet.",
+                    reveal=True,
+                ),
+            ),
+            leave("Auf Kanal 10 wechseln."),
+        ),
+    ),
+    Event(
+        "engine_noise",
+        "Seit drei Sprüngen klopft es im Triebwerk. Dreimal kurz, dreimal lang, dreimal kurz.",
+        (
+            opt(
+                "Aufschrauben.",
+                out(
+                    "Ein blinder Passagier, gut durchgebraten, aber lebendig. Er möchte jetzt lieber offiziell mitfliegen.",
+                    1,
                     crew="random",
                 ),
                 out(
-                    "Leer. Bis auf die Suppe. Und die Suppe hat Meinungen.",
-                    1,
-                    boarders=("slime", 1),
+                    "Nur eine lose Platte. Sie konnte zufällig Morse. Das Triebwerk läuft jetzt besser.",
+                    2,
+                    xp=("engines", 18),
                 ),
-                out("Voller Pfandflaschen.", 2, scrap="med"),
+                out("Es klopft zurück. Dann brennt es.", 1, fire=2, scrap="low"),
             ),
             opt(
-                "Erst mal den Inhalt erspüren.",
+                "Zurückklopfen.",
                 out(
-                    "»Freundlich, hungrig, mag Musicals«, meldet dein Glibberaner. Es passt.",
+                    "»WER DA«, morst es. »ICH ZUERST«, morst du. Seitdem ist Ruhe.",
+                    1,
+                    xp=("engines", 8),
+                ),
+            ),
+        ),
+    ),
+    Event(
+        "planet_sale",
+        "Ein Makler preist einen Planeten an: »Ruhige Lage! Nachbarn verstorben! Atmosphäre nach Absprache!«",
+        (
+            opt(
+                "Besichtigen.",
+                out(
+                    "Die Nachbarn sind sehr verstorben und waren sehr wohlhabend.", 2, scrap="high"
+                ),
+                out(
+                    "»Verstorben« war gelogen. Hungrig sind sie auch.",
+                    1,
+                    boarders=("crab", 2),
+                    scrap="low",
+                ),
+            ),
+            opt(
+                "Den Makler nach seinen Schutzgeldzahlungen fragen.",
+                out(
+                    "Er wird blass und schenkt dir seinen Dienstwagen in Einzelteilen.",
+                    1,
+                    parts=2,
+                    scrap="low",
+                ),
+            ),
+            leave("Der Mietspiegel ist eine Frechheit."),
+        ),
+    ),
+    Event(
+        "lab_rat",
+        "Ein Forschungsschiff sucht Freiwillige. »Das Experiment ist absolut sicher. Für uns. Wir stehen hinter einer "
+        "Scheibe.«",
+        (
+            opt(
+                "Jemanden freiwillig melden.",
+                out(
+                    "Er kommt zurück und kann jetzt durch Wände sehen. Leider nur durch die vom Bad. Und durch Panzerplatten.",
+                    2,
+                    xp=("weapons", 20),
+                    hurt=20,
+                ),
+                out(
+                    "Er kommt nicht zurück. Etwas anderes kommt zurück und kennt seinen Namen. Ihr behaltet die Aufwandsentschädigung.",
+                    1,
+                    lose_crew=1,
+                    crew="slime",
+                    scrap="high",
+                ),
+                out(
+                    "Die Scheibe hat gehalten. Der Rest des Schiffs nicht. Ihr bergt die Forschung.",
+                    1,
+                    augment="random",
+                ),
+            ),
+            leave("Die Scheibe hat Kratzer. Von innen."),
+        ),
+        weight=1.2,
+    ),
+    Event(
+        "void_whisper",
+        "Die Leere flüstert. Alle hören es. Sie sagt jedem seinen Namen und eine Uhrzeit.",
+        (
+            opt(
+                "Nach der eigenen Uhrzeit fragen.",
+                out(
+                    "Sie lügt. Hoffentlich. Ihr schraubt trotzdem die ganze Nacht an der Hülle.",
+                    2,
+                    hull=6,
+                ),
+                out("»Jetzt«, sagt die Leere. Etwas trifft euch.", 1, hull=-4, scrap="high"),
+            ),
+            opt(
+                "Dem Leerling das Gespräch überlassen.",
+                out(
+                    "»Meine Tante«, sagt er. »Sie redet viel.« Sie steckt euch etwas zu.",
+                    augment="random",
+                ),
+                req="crew:vacuum",
+            ),
+            leave("Die Funkanlage lauter drehen."),
+        ),
+        sectors=(3, 8),
+    ),
+    # ----------------------------------------------------------------- distress
+    Event(
+        "escape_pod",
+        "Eine Rettungskapsel. Der Insasse winkt durchs Fenster. Die Kapsel ist laut Aufdruck vor 90 Jahren gestartet, mit "
+        "Luft für drei Tage.",
+        (
+            opt(
+                "Öffnen.",
+                out("»Man gewöhnt sich daran«, sagt er und fragt nach Arbeit.", 3, crew="random"),
+                out("Das war kein Winken. Das war Anlauf.", 1, boarders=("slime", 1), scrap="low"),
+                out("Er zerfällt höflich zu Staub. Sein Gepäck nicht.", 2, scrap="med"),
+            ),
+            opt(
+                "Seine Gedanken abtasten.",
+                out(
+                    "»Friedlich, hungrig, spielt gern Karten mit sich selbst«, meldet dein Glibberaner. Er passt hierher.",
                     crew="random",
                     scrap="low",
                 ),
                 req="crew:slime",
             ),
-            leave("Er kommt ja gleich zurück."),
+            leave("Er winkt weiter. Er hat Zeit."),
         ),
         kind="distress",
     ),
     Event(
-        "moving_help",
-        "»Ihr habt doch ein großes Schiff, oder?« Ein flüchtiger Bekannter zieht um. Fünfter Stock. "
-        "Kein Aufzug. Klavier.",
-        (
-            opt(
-                "Helfen.",
-                out(
-                    "Es gibt Pizza, kaltes Bier und Rückenschmerzen. Und du darfst behalten, was nicht passt.",
-                    2,
-                    scrap="med",
-                    item="random",
-                    hurt=25,
-                ),
-                out(
-                    "Das Klavier entgleitet euch. Es war nicht versichert. Dein Schiff auch nicht.",
-                    1,
-                    hull=-4,
-                    scrap="low",
-                ),
-            ),
-            opt(
-                "Das Klavier einfach beamen.",
-                out(
-                    "Dritter Stock, zweiter Mond links. Falsche Wohnung, aber der "
-                    "Nachbar zahlt gut.",
-                    scrap="high",
-                ),
-                req="system:teleporter",
-            ),
-            leave("»Ausgerechnet da kann ich nicht.«"),
-        ),
-        kind="distress",
-    ),
-    Event(
-        "fire_brigade",
-        "Eine Feuerwehrstation steht in Flammen. Die Feuerwehr hat die Feuerwehr gerufen, aber die "
-        "ist gerade selbst dran.",
+        "burning_freighter",
+        "Ein Frachter brennt. Der Kapitän funkt ruhig: »Kein Grund zur Sorge. Wir sind nur noch zu dritt, da reicht die "
+        "Luft länger.«",
         (
             opt(
                 "Löschen helfen.",
-                out("Gelöscht! Du bekommst einen Helm und Ausrüstung.", 2, scrap="med", missiles=2),
-                out("Gelöscht! Aber ein paar Funken fliegen mit.", 1, scrap="med", fire=2),
+                out(
+                    "Zwei gerettet, der Dritte war schon Asche. Er bekommt den Ehrenplatz auf dem Kaminsims, ihr die Fracht.",
+                    2,
+                    scrap="high",
+                ),
+                out("Das Feuer springt über. Es mag euch.", 1, fire=3, scrap="high"),
             ),
             opt(
-                "Die Fenster öffnen. Alle.",
+                "Den Leerling hinüberschicken.",
                 out(
-                    "Ohne Luft kein Feuer. Dein Saugoid ist der Held des Tages.",
+                    "Er atmet einmal ein. Das Feuer ist aus. Die drei halten zum Glück gerade die Luft an.",
                     scrap="high",
-                    augment="fire_supp",
+                    missiles=2,
                 ),
                 req="crew:vacuum",
             ),
-            leave("Marshmallows auspacken und zusehen.", "Köstlich. Aber du fühlst dich schlecht."),
+            leave("Die Heizkosten sparen und weiter."),
+        ),
+        kind="distress",
+    ),
+    Event(
+        "plague_colony",
+        "Eine Kolonie meldet eine Seuche. Die Infizierten sind freundlich, fleißig und singen im Chor. Die Gesunden bitten "
+        "um Evakuierung.",
+        (
+            opt(
+                "Die Gesunden holen.",
+                out(
+                    "Ihr rettet elf Leute und zählt zwölf. Einer bleibt freiwillig an Bord und summt.",
+                    2,
+                    crew="random",
+                    scrap="low",
+                ),
+                out("Es summt jetzt in der Lüftung.", 1, boarders=("slime", 2), scrap="med"),
+            ),
+            opt(
+                "Medizin herstellen.",
+                out(
+                    "Geheilt! Die Kolonie ist wieder unfreundlich, faul und dankbar.", scrap="huge"
+                ),
+                req="system:medbay:2",
+            ),
+            leave("»Komm doch rein«, singen sie dir nach. Es klingt hübsch."),
+        ),
+        kind="distress",
+    ),
+    Event(
+        "fuel_beggar",
+        "Ein Schiff ohne Treibstoff treibt auf eine Sonne zu. Voraussichtlicher Aufprall: Donnerstag. Die Crew fragt nach "
+        "zwei Brennzellen oder einem guten Buch.",
+        (
+            opt(
+                "Zwei Brennzellen abgeben.",
+                out(
+                    "Der Kapitän schenkt dir, was er nicht mehr zu brauchen glaubte.",
+                    2,
+                    fuel=-2,
+                    item="random",
+                ),
+                out("Sie zahlen dreifach. Der nahe Tod macht großzügig.", 2, fuel=-2, scrap="high"),
+                req="fuel:2",
+            ),
+            opt(
+                "Ein Buch hinüberschicken.",
+                out(
+                    "Es heißt »Überleben in Sonnennähe«. Der Schluss ist offen. Sie bedanken sich mit Kleinkram.",
+                    scrap="low",
+                ),
+            ),
+            leave("Donnerstag passt dir auch nicht."),
+        ),
+        kind="distress",
+    ),
+    Event(
+        "mad_station",
+        "Eine Forschungsstation funkt: »Hier ist alles in Ordnung.« Alle zwei Sekunden. Seit sieben Jahren.",
+        (
+            opt(
+                "Nachsehen.",
+                out(
+                    "Es ist alles in Ordnung. Alphabetisch. Auch die Forscher. Ihr nehmt die Buchstaben S bis W mit.",
+                    2,
+                    scrap="high",
+                    weapon="random",
+                ),
+                out(
+                    "Die Station ist jetzt auch mit euch in Ordnung.",
+                    1,
+                    damage=("weapons", 1),
+                    boarders=("clerk", 1),
+                    scrap="med",
+                ),
+            ),
+            opt(
+                "Die Station hacken.",
+                out(
+                    "Ihre KI wollte nur jemanden zum Reden. Ihr stellt sie auf Musik um und ladet die Daten herunter.",
+                    upgrade="random",
+                ),
+                req="system:hacking",
+            ),
+            leave("»Hier auch«, funkst du zurück."),
+        ),
+        kind="distress",
+    ),
+    Event(
+        "mutiny",
+        "»Hilfe, meine Crew meutert!«, ruft ein Kapitän. »Hilfe, unser Kapitän ist seit einer Woche tot und gibt noch "
+        "Befehle!«, ruft seine Crew.",
+        (
+            opt(
+                "Dem Kapitän helfen.",
+                out("Er ist wirklich tot. Er zahlt aber pünktlich.", 2, scrap="high"),
+                out("Die Crew nimmt das persönlich.", 1, fight="any"),
+            ),
+            opt(
+                "Der Crew helfen.",
+                out(
+                    "Ihr bestattet ihn. Er widerspricht bis zur Schleuse. Jemand aus der Crew wechselt zu dir, weil du lebst.",
+                    2,
+                    crew="random",
+                ),
+                out(
+                    "Er gibt noch einen letzten Befehl. Der Computer führt ihn aus.",
+                    1,
+                    hull=-4,
+                    scrap="high",
+                ),
+            ),
+            leave("Interne Angelegenheit."),
+        ),
+        kind="distress",
+    ),
+    Event(
+        "orphan_ship",
+        "Ein Kinderschiff ohne Erwachsene. Neun Kinder, drei Geschütze, eine funktionierende Diktatur.",
+        (
+            opt(
+                "Verhandeln.",
+                out(
+                    "Die Präsidentin (7) verlangt einen Nichtangriffspakt und Süßes. Dafür gibt es das dritte Geschütz.",
+                    2,
+                    weapon="random",
+                    fuel=-1,
+                ),
+                out(
+                    "Ihr seid jetzt eine Provinz. Die Steuern sind hoch, der Schutz ist gut.",
+                    1,
+                    scrap=-10,
+                    hull=6,
+                ),
+            ),
+            opt(
+                "Zu ihren Eltern bringen.",
+                out(
+                    "Die Eltern haben sie nicht verloren. Sie sind geflohen. Trotzdem: Belohnung.",
+                    scrap="high",
+                    fleet=1,
+                ),
+            ),
+            leave("Salutieren und langsam abdrehen."),
+        ),
+        kind="distress",
+    ),
+    Event(
+        "stuck_airlock",
+        "Jemand hängt mit dem Ärmel in einer Außenschleuse fest. Draußen. Seine Luft reicht noch für einen langen Satz oder "
+        "zwei kurze.",
+        (
+            opt(
+                "Rausgehen und losschneiden.",
+                out(
+                    "Gerettet! Ohne Ärmel und ohne Arm, aber der war ohnehin geleast. Er heuert an.",
+                    2,
+                    crew="random",
+                ),
+                out(
+                    "Er wählt den langen Satz. Es war eine Wegbeschreibung zu seinem Versteck.",
+                    1,
+                    scrap="huge",
+                ),
+            ),
+            opt(
+                "Hinüberbeamen.",
+                out(
+                    "Komplett angekommen, nur seitenverkehrt. Er nimmt es sportlich.",
+                    crew="random",
+                    scrap="low",
+                ),
+                req="system:teleporter",
+            ),
+            leave("»Danke für ni«, sagt er."),
+        ),
+        kind="distress",
+    ),
+    Event(
+        "monster_hold",
+        "»Wir transportieren ein Tier«, funkt ein Zoofrachter. »Also, inzwischen transportiert das Tier uns.«",
+        (
+            opt(
+                "Das Tier jagen.",
+                out(
+                    "Nach zwei Stunden im Dunkeln habt ihr es. Oder es hatte euch und war satt. Der Zoo zahlt.",
+                    2,
+                    scrap="huge",
+                    hurt=30,
+                ),
+                out("Es war nur das Jungtier.", 1, boarders=("crab", 2), scrap="high"),
+            ),
+            opt(
+                "Den Krabblonier vorschicken.",
+                out(
+                    "Sie klackern sich lange an. Dann essen sie gemeinsam den Zoodirektor. Rechtlich eine Grauzone.",
+                    scrap="huge",
+                ),
+                req="crew:crab",
+            ),
+            leave("Gute Reise wünschen. Dem Tier."),
+        ),
+        kind="distress",
+    ),
+    Event(
+        "looping_ship",
+        "Ein Schiff steckt in einer Zeitschleife. Alle vier Minuten explodiert es. Der Pilot winkt inzwischen nur noch müde.",
+        (
+            opt(
+                "In den vier Minuten helfen.",
+                out(
+                    "Beim dritten Anlauf klappt es. Der Pilot weiß nicht mehr, wie Minute fünf geht, und weint.",
+                    2,
+                    scrap="high",
+                    xp=("repair", 14),
+                ),
+                out("Ihr explodiert ein bisschen mit. Nur einmal.", 1, hull=-5, scrap="high"),
+            ),
+            opt(
+                "Alle vier Minuten den Frachtraum plündern.",
+                out(
+                    "Er füllt sich ja immer wieder. Nach der sechsten Runde wird der Blick des Piloten unangenehm.",
+                    scrap="huge",
+                    fleet=1,
+                ),
+            ),
+            leave("Einmal zusehen und weiter. Hübsche Farben."),
+        ),
+        kind="distress",
+        weight=1.2,
+    ),
+    Event(
+        "hostage_freighter",
+        "Piraten haben einen Frachter gekapert und verlesen die Forderungen: »Geld, ein Fluchtschiff und dass uns jemand "
+        "zuhört.«",
+        (
+            opt(
+                "Eingreifen!",
+                out(
+                    "Zuhören kannst du auch mit geladenen Waffen.",
+                    fight="pirate",
+                    win=out(
+                        "Der Frachterkapitän küsst dein Schiff. Seine Lippen frieren fest. Er bezahlt für das Losschneiden.",
+                        scrap="high",
+                        item="random",
+                    ),
+                ),
+            ),
+            opt(
+                "25 Schrott Lösegeld.",
+                out(
+                    "Sie nehmen das Geld und zwei Geiseln. Der Rest dankt dir überschwänglich.",
+                    2,
+                    scrap=-25,
+                    fuel=5,
+                ),
+                out("»So einfach?« Sie erhöhen den Preis.", 1, fight="pirate"),
+                req="scrap:25",
+            ),
+            leave("Zuhören. Nach zwei Stunden ist allen geholfen außer den Geiseln."),
         ),
         kind="distress",
     ),
     Event(
         "ghost_ship",
-        "Ein verlassenes Schiff. Licht flackert. Auf dem Tisch dampft noch Tee. Aus dem Lautsprecher "
-        "flüstert es: »Bitte ... Schuhe ... ausziehen ...«",
+        "Ein Geisterschiff. Die Lichter brennen, der Funk läuft, auf dem Tisch dampft Suppe. Laut Logbuch ist die Crew "
+        "»nur kurz Luft schnappen«. Draußen.",
         (
             opt(
-                "Schuhe ausziehen und eintreten.",
+                "Durchsuchen.",
                 out(
-                    "Der Geist ist höflich und hat Schrott zu verschenken. Er braucht ihn ja nicht mehr.",
-                    3,
+                    "Ihr findet Schmuck, Munition und zwölf leere Raumanzüge, die euch nachsehen.",
+                    2,
                     scrap="high",
+                    missiles=3,
                 ),
-                out("Der Boden ist kalt und voller Legosteine.", 1, hurt=40, scrap="med"),
+                out(
+                    "Einer der Anzüge ist nicht leer. Er war es nur leid, allein zu sein.",
+                    1,
+                    crew="vacuum",
+                ),
+                out(
+                    "Einer der Anzüge ist leer und schließt trotzdem die Tür hinter euch.",
+                    1,
+                    boarders=("vacuum", 2),
+                    scrap="med",
+                ),
             ),
             opt(
-                "Mit Schuhen eintreten.",
-                out("Das hättest du nicht tun sollen.", 2, damage=("oxygen", 1), hurt=30),
-                out(
-                    "Der Geist seufzt und wischt dir hinterher. Du findest Raketen.", 1, missiles=5
-                ),
+                "Es versenken.",
+                out("Es bedankt sich über Funk.", missiles=-1, scrap="low"),
+                req="missiles:1",
             ),
-            leave("Nein. Einfach nein."),
+            leave("Die Suppe nicht anrühren."),
         ),
         kind="distress",
     ),
     Event(
-        "rogue_mower",
-        "Auf einem Rasenplaneten ist ein Mähroboter außer Kontrolle geraten. Er hat bereits zwei "
-        "Kontinente auf exakt vier Zentimeter gekürzt.",
+        "war_veteran",
+        "Ein alter Panzerkreuzer funkt SOS. An Bord lebt noch genau einer, und der hält die Stellung. Gegen wen, weiß er "
+        "nicht mehr. »Losungswort!«",
         (
             opt(
-                "Mit den Waffen draufhalten.",
-                out("Ein sauberer Treffer. Die Bewohner feiern und harken.", 2, scrap="med"),
+                "Raten.",
                 out(
-                    "Du triffst den preisgekrönten Rosengarten des Präsidenten. Er hat eine Flotte.",
-                    1,
-                    fight="pirate",
+                    "»›Bitte nicht schießen‹ ist korrekt.« Er übergibt dir offiziell die Munitionskammer und schläft ein. Für immer, wie ihr später merkt.",
+                    2,
+                    missiles=6,
+                ),
+                out("»›Hallo?‹ ist falsch.« Er zielt noch sehr gut.", 1, hull=-5, missiles=3),
+            ),
+            opt(
+                "Ihm sagen, dass er abgelöst wird.",
+                out(
+                    "Er salutiert, setzt sich und lächelt. Dann zeigt er euch, wie man früher gezielt hat.",
+                    xp=("weapons", 24),
                 ),
             ),
-            opt(
-                "Den Mäher hacken.",
-                out("Er arbeitet jetzt für dich. Als Drohne. Er trimmt gern.", drone="random"),
-                req="system:hacking",
-            ),
-            opt(
-                "Mit ihm reden, von Haushaltsgerät zu Haushaltsgerät.",
-                out("Er war nur einsam. Ihr schreibt euch jetzt.", scrap="high"),
-                req="crew:vacuum",
-            ),
-            leave("Der Rasen sieht doch gut aus."),
+            leave("Die Stellung hält auch ohne dich."),
         ),
         kind="distress",
     ),
     # -------------------------------------------------------------------- empty
     Event(
         "empty_1",
-        "Hier ist nichts. Wirklich nichts. Der Prospekt hatte »ruhige Lage« versprochen.",
+        "Hier ist nichts. Wirklich nichts. Laut Karte war hier letzte Woche noch ein Planet.",
         (leave(),),
         kind="empty",
     ),
     Event(
         "empty_2",
-        "Ein Schild im All: »Hier entsteht demnächst ein weiteres Schild.«",
-        (leave(),),
+        "Ein Schild im All: »Hier ruht Kolonie 12. Bitte Triebwerke drosseln.«",
+        (
+            opt(
+                "Drosseln.",
+                out(
+                    "Anstand kostet nichts. Hinter dem Schild liegt eine Brennzelle, als Grabbeigabe. Du leihst sie dir.",
+                    fuel=1,
+                ),
+            ),
+            leave(),
+        ),
         kind="empty",
     ),
     Event(
         "empty_3",
-        "Ein Asteroid mit deinem Namen darauf treibt langsam vorbei. Er verfehlt dich um zwei Kilometer. "
-        "»Beim nächsten Mal«, steht auf der Rückseite.",
-        (leave(),),
+        "Ein Asteroid mit deinem Namen darauf verfehlt euch um zwei Kilometer. Auf der Rückseite steht: »Bis später.«",
+        (leave("Später klingt gut."),),
         kind="empty",
     ),
     Event(
         "empty_4",
-        "Du findest einen einzelnen Einkaufswagen. Der Chip steckt noch.",
+        "Ein einzelner Raumhandschuh treibt vorbei. Er zeigt dir den Mittelfinger. Physikalisch ist das Zufall.",
         (
-            opt("Den Chip nehmen.", out("Reich!", scrap=3)),
-            leave(
-                "Ihn ordentlich zurückstellen.", "Irgendwo in der Galaxis lächelt ein Marktleiter."
-            ),
+            opt("Einfangen.", out("Im Finger steckt noch ein Ring. Und ein Finger.", scrap=8)),
+            leave("Zurückgrüßen."),
         ),
         kind="empty",
     ),
     Event(
         "empty_5",
-        "Die Besatzung nutzt die Pause für »Ich packe meinen Koffer«. Bei Gegenstand 340 fliegen Fäuste.",
+        "Stille. Die Crew spielt »Wer von uns stirbt zuerst?«. Alle tippen auf dich.",
         (
             opt(
                 "Mitspielen.",
-                out("Du gewinnst mit »eine zweite Zahnbürste«. Alle fühlen sich erholt.", heal=20),
+                out(
+                    "Du tippst auch auf dich. Das Eis ist gebrochen, alle fühlen sich besser.",
+                    heal=20,
+                ),
             ),
-            leave("So tun, als würdest du navigieren."),
+            leave("Dienst nach Vorschrift."),
         ),
         kind="empty",
     ),
     Event(
         "empty_6",
-        "Eine Boje sendet seit 300 Jahren dieselbe Durchsage: »Der Besitzer des blauen Kombis wird "
-        "gebeten, umzuparken.«",
+        "Eine Boje sendet seit 300 Jahren: »Gefahr vorüber. Sie können jetzt herauskommen.« Niemand kommt heraus.",
         (
-            opt("Umparken.", out("Hinter dem blauen Kombi lag eine Kiste!", scrap="low", fuel=1)),
-            leave("Du hast gar keinen blauen Kombi."),
+            opt(
+                "Nachsehen, woraus.",
+                out(
+                    "Ein Bunker im Asteroiden, prall gefüllt. Die Vorräte hätten noch ewig gereicht. Die Tür klemmte.",
+                    scrap="low",
+                    fuel=1,
+                ),
+            ),
+            leave(),
         ),
         kind="empty",
     ),
     Event(
         "empty_7",
-        "Weltraum. Unendliche Weiten. Kein Klo.",
-        (leave("Tapfer weiter."),),
+        "Weltraum. Unendliche Weiten. Unendlich viele Arten, darin zu ersticken.",
+        (leave("Optimistisch weiter."),),
+        kind="empty",
+    ),
+    Event(
+        "empty_8",
+        "Du empfängst Radiowellen eines ausgestorbenen Volkes. Es ist der Wetterbericht: »Morgen leichte Asteroiden, später "
+        "nichts mehr.«",
+        (leave("Regenschirm einpacken."),),
+        kind="empty",
+    ),
+    Event(
+        "empty_9",
+        "Eine alte Sonde misst, ob es hier Leben gibt. Sie scannt euer Schiff und meldet: »Kaum.«",
+        (
+            opt("Ihr die Batterien klauen.", out("Jetzt gibt es hier noch weniger.", parts=1)),
+            leave("Gekränkt weiter."),
+        ),
+        kind="empty",
+    ),
+    Event(
+        "empty_10",
+        "»Sie befinden sich hier«, sagt eine Hinweistafel im Nichts. Darunter, handschriftlich: »Leider.«",
+        (
+            opt(
+                "Die Rückseite ansehen.",
+                out("Eine Karte! Mit Blutflecken, aber maßstabsgetreu.", reveal=True),
+            ),
+            leave(),
+        ),
         kind="empty",
     ),
     # ------------------------------------------------------------------- hazards
     Event(
         "asteroid_field",
-        "Ein Asteroidenfeld. Die Steine bewegen sich nach einem Muster. Das Muster heißt "
-        "»auf dich zu«. Und ein Schiff lauert darin.",
+        "Ein Asteroidenfeld. Früher war es ein Planet mit guter Bahnanbindung. Zwischen den Vororten lauert ein Schiff.",
         (
             opt("Kampf!", out("", fight="any", hazard="asteroids")),
             opt(
-                "Slalom fliegen und verschwinden.",
-                out("Elegant! Beinahe.", 2, hull=-2),
-                out("Nicht elegant.", 1, fight="any", hazard="asteroids"),
-                out("Die Zuschauer halten Schilder hoch: 9, 9, 8, 10.", 1, scrap="low"),
+                "Zwischen den Trümmern verschwinden.",
+                out("Fast ohne Berührung. Fast.", 2, hull=-2),
+                out("Der Hauptbahnhof kommt euch entgegen.", 1, fight="any", hazard="asteroids"),
+                out("In einem Vorgarten liegt noch ein Tresor.", 1, scrap="low"),
             ),
         ),
         kind="hazard",
     ),
     Event(
         "sun_flare",
-        "Du kommst viel zu nah an einer Sonne heraus. Die Sonnencreme reicht für zwei Personen. Ein "
-        "feindliches Schiff bräunt sich bereits.",
-        (opt("Kampfstationen und Sonnenhüte auf!", out("", fight="any", hazard="sun")),),
+        "Du kommst viel zu nah an einer Sonne heraus. Die Hülle glüht, die Crew schwitzt, der Lack wirft Blasen. Ein "
+        "feindliches Schiff röstet hier schon länger und ist entsprechend gelaunt.",
+        (opt("Kampfstationen! Nichts aus Metall anfassen!", out("", fight="any", hazard="sun")),),
         kind="hazard",
     ),
     Event(
         "pulsar",
-        "Ein Pulsar blitzt im Takt schlechter Discomusik und legt dabei Systeme lahm. Jemand tanzt "
-        "trotzdem. Jemand mit Kanonen.",
-        (opt("Tanzfläche räumen!", out("", fight="any", hazard="pulsar")),),
+        "Ein Pulsar: die Leiche eines Sterns, die noch blinkt. Jeder Blitz brät Elektronik. Ein Leichenfledderer ist schon "
+        "da.",
+        (opt("Um die Reste kämpfen!", out("", fight="any", hazard="pulsar")),),
         kind="hazard",
     ),
     Event(
         "nebula_fight",
-        "Im Nebel siehst du die Hand vor Augen nicht. Dafür siehst du plötzlich ein Schiff vor "
-        "Augen. Die Sensoren zucken mit den Schultern.",
+        "Im Nebel sind die Sensoren blind. Dafür hört ihr jemanden atmen. Auf dem offenen Kanal. Sehr nah.",
         (
             opt("Auf gut Glück feuern!", out("", fight="any", hazard="nebula")),
             opt(
-                "Leise zurücksetzen.",
+                "Selbst nicht mehr atmen.",
                 out(
-                    "Piep. Piep. Piep. Verdammte Rückfahrwarnung.", 2, fight="any", hazard="nebula"
+                    "Nach einer Minute hustet jemand. Es war eurer.",
+                    2,
+                    fight="any",
+                    hazard="nebula",
                 ),
-                out("Sie haben dich für eine Wolke gehalten.", 2),
+                out("Das Atmen entfernt sich. Es klingt enttäuscht.", 2),
             ),
         ),
         kind="hazard",
@@ -873,9 +1398,9 @@ EVENTS = [
     ),
     Event(
         "ion_storm",
-        "Ein Ionensturm! Der Reaktor läuft nur noch auf halber Kraft und allen stehen die Haare zu "
-        "Berge. Auch dem Gegner, der gerade auftaucht.",
-        (opt("Kämmen und kämpfen!", out("", fight="any", hazard="ion_storm")),),
+        "Ein Ionensturm. Der Reaktor stirbt halb, das Licht ganz. Im Schein der Blitze steht ein Schiff, das beim letzten "
+        "Blitz noch weiter weg war.",
+        (opt("Mit halber Kraft kämpfen!", out("", fight="any", hazard="ion_storm")),),
         kind="hazard",
         tags=("nebula",),
     ),

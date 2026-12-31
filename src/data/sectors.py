@@ -23,9 +23,12 @@ class SectorDef:
 _ALL = [
     SectorDef(
         "suburb",
-        "Reihenhaus-Nebenarm",
+        "Restposten-Kolonien",
         "civil",
-        "Ordentliche Asteroiden, gestutzte Hecken, neugierige Nachbarn.",
+        (
+            "Siedlungen, die noch nicht abgewickelt sind. Die Leute grüßen freundlich und packen "
+            "nebenbei."
+        ),
         ("pirate", "zob", "auto"),
         ("civil", "human"),
         (1, 7),
@@ -36,9 +39,9 @@ _ALL = [
     ),
     SectorDef(
         "toast_home",
-        "Toastoiden-Heimat",
+        "Schrottlings-Friedhof",
         "civil",
-        "Hier geht die Sonne mit einem »Pling« auf.",
+        "Eine Million Wracks. Nachts stehen manche auf und suchen passende Beine.",
         ("toast", "pirate", "zob"),
         ("civil", "toast"),
         (2, 7),
@@ -49,9 +52,9 @@ _ALL = [
     ),
     SectorDef(
         "lumen_home",
-        "Lumenauten-Lichthof",
+        "Lumenauten-Sterbelicht",
         "civil",
-        "Es ist immer an. Niemand findet den Schalter.",
+        "Sterne, die nur noch für ein paar Jahre reichen. Niemand hier plant länger.",
         ("lumen", "zob", "pirate"),
         ("civil", "lumen"),
         (2, 7),
@@ -62,9 +65,9 @@ _ALL = [
     ),
     SectorDef(
         "clerk_home",
-        "Verwaltungsbezirk 7G",
+        "Nachlassbezirk 7G",
         "civil",
-        "Ein Sektor aus Warteräumen. Gute Läden, schlechte Laune.",
+        "Hier wird das Erbe toter Welten verwaltet. Gute Läden, fast neue Ware.",
         ("clerk", "zob", "auto"),
         ("civil", "clerk"),
         (3, 7),
@@ -75,9 +78,9 @@ _ALL = [
     ),
     SectorDef(
         "pirate_riviera",
-        "Piraten-Riviera",
+        "Galgenküste",
         "hostile",
-        "Sonne, Strand, Schutzgeld. Bewertung: zwei von fünf Haken.",
+        "Piratennester zwischen aufgeknüpften Wracks. Man wird schnell Teil der Kulisse.",
         ("pirate",),
         ("hostile", "pirate"),
         (2, 7),
@@ -90,7 +93,7 @@ _ALL = [
         "crab_home",
         "Krabblonier-Laichgründe",
         "hostile",
-        "Es klackert. Überall klackert es.",
+        "Millionen Eier, alle hungrig. Es klackert. Überall klackert es.",
         ("crab", "pirate"),
         ("hostile", "crab"),
         (3, 7),
@@ -101,9 +104,9 @@ _ALL = [
     ),
     SectorDef(
         "dumpling_belt",
-        "Der Knödelgürtel",
+        "Gürtel der Schlafenden",
         "hostile",
-        "Asteroiden aus Teig. Seit Jahrtausenden nicht umgerührt.",
+        "Nicht jeder Asteroid hier ist einer. Bitte nicht wecken.",
         ("dumpling", "pirate"),
         ("hostile", "dumpling"),
         (2, 7),
@@ -116,7 +119,7 @@ _ALL = [
         "zob_core",
         "ZOB-Sperrbezirk",
         "hostile",
-        "Parken verboten. Atmen nur mit Berechtigungsschein.",
+        "Hier parkt die Flotte, die Sterne ausknipst. Atmen nur mit Berechtigungsschein.",
         ("zob", "auto", "clerk"),
         ("hostile", "zob"),
         (3, 7),
@@ -127,9 +130,9 @@ _ALL = [
     ),
     SectorDef(
         "vacuum_void",
-        "Die Große Saugleere",
+        "Die Große Leere",
         "hostile",
-        "Hier war mal was. Jetzt ist es sauber.",
+        "Hier standen einmal vierzig Sonnen. Etwas hat sie nicht aufgegessen, nur weggeräumt.",
         ("vacuum", "auto"),
         ("hostile", "vacuum"),
         (4, 7),
@@ -142,7 +145,7 @@ _ALL = [
         "slime_nebula",
         "Glibbernebel",
         "nebula",
-        "Klebrig, lila, liest mit. Bremst die ZOB-Flotte.",
+        "Der Nebel denkt mit. Meistens an dich. Bremst die ZOB-Flotte.",
         ("slime", "pirate"),
         ("nebula", "slime"),
         (2, 7),
@@ -153,9 +156,9 @@ _ALL = [
     ),
     SectorDef(
         "fog",
-        "Unerforschter Dunst",
+        "Nebel ohne Wiederkehr",
         "nebula",
-        "Die Karte sagt nur: »Äh«. Bremst die ZOB-Flotte.",
+        "Auf der Karte steht nur: »Bitte nicht nachsehen«. Bremst die ZOB-Flotte.",
         ("pirate", "zob", "auto", "slime"),
         ("nebula",),
         (2, 7),
@@ -168,7 +171,10 @@ _ALL = [
         "final",
         "Die Letzte Instanz",
         "final",
-        "Irgendwo hier tagt TOP 1. Beende die Sitzung, bevor sie das Feierabend-Hauptquartier erreicht.",
+        (
+            "Das Flaggschiff »Die Endabrechnung« nimmt Kurs auf das Hauptquartier der Randwelten. "
+            "Halte es auf."
+        ),
         ("zob", "clerk"),
         ("zob", "final"),
         (8, 8),
@@ -182,28 +188,31 @@ SECTORS: dict[str, SectorDef] = {s.id: s for s in _ALL}
 FINAL_SECTOR = 8
 
 INTRO = (
-    "Die Zentrale Ordnungsbehörde (ZOB) plant die Große Dauerbesprechung: ein verpflichtendes Meeting für das "
-    "gesamte Universum. Ohne Pause. Ohne Kekse. Für immer.\n\n"
-    "An Bord deines Schiffs liegt der einzige Beweis, der das noch verhindern kann: ein Protokoll, das zeigt, dass "
-    "die ganze Sache auch eine E-Mail hätte sein können.\n\n"
-    "Bring es durch acht Sektoren zum Hauptquartier der Feierabend-Föderation. Die ZOB-Flotte ist dir auf den "
-    "Fersen. Sie hat Klemmbretter."
+    "Diese Galaxis ist pleite. Die Zentrale Ordnungsbehörde (ZOB) wickelt sie ab, ordentlich "
+    "und Stern für Stern. Planeten werden gelöscht, Bewohner als Restposten verbucht.\n\nAn "
+    "Bord deines Schiffs liegt der originale Löschbefehl. Darin steht eine andere Galaxis: "
+    "unbewohnt, drei Türen weiter. Jemand hat zwei Ziffern vertauscht. Billionen Leben, ein "
+    "Tippfehler.\n\nBring den Beweis durch acht Sektoren zum Hauptquartier der Freien "
+    "Randwelten. Die ZOB-Flotte folgt dir und macht hinter dir das Licht aus. Fehler gibt sie "
+    "grundsätzlich nicht zu."
 )
 VICTORY = (
-    "Das Flaggschiff zerfällt in seine Unterpunkte. Auf allen Kanälen herrscht Stille, dann, ganz leise, hört man "
-    "Milliarden Stühle, die gleichzeitig zurückgeschoben werden.\n\n"
-    "Das Protokoll wird verlesen: »Hätte eine E-Mail sein können.« Das Universum hat Feierabend.\n\n"
-    "Du wirst zum Ehrenbürger ernannt und bekommst einen Gutschein für ein Heißgetränk. Er ist seit gestern abgelaufen."
+    "Die Endabrechnung zerbricht. Mit zitternder Stimme verliest jemand den originalen "
+    "Löschbefehl, bis zur vertauschten Ziffer.\n\nDie Flotte hält an. Irgendwo klickt ein "
+    "Schalter, und hinter dir geht ein Stern wieder an. Nur einer. Aber es ist ein "
+    "Anfang.\n\nDie ZOB bedauert 212 gelöschte Welten. Dir schickt sie eine Rechnung für das "
+    "Flaggschiff."
 )
 DEFEATS = (
-    "Dein Schiff wurde ordnungsgemäß zerlegt, sortiert und in die gelbe Tonne gegeben.",
-    "Das Protokoll ist verloren. Irgendwo räuspert sich jemand und sagt: »Können mich alle hören?«",
-    "Die Versicherung teilt mit: Weltraum ist nicht mitversichert.",
-    "Du bekommst eine Gedenktafel. Mit Tippfehler.",
-    "Die Crew bewertet diese Reise mit einem von fünf Sternen: »Luft hätte besser sein können.«",
+    "Dein Schiff wurde abgewickelt. In der Akte steht: »keine besonderen Vorkommnisse«.",
+    "Der Löschbefehl ist verloren. Hinter dir geht ein Stern aus. Dann der nächste.",
+    "Im All hört dich niemand schreien. Ein Schrottling hört aber, wie gut sich dein Rumpf zerlegen lässt.",
+    "Du bekommst eine Gedenktafel. Mit Tippfehler. Die ZOB lernt einfach nichts dazu.",
+    "Deine letzten Worte waren: »Das sieht schlimmer aus, als es ist.« Es war schlimmer, als es aussah.",
+    "Ihr treibt jetzt sehr friedlich. In mehrere Richtungen.",
 )
 HAZARD_TEXT = {
-    "asteroids": "Asteroidenfeld: Es hagelt Steine",
+    "asteroids": "Asteroidenfeld: Es hagelt Grabsteine",
     "sun": "Sonnennähe: Regelmäßig bricht Feuer aus",
     "pulsar": "Pulsar: Ionenblitze legen Systeme lahm",
     "ion_storm": "Ionensturm: Reaktor auf halber Kraft",

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 
 import pygame
 
@@ -67,6 +68,20 @@ class UI:
                 self.keys.remove(event)
                 return True
         return False
+
+    @contextmanager
+    def covered_by(self, panel: pygame.Rect | None) -> Iterator[None]:
+        """Hides the pointer from everything drawn inside the block while it is over ``panel``.
+
+        Needed for panels on top of an area that reacts to clicks, because whoever is drawn first gets the click.
+        """
+        if panel is None or not panel.collidepoint(self.mouse):
+            yield
+            return
+        state = self.mouse, self.clicked, self.right_clicked
+        self.mouse, self.clicked, self.right_clicked = (-9999, -9999), False, False
+        yield
+        self.mouse, self.clicked, self.right_clicked = state
 
     def over(self, rect: pygame.Rect) -> bool:
         return self.enabled and rect.collidepoint(self.mouse)

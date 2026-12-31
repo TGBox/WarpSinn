@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from src.scenes.play import PlayScene
 
 WIDTH = 940
-COSTS = {"scrap": "Schrott", "fuel": "Espresso", "missiles": "Raketen", "parts": "Drohnenteile"}
+COSTS = {"scrap": "Schrott", "fuel": "Treibstoff", "missiles": "Raketen", "parts": "Drohnenteile"}
 
 
 class EventWindow:
@@ -34,7 +34,7 @@ class EventWindow:
             tag = run.requirement_label(choice)
             return f"[{tag}] {text}" if tag else text
         kind, _, amount = choice.req.partition(":")
-        if kind in COSTS and "(" not in text:
+        if kind in COSTS and "(" not in text and amount not in text.split():
             text += f" ({amount} {COSTS[kind]})"
         return text
 

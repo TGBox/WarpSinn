@@ -71,7 +71,7 @@ class Hud:
         if ui.over(pygame.Rect(10, 6, 430, 36)):
             ui.tooltip(
                 f"Hülle {ship.hull} / {ship.hull_max}",
-                ["Bei null ist Feierabend. Aber nicht der gute."],
+                ["Bei null bist du Teil der Landschaft."],
             )
         self._shield_bubbles(target, ui)
         area = theme.text(target, f"{ship.evasion} %", (300, 63), 24, theme.TEXT, "head", "midleft")
@@ -91,9 +91,7 @@ class Hud:
         )
         target.blit(icon("oxygen", 24, theme.CYAN), (374, 51))
         if ui.over(area.inflate(70, 16)):
-            ui.tooltip(
-                "Sauerstoff", ["Unter 6 % wird es ungemütlich. Rote Räume haben keine Luft."]
-            )
+            ui.tooltip("Sauerstoff", ["Unter 6 % wird erstickt. Rote Räume haben keine Luft."])
         self._resources(target, ui)
         self._buttons(target, ui)
 
@@ -123,7 +121,7 @@ class Hud:
                 "Schilde",
                 [
                     "Jede Schicht fängt einen Schuss ab und lädt nach.",
-                    "Raketen und Bomben ignorieren sie. Frech.",
+                    "Raketen und Bomben ignorieren sie.",
                 ],
             )
 
@@ -136,14 +134,14 @@ class Hud:
                 str(round(self.shown_scrap)),
                 theme.YELLOW,
                 "Schrott",
-                "Die einzig wahre Währung. Klebt ein wenig.",
+                "Die letzte Währung der Galaxis. Früher waren das Schiffe.",
             ),
             (
                 "fuel",
                 str(res.fuel),
                 theme.ACCENT if res.fuel > 3 else theme.RED,
-                "Espresso",
-                "Treibstoff. Jeder Sprung kostet eine Tasse.",
+                "Treibstoff",
+                "Jeder Sprung kostet eine Einheit. Ohne treibst du nur noch.",
             ),
             (
                 "missiles",
@@ -207,7 +205,11 @@ class Hud:
                 "Sternenkarte und Sprung (M)",
                 [
                     "Öffnet die Karte."
-                    + (" Mitten im Kampf abzuhauen ist keine Schande." if run.in_fight else ""),
+                    + (
+                        " Mitten im Kampf zu fliehen ist keine Schande. Sterben schon eher."
+                        if run.in_fight
+                        else ""
+                    ),
                     *reason,
                 ],
             )
@@ -334,7 +336,7 @@ class Hud:
             "fight": "kämpft",
             "walk": "ist unterwegs",
             "stun": "schläft",
-        }.get(member.action, "steht dekorativ herum")
+        }.get(member.action, "starrt ins Leere")
         lines = [
             f"{member.hp:.0f} / {member.max_hp:.0f} Leben, {action}",
             *("+" + p for p in member.species.perks),
@@ -477,7 +479,7 @@ class Hud:
         if system.ion:
             lines.append("!Durch Ionen blockiert.")
         if system.hacked > 0:
-            lines.append("!Installiert gerade Updates. Bitte nicht ausschalten.")
+            lines.append("!Gehackt! Das System hört gerade auf jemand anderen.")
         if system.bonus:
             lines.append(f"+{system.bonus} Energie von Lumenauten.")
         ui.tooltip(f"{definition.name} (Stufe {system.level})", lines)
@@ -527,7 +529,7 @@ class Hud:
                 "Erst Sonde an ein System schicken (kostet ein Drohnenteil), dann den Puls auslösen.",
             ),
             "mind": (
-                "Ohrwurm senden (G)",
+                "Gedankenkontrolle (G)",
                 "Klicke danach auf ein gegnerisches Besatzungsmitglied.",
             ),
             "battery": ("Notbatterie (B)", "Gibt für 30 Sekunden zusätzliche Energie."),

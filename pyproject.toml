@@ -1,6 +1,6 @@
 [project]
 name = "WarpSinn"
-version = "1.0.0"
+version = "1.2.0"
 description = "A python adaptation of the space game FTL."
 requires-python = ">=3.11"
 authors = [

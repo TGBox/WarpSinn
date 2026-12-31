@@ -13,10 +13,11 @@ from typing import Any
 
 from src.core import shop as trade
 from src.core.run import Run
+from src.core.ship import Weapon
 from src.core.starmap import Beacon
 from src.data.ships import HANGAR_ORDER, PLAYER_SHIPS
 from src.data.systems import MAIN_SYSTEMS, reactor_cost, upgrade_cost
-from src.data.weapons import WEAPONS
+from src.data.weapons import WEAPONS, WeaponDef
 
 STEP = 0.1
 PLAN = (
@@ -37,8 +38,17 @@ PLAN = (
 )
 
 
+def rate(gun: WeaponDef) -> float:
+    """Rough worth of a gun per bar of power."""
+    if gun.kind == "bomb" or not (gun.damage or gun.ion):
+        return 0.0
+    factor = {"laser": 1.0, "flak": 0.9, "ion": 0.5, "beam": 1.6, "missile": 0.6}[gun.kind]
+    worth = max(gun.damage, 0.8) * gun.shots * max(1, gun.charges)
+    return factor * worth / gun.cooldown / gun.power**0.6
+
+
 class Bot:
-    """Plays one campaign with rules a careful beginner would follow."""
+    """Plays one campaign the way a player with some experience would."""
 
     def __init__(self, ship: str, difficulty: int, seed: int) -> None:
         self.run = Run(ship, difficulty, seed)
@@ -119,7 +129,9 @@ class Bot:
                 s.level for s in ship.systems.values() if s.id in MAIN_SYSTEMS and s.id != "medbay"
             )
             cost = reactor_cost(ship.reactor)
-            if ship.reactor < needed and cost and ship.res.scrap >= cost + reserve:
+            if ship.reactor < needed and cost:
+                if ship.res.scrap < cost + reserve:
+                    break
                 trade.upgrade_reactor(ship)
             elif (
                 goal
@@ -131,22 +143,48 @@ class Bot:
                 break
         self.arrange_weapons()
         ship.default_power()
+        self.power_best_gun()
+
+    def power_best_gun(self) -> None:
+        """Guns win fights: takes power from less urgent systems if the best one is dark."""
+        ship = self.run.ship
+        for weapon in ship.weapons[:1]:
+            for system in ("medbay", "engines", "shields") * 2:
+                if weapon.powered or ship.toggle_weapon(weapon):
+                    break
+                if system in ship.systems:
+                    ship.remove_power(system)
 
     def arrange_weapons(self) -> None:
-        """Strongest guns without ammunition first, so that they get the power."""
-        ship = self.run.ship
-        value = {"laser": 3, "flak": 3, "ion": 1, "beam": 2, "missile": 1, "bomb": 0}
-        order = sorted(
-            ship.weapons,
-            key=lambda w: (
-                -value[w.definition.kind] * (1 + w.definition.shots * max(1, w.definition.damage))
-            ),
-        )
-        if order != ship.weapons:
-            for weapon in ship.weapons:
-                if weapon.powered:
-                    ship.toggle_weapon(weapon)
-            ship.weapons[:] = order
+        """Mounts the guns with the best damage for the available power, sells what is left over."""
+        run, ship = self.run, self.run.ship
+        for weapon in ship.weapons:
+            if weapon.powered:
+                ship.toggle_weapon(weapon)
+        spare = [Weapon(WEAPONS[i]) for i in run.cargo if i in WEAPONS]
+        ranked = sorted(ship.weapons + spare, key=lambda w: -rate(w.definition))
+        chosen: list[Weapon] = []
+        free = ship.level("weapons")
+        ammo = 0
+        for weapon in ranked:
+            gun = weapon.definition
+            needs_ammo = gun.kind in ("missile", "bomb")
+            if gun.power <= free and rate(gun) > 0 and len(chosen) < ship.definition.weapon_slots:
+                if needs_ammo and (ammo or not ship.res.missiles):
+                    continue
+                ammo += needs_ammo
+                chosen.append(weapon)
+                free -= gun.power
+        rest = [w for w in ranked if w not in chosen]
+        while rest and len(chosen) < ship.definition.weapon_slots:
+            chosen.append(rest.pop(0))
+        ship.weapons[:] = chosen
+        run.cargo[:] = [i for i in run.cargo if i not in WEAPONS] + [w.definition.id for w in rest]
+        if run.shop:
+            for item in list(run.cargo):
+                run.cargo.remove(item)
+                kind = "weapon" if item in WEAPONS else "drone"
+                ship.res.scrap += trade.sell_value(kind, item)
 
     def buy(self, shop: dict[str, Any]) -> None:
         run, ship = self.run, self.run.ship
@@ -164,10 +202,11 @@ class Bot:
             if item["kind"] == "weapon":
                 weapon = WEAPONS[item["id"]]
                 used = sum(w.definition.power for w in ship.weapons)
+                weakest = min((rate(w.definition) for w in ship.weapons), default=0)
                 if (
-                    weapon.kind in ("laser", "flak", "beam", "ion")
-                    and len(ship.weapons) < 4
-                    and used + weapon.power <= ship.level("weapons") + 2
+                    rate(weapon) > weakest * 1.2
+                    and weapon.power <= ship.level("weapons")
+                    and used + weapon.power <= ship.level("weapons") + 3
                 ):
                     trade.buy_item(ship, run.cargo, shop, index, run.rng)
             elif item["kind"] == "crew" and len(ship.own_crew) < 5:
@@ -242,8 +281,10 @@ class Bot:
                 continue
             if member.hp < member.max_hp and room.system == "medbay":
                 continue
-            goal = (intruders * 2 + jobs)[busy : busy + 1]
-            pilot = member.station and ship.room_at(member.station).system == "pilot"
+            goal = (intruders * 3 + jobs)[busy : busy + 1]
+            pilot = (
+                not intruders and member.station and ship.room_at(member.station).system == "pilot"
+            )
             if goal and not (pilot and len(crew) > 1 and self.run.in_fight):
                 busy += 1
                 if room is not goal[0] and member.target is None:
@@ -276,7 +317,7 @@ class Bot:
                     ):
                         battle.deploy_drone("player", slot)
             if (
-                ship.hull < ship.hull_max * 0.25
+                ship.hull < ship.hull_max * 0.35
                 and run.can_jump
                 and ship.res.fuel
                 and not run.boss_active
@@ -348,7 +389,11 @@ class Bot:
             for w in ship.weapons
             if w.powered and (not w.definition.ammo or (ship.res.missiles and hard))
         ]
-        together = all(w.ready for w in guns if w.definition.kind != "beam")
+        together = all(
+            w.stored >= w.definition.charges
+            for w in guns
+            if w.definition.kind not in ("beam", "ion")
+        )
         order = (
             ["shields", "weapons", "pilot", "engines"]
             if enemy.shield_max >= 2
@@ -375,7 +420,7 @@ class Bot:
                         key=lambda c: abs(c[0] - a[0]) + abs(c[1] - a[1]),
                     )
                     weapon.beam = (a, b)
-            elif together:
+            elif together or weapon.definition.kind == "ion":
                 weapon.target_room = room.id
 
 

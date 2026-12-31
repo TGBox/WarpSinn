@@ -28,12 +28,14 @@ class Step:
 CALM = (
     Step(
         "Willkommen an Bord!",
-        "Das ist dein Schiff. Es ist alt, aber bezahlt. Fast. Ich bin der Bordcomputer und erkläre dir kurz alles. "
-        "Danach schweige ich wie ein Drucker, wenn man ihn braucht.",
+        (
+            "Das ist dein Schiff. Die letzte Crew hat es kaum benutzt. Ich bin der Bordcomputer und "
+            "erkläre dir kurz, wie man hier überlebt. Oder wenigstens länger als sie."
+        ),
     ),
     Step(
         "Deine Besatzung",
-        "Klicke jemanden an, im Schiff oder in dieser Liste. Sie beißen nicht. Meistens.",
+        "Klicke jemanden an, im Schiff oder in dieser Liste. Merk dir die Namen nicht zu genau.",
         pygame.Rect(6, 100, 214, 220),
         lambda s: bool(s.selected),
     ),
@@ -50,12 +52,18 @@ CALM = (
     ),
     Step(
         "Aufrüsten",
-        "Mit Schrott verbesserst du unter »Schiff« (Tab) deine Systeme. Schilde und Triebwerke zuerst, Kaffeemaschine zuletzt.",
+        (
+            "Mit Schrott verbesserst du unter »Schiff« (Tab) deine Systeme. Schilde und Triebwerke "
+            "zuerst, Grabschmuck zuletzt."
+        ),
         pygame.Rect(1176, 4, 150, 54),
     ),
     Step(
         "Los geht's",
-        "Öffne die Karte mit »Sprung« und klicke auf einen verbundenen Punkt. Hinter dir kommt die ZOB. Mit Formularen.",
+        (
+            "Öffne die Karte mit »Sprung« und klicke auf einen verbundenen Punkt. Hinter dir kommt "
+            "die ZOB und macht das Licht aus."
+        ),
         pygame.Rect(918, 4, 254, 82),
         lambda s: s.run.tally.jumps > 0,
     ),
@@ -63,7 +71,10 @@ CALM = (
 FIGHT = (
     Step(
         "Kampf!",
-        "Das Spiel ist angehalten. Mit der Leertaste geht es weiter, und du darfst jederzeit wieder pausieren. Alle machen das.",
+        (
+            "Das Spiel ist angehalten. Mit der Leertaste geht es weiter, und du darfst jederzeit "
+            "wieder pausieren. Tote dürfen das nicht mehr."
+        ),
     ),
     Step(
         "Waffen",
@@ -97,6 +108,20 @@ class Tutorial:
     def steps(self) -> list[Step]:
         return self.fight if self.scene.run.in_fight else self.calm
 
+    @property
+    def rect(self) -> pygame.Rect | None:
+        """Area of the visible hint."""
+        if not self.steps:
+            return None
+        step = self.steps[0]
+        fighting = self.scene.run.in_fight
+        width = 560 if fighting else 600
+        lines = theme.wrap(step.text, 22, width - 48)
+        height = 64 + len(lines) * theme.line_height(22) + (62 if step.done is None else 14)
+        if fighting:
+            return pygame.Rect(238, 796 - height, width, height)
+        return pygame.Rect(1290, 300, width, height)
+
     def update(self, dt: float) -> None:
         self._time += dt
         steps = self.steps
@@ -113,28 +138,22 @@ class Tutorial:
             self.scene.app.profile.save()
 
     def draw(self, target: pygame.Surface, ui: UI) -> None:
-        steps = self.steps
-        if not steps:
+        rect = self.rect
+        if rect is None:
             return
-        step = steps[0]
+        step = self.steps[0]
         if step.spot:
             pulse = 0.5 + 0.5 * abs((ui.time * 1.6) % 2 - 1)
             pygame.draw.rect(
                 target, theme.mix(theme.ACCENT, theme.TEXT, pulse), step.spot, 4, border_radius=8
             )
-        fighting = self.scene.run.in_fight
-        width = 560 if fighting else 600
-        lines = theme.wrap(step.text, 22, width - 48)
-        height = 64 + len(lines) * theme.line_height(22) + (62 if step.done is None else 14)
-        rect = (
-            pygame.Rect(238, 796 - height, width, height)
-            if fighting
-            else pygame.Rect(1290, 300, width, height)
-        )
         theme.panel(target, rect, (34, 26, 20), theme.ACCENT, 250, 16)
         theme.text(target, step.title, (rect.x + 24, rect.y + 14), 28, theme.ACCENT, "title")
         theme.paragraph(
-            target, step.text, pygame.Rect(rect.x + 24, rect.y + 54, width - 48, height), 22
+            target,
+            step.text,
+            pygame.Rect(rect.x + 24, rect.y + 54, rect.width - 48, rect.height),
+            22,
         )
         skip = pygame.Rect(rect.right - 150, rect.y + 12, 138, 32)
         if ui.button(skip, "Überspringen", size=17):

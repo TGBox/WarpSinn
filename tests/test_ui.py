@@ -101,6 +101,49 @@ def test_new_campaign_from_menu(driver: Driver) -> None:
     assert scene.tutorial.calm
 
 
+def hint_button(scene: PlayScene, name: str) -> tuple[int, int]:
+    rect = scene.tutorial.rect
+    return (
+        (rect.x + 114, rect.bottom - 37) if name == "Verstanden" else (rect.right - 81, rect.y + 28)
+    )
+
+
+def test_introduction_can_be_played_with_the_mouse(driver: Driver) -> None:
+    scene = PlayScene(driver.game, Run("feierabend", 1, 1))
+    driver.game.switch(scene)
+    driver.frame()
+    tutorial, run = scene.tutorial, scene.run
+    driver.click(hint_button(scene, "Verstanden"))
+    assert tutorial.steps[0].title == "Deine Besatzung"
+    driver.click((110, 126))
+    driver.wait(0.8)
+    assert tutorial.steps[0].title == "Bewegung"
+    goal = run.ship.layout.room_of("medbay")
+    driver.click(tuple(map(int, scene.player_view.room_rect(goal).center)), button=3)
+    driver.wait(0.8)
+    assert tutorial.steps[0].title == "Energie"
+    driver.click(hint_button(scene, "Verstanden"))
+    driver.click(hint_button(scene, "Verstanden"))
+    assert tutorial.steps[0].title == "Los geht's"
+    run._start_fight("pirate_scout")
+    driver.frame()
+    assert tutorial.steps[0].title == "Kampf!"
+    driver.click(hint_button(scene, "Verstanden"))
+    assert tutorial.steps[0].title == "Waffen"
+
+
+@pytest.mark.parametrize("fighting", [False, True])
+def test_introduction_can_be_skipped(driver: Driver, fighting: bool) -> None:
+    scene = PlayScene(driver.game, Run("feierabend", 1, 1))
+    driver.game.switch(scene)
+    if fighting:
+        scene.run._start_fight("pirate_scout")
+    driver.frame()
+    driver.click(hint_button(scene, "Überspringen"))
+    assert scene.tutorial.rect is None
+    assert driver.game.profile.tutorial_done
+
+
 def test_weapon_hits_enemy_after_aiming(driver: Driver) -> None:
     scene = start(driver)
     scene.run._start_fight("pirate_scout")

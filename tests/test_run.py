@@ -2,6 +2,7 @@
 
 import json
 import random
+from collections import Counter
 
 import pytest
 
@@ -9,6 +10,7 @@ from src.core.event_defs import Outcome
 from src.core.profile import Profile
 from src.core.run import EVENTS, Run
 from src.core.shop import buy_item, make_shop, upgrade_system
+from src.core.starmap import generate, open_with_fight
 from src.data.events_fights import FIGHT_INTROS
 from src.data.sectors import SECTORS
 from src.data.ships import ENEMIES, PLAYER_SHIPS
@@ -133,3 +135,51 @@ def test_random_walk_does_not_crash(ship_id: str) -> None:
                 if run.star_map.current != run.star_map.exit
                 else run.star_map.beacon().links[0]
             )
+
+
+def test_event_ids_are_unique() -> None:
+    from src.data import events_fights, events_general, events_species
+
+    tables = [
+        events_general.EVENTS,
+        events_species.EVENTS,
+        events_fights.QUESTS,
+        events_fights.MISC,
+    ]
+    assert len(EVENTS) == sum(len(t) for t in tables)
+
+
+@pytest.mark.parametrize("ship_id", ["feierabend", "leisetreter", "amtsschimmel"])
+def test_campaign_opens_with_an_unavoidable_fight(ship_id: str) -> None:
+    for seed in range(25):
+        first = Run(ship_id, seed=seed)
+        for target in [b.id for b in first.star_map.neighbours() if b.kind != "exit"]:
+            run = Run(ship_id, seed=seed)
+            assert run.jump(target)
+            assert run.view is not None
+            assert len(run.view.choices) == 1
+            run.choose(0)
+            assert run.in_fight
+
+
+def test_opening_fight_keeps_the_mix_of_beacons() -> None:
+    for seed in range(25):
+        plain = generate(SECTORS["suburb"], random.Random(seed))
+        kinds = Counter(b.kind for b in plain.beacons)
+        near = len(plain.neighbours())
+        open_with_fight(plain, random.Random(seed))
+        after = Counter(b.kind for b in plain.beacons)
+        if kinds["fight"] >= near:
+            assert after == kinds
+        assert all(b.hazard for b in plain.beacons if b.kind == "hazard")
+
+
+def test_save_with_a_removed_quest_still_loads() -> None:
+    run = Run("feierabend", seed=3)
+    target = run.star_map.neighbours()[0]
+    target.event, target.kind = "quest_long_gone", "quest_goal"
+    run.pending_quests = ["quest_long_gone_end"]
+    loaded = Run.from_dict(json.loads(json.dumps(run.to_dict())))
+    assert loaded.pending_quests == []
+    assert loaded.jump(target.id)
+    assert loaded.view is not None

@@ -28,17 +28,17 @@ SECTIONS = {
     "crew": "Personal",
 }
 SUPPLIES = (
-    ("fuel", "Espresso", "fuel"),
+    ("fuel", "Treibstoff", "fuel"),
     ("missiles", "Raketen", "missiles"),
     ("parts", "Drohnenteile", "drone_parts"),
 )
 GREETINGS = (
-    "»Anfassen heißt kaufen. Angucken übrigens auch.«",
-    "»Alles Originalteile. Von irgendwas.«",
-    "»Rabatt? Sie sind ja lustig. Nein.«",
-    "»Quittung gibt es nur auf Anfrage und unter Tränen.«",
-    "»Das ist kein Kratzer, das ist Patina.«",
-    "»Heute zwei zum Preis von drei!«",
+    "»Alles aus erster Hand. Die Hand ist auch noch da.«",
+    "»Der Vorbesitzer braucht es nicht mehr. Ich hab nachgesehen.«",
+    "»Rabatt gibt es erst, wenn hier der Stern ausgeht. Also Donnerstag.«",
+    "»Rückgabe nur lebend.«",
+    "»Das ist kein Blut, das ist Patina.«",
+    "»Zahlen Sie heute. Morgen gibt es vielleicht keinen von uns.«",
 )
 
 
@@ -280,7 +280,7 @@ class ShopWindow:
         if not entries:
             theme.text(
                 target,
-                "Du besitzt nichts, was jemand haben wollte. Kopf hoch.",
+                "Du besitzt nichts, was jemand haben wollte. Nieren zählen hier nicht. Noch nicht.",
                 (FRAME.x + 44, FRAME.y + 190),
                 24,
                 theme.MUTED,

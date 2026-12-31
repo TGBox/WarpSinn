@@ -1,15 +1,16 @@
 # WarpSinn
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue?style=flat)
+![Version](https://img.shields.io/badge/version-1.2.0-blue?style=flat)
 
-Ein Weltraum-Roguelike im Geist von FTL, nur mit mehr Bürokratie. Die Zentrale Ordnungsbehörde (ZOB) will das Universum in eine
-ewige Dauerbesprechung zwingen. Du hast das Protokoll, das beweist: Es hätte auch eine E-Mail sein können.
+Ein Weltraum-Roguelike im Geist von FTL, mit viel Galgenhumor. Die Galaxis ist pleite, und die Zentrale Ordnungsbehörde (ZOB)
+wickelt sie Stern für Stern ab. Du hast den Löschbefehl, der beweist: Gemeint war eine andere Galaxis. Billionen Leben, ein Tippfehler.
 
 ## Umfang
 - **8 Sektoren** mit zufälliger Sternenkarte, verfolgender Flotte und einem Endgegner in drei Phasen
-- **Echtzeitkampf mit Pause:** Schilde, Energieverteilung, Feuer, Hüllenbrüche, Sauerstoff, Entern, Hacking, Tarnung, Drohnen, Ohrwürmer
+- **Echtzeitkampf mit Pause:** Schilde, Energieverteilung, Feuer, Hüllenbrüche, Sauerstoff, Entern, Hacking, Tarnung, Drohnen, Gedankenkontrolle
 - **9 Schiffe in je 2 Varianten**, die durch Erfolge freigeschaltet werden, und 8 spielbare Spezies
-- Läden, Aufrüstungen, Erfahrung der Besatzung, Ereignisse mit Spezialantworten, Aufträge
+- Läden, Aufrüstungen, Erfahrung der Besatzung, über 100 Ereignisse mit Spezialantworten, Aufträge
+- 27 Auszeichnungen, die über Reisen hinweg erhalten bleiben
 - 3 Schwierigkeitsgrade, Einführung, Handbuch, Bestenliste und automatisches Speichern
 
 ## Steuerung
@@ -23,7 +24,7 @@ ewige Dauerbesprechung zwingen. Du hast das Protokoll, das beweist: Es hätte au
 | Linksklick, F1 bis F8, Rahmen | Besatzung wählen, Rechtsklick schickt sie los |
 | Enter | Alle zurück auf ihre Posten |
 | Z / X | Türen öffnen / schließen |
-| T, C, H, G, B | Teleporter, Tarnung, Hacking, Ohrwurm, Notbatterie |
+| T, C, H, G, B | Teleporter, Tarnung, Hacking, Gedankenkontrolle, Notbatterie |
 | M, Tab, L | Sternenkarte, Schiff, Laden |
 | F | Zeitraffer außerhalb von Kämpfen |
 | F11, Esc | Vollbild, Menü oder Abbrechen |

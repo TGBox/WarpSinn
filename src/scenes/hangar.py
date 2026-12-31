@@ -25,9 +25,9 @@ if TYPE_CHECKING:
     from src.main import Game
 
 DIFFICULTIES = (
-    ("Praktikant", "Mehr Schrott, sanftere Gegner. Kaffee holen inklusive.", theme.GREEN),
-    ("Sachbearbeiter", "So ist es gedacht. Wie die meisten Formulare.", theme.YELLOW),
-    ("Vorstand", "Wenig Schrott, harte Gegner, kein Mitleid.", theme.RED),
+    ("Schonfrist", "Mehr Schrott, schwächere Gegner. Der Tod drückt ein Auge zu.", theme.GREEN),
+    ("Überlebenskampf", "So ist es gedacht. Die meisten kommen nicht zurück.", theme.YELLOW),
+    ("Himmelfahrt", "Wenig Schrott, harte Gegner, kein Mitleid. Testament empfohlen.", theme.RED),
 )
 
 
@@ -145,7 +145,8 @@ class HangarScene(Scene):
             if self.available:
                 if ui.over(rect):
                     ui.tooltip(
-                        "Umbenennen", ["Klicken für einen besseren Namen. Oder einen schlechteren."]
+                        "Umbenennen",
+                        ["Klicken für einen neuen Namen. Er kommt später auf die Gedenktafel."],
                     )
                 if ui.click(rect):
                     self.field = TextField(name)
@@ -171,9 +172,12 @@ class HangarScene(Scene):
             for i, line in enumerate(theme.wrap("Freischalten: " + definition.unlock, 21, 540)[:2]):
                 theme.text(target, line, (rect.x + 66, rect.y + 13 + i * 26), 21)
         else:
+            lines = theme.wrap(definition.desc, 22, 860)[:3]
+            rect = pygame.Rect(566, 776, 888, 24 + 28 * len(lines))
+            theme.panel(target, rect, theme.INK, theme.LINE, 200, 12)
             y = 786
-            for line in theme.wrap(definition.desc, 22, 860)[:3]:
-                theme.text(target, line, (1010, y), 22, theme.MUTED, "body", "midtop")
+            for line in lines:
+                theme.text(target, line, (1010, y), 22, theme.TEXT, "body", "midtop")
                 y += 28
 
     def _details(self, target: pygame.Surface, ui: UI) -> None:
@@ -273,7 +277,7 @@ class HangarScene(Scene):
             run = Run(self.ship_id, self.difficulty)
             run.ship.name = self.names.get(self.ship_id, run.ship.name)
             run.view = View(
-                INTRO, [opt("Leinen los!", out(""))], "Eine Dienstreise beginnt", "human"
+                INTRO, [opt("Leinen los!", out(""))], "Die letzte Reise beginnt", "human"
             )
             self.app.switch(PlayScene(self.app, run))
         if warn:
