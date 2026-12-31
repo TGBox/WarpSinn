@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from src.core.run import Run
+from src.data.awards import AWARDS, Award
 
 DEFAULT_SETTINGS = {
     "music": 0.55,
@@ -41,6 +42,7 @@ class Profile:
         self.settings: dict[str, Any] = {**DEFAULT_SETTINGS, **data.get("settings", {})}
         self.unlocked: set[str] = {"feierabend", *data.get("unlocked", [])}
         self.scores: list[dict[str, Any]] = data.get("scores", [])
+        self.awards: set[str] = set(data.get("awards", []))
         self.stats: dict[str, int] = data.get("stats", {})
         self.tutorial_done: bool = data.get("tutorial_done", False)
 
@@ -69,6 +71,7 @@ class Profile:
                 "unlocked": sorted(self.unlocked),
                 "scores": self.scores,
                 "stats": self.stats,
+                "awards": sorted(self.awards),
                 "tutorial_done": self.tutorial_done,
             },
         )
@@ -99,9 +102,19 @@ class Profile:
             self.save()
         return fresh
 
+    def honor(self, run: Run) -> list[Award]:
+        """Hands out awards earned in a campaign and returns the new ones."""
+        fresh = [a for a in AWARDS.values() if a.id not in self.awards and a.earned(run)]
+        if fresh:
+            self.awards.update(a.id for a in fresh)
+            run.awards += [a.id for a in fresh]
+            self.save()
+        return fresh
+
     def finish_run(self, run: Run) -> list[str]:
         """Stores score and statistics at the end of a campaign."""
         fresh = self.absorb(run)
+        self.honor(run)
         self.scores.append(
             {
                 "score": run.score,

@@ -76,6 +76,7 @@ class Run:
         self.over: str | None = None  # dead or victory
         self.epilogue = ""
         self.unlocked: list[str] = []
+        self.awards: list[str] = []
         self.sector_choice = False
         self._win_outcome: Outcome | None = None
         self._queued: dict[str, Any] | None = None
@@ -83,6 +84,7 @@ class Run:
         self._enemy_flees = False
         self._reward_factor = 1.0
         self._fight_done = True
+        self._hull_before = self.ship.hull
 
     # ------------------------------------------------------------------- basics
     @property
@@ -108,6 +110,10 @@ class Run:
         base = t.scrap_total + t.ships_destroyed * 20 + t.jumps * 10 + (self.sector_index - 1) * 150
         base += 1000 if self.over == "victory" else 0
         return round(base * (0.75, 1.0, 1.35)[self.difficulty])
+
+    def count(self, key: str) -> None:
+        """Counts something noteworthy for ship unlocks and awards."""
+        self.tally.extra[key] = self.tally.extra.get(key, 0) + 1
 
     # ------------------------------------------------------------------- travel
     def jump(self, beacon_id: int) -> bool:
@@ -136,6 +142,8 @@ class Run:
         """Waits at a beacon while the fleet closes in. Used when fuel has run out."""
         if self.in_fight or self.view or self.over:
             return
+        if self.ship.res.fuel <= 0:
+            self.count("stranded")
         if self.sector.kind == "final":
             self._move_boss()
         else:
@@ -295,6 +303,8 @@ class Run:
         choice = self.view.choices[index]
         if not self.meets(choice.req):
             return
+        if self.is_special(choice):
+            self.count("special")
         outcome = self.rng.choices(choice.outcomes, [o.weight for o in choice.outcomes])[0]
         title, portrait = self.view.title, self.view.portrait
         self.view = None
@@ -619,6 +629,7 @@ class Run:
         self._surrender_done = False
         self._enemy_flees = False
         self._fight_done = False
+        self._hull_before = self.ship.hull
 
     def update(self, dt: float) -> None:
         """Advances the simulation in real time."""
@@ -737,8 +748,16 @@ class Run:
         self.ship.situation_bark("win")
         if result == "crew_dead":
             self.tally.crews_killed += 1
-        if burning:
-            self.tally.extra["burning_win"] = 1
+        for key, happened in (
+            ("burning_win", burning),
+            ("low_hull_win", 0 < self.ship.hull <= 3),
+            ("clean_win", self.ship.hull >= self._hull_before),
+            ("quick_win", self.battle.time < 20),
+            ("solo_win", len(self.ship.own_crew) == 1),
+            ("fleet_win", self._reward_factor == 0.0),
+        ):
+            if happened:
+                self.count(key)
         self._check_unlocks()
         if self.boss_active:
             self._boss_defeated()
@@ -984,6 +1003,7 @@ class Run:
             "path": self.sector_path,
             "map": self.star_map.to_dict(),
             "tally": self.tally.__dict__,
+            "awards": self.awards,
             "seen": sorted(self.seen),
             "quests": self.pending_quests,
             "cargo": self.cargo,
@@ -1039,6 +1059,7 @@ class Run:
         )
         run.star_map = StarMap.from_dict(data["map"])
         run.tally = Tally(**data["tally"])
+        run.awards = data.get("awards", [])
         run.seen, run.pending_quests, run.cargo = set(data["seen"]), data["quests"], data["cargo"]
         run.boss_phase, run.boss_at, run.boss_siege, run.boss_clock = data["boss"]
         run.unlocked = data["unlocked"]
