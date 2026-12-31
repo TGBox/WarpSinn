@@ -1,5 +1,16 @@
 # Changelog
 
+## SemVer v1.2.0
+
+- Neuer Ton: abgedreht, aber düster und im Weltraum zu Hause. Alle Ereignisse, Aufträge, Sprüche, Namen und Beschreibungen sind neu geschrieben
+- Neue Geschichte: Die ZOB löscht wegen eines Tippfehlers die falsche Galaxis. Endgegner ist das Flaggschiff »Die Endabrechnung«
+- Treibstoff statt Espresso, samt neuem Symbol
+- Die erste Begegnung einer Reise ist immer ein Kampf
+- Neue Figuren: Schrottlinge, Basaltlinge und Leerlinge ersetzen Toastoide, Knödeloide und Saugoide. Lumenauten und Paragrafianer sehen neu aus
+- Schiffe von Basaltlingen und Paragrafianern neu eingefärbt, neue Rumpfaufschriften
+- Schiffsbeschreibung im Hangar ist auch vor hellen Planeten lesbar, Auszeichnungen passen auf die Ergebnisseite
+- Alte Spielstände laden weiter. Begonnene Aufträge, die es nicht mehr gibt, entfallen
+
 ## SemVer v1.1.1
 
 - »Verstanden« und »Überspringen« in der Einführung reagieren wieder auf Klicks
