@@ -86,15 +86,33 @@ def extras(style: str, w: float, h: float, rng: np.random.Generator) -> list[tup
 
     if style == "feierabend":
         both([(w * 0.15, 0.6), (w * 0.05, -1.7), (w * 0.22, -1.7), (w * 0.55, 0.4)])
-        items.append(("poly", [(w - 1.6, c - 1.7), (w + 1.7, c - 0.35), (w + 1.7, c + 0.35), (w - 1.6, c + 1.7)], 255))
+        items.append(
+            (
+                "poly",
+                [(w - 1.6, c - 1.7), (w + 1.7, c - 0.35), (w + 1.7, c + 0.35), (w - 1.6, c + 1.7)],
+                255,
+            )
+        )
         pods(1.2, 3)
     elif style == "toast":
         items.append(("rect", [(-0.7, -0.6), (w - 1.2, h + 0.6)], 255))
         items.append(("rect", [(w - 2, c - 1.6), (w + 0.9, c + 1.6)], 255))
         pods(0.9, 1)
     elif style == "crab":
-        both([(w * 0.45, 1.0), (w * 0.6, -1.5), (w * 0.86, -2.2), (w + 1.9, -1.2), (w + 2.2, 0.2),
-              (w + 0.7, -0.7), (w + 1.6, 0.9), (w + 0.2, 1.1), (w * 0.8, 0.2), (w * 0.62, 1.4)])
+        both(
+            [
+                (w * 0.45, 1.0),
+                (w * 0.6, -1.5),
+                (w * 0.86, -2.2),
+                (w + 1.9, -1.2),
+                (w + 2.2, 0.2),
+                (w + 0.7, -0.7),
+                (w + 1.6, 0.9),
+                (w + 0.2, 1.1),
+                (w * 0.8, 0.2),
+                (w * 0.62, 1.4),
+            ]
+        )
         both([(w * 0.12, 1), (-0.8, -1.4), (-1.6, -1.6), (-0.4, 0.8), (w * 0.05, 2)])
         both([(w * 0.3, 1), (w * 0.2, -1.5), (w * 0.14, -1.9), (w * 0.17, 1)])
         items.append(("oval", [(-0.9, c - h * 0.42), (w + 0.6, c + h * 0.42)], 255))
@@ -119,11 +137,27 @@ def extras(style: str, w: float, h: float, rng: np.random.Generator) -> list[tup
             x, y = w / 2 + np.cos(a) * w * 0.47, c + np.sin(a) * h * 0.46
             items.append(("oval", [(x - r, y - r), (x + r, y + r)], 255))
         for x in (0.2, 0.42, 0.65):
-            items.append(("rect", [(w * x - 0.28, h - 1), (w * x + 0.28, h + rng.uniform(1.0, 2.1))], 255))
+            items.append(
+                ("rect", [(w * x - 0.28, h - 1), (w * x + 0.28, h + rng.uniform(1.0, 2.1))], 255)
+            )
     elif style == "vacuum":
         items.append(("rect", [(-1.0, c - h * 0.36), (w - 1, c + h * 0.36)], 255))
-        items.append(("poly", [(w - 1.6, c - 0.9), (w + 0.6, c - 0.9), (w + 2.1, c - 2.3), (w + 2.5, c - 2.3),
-                               (w + 2.5, c + 2.3), (w + 2.1, c + 2.3), (w + 0.6, c + 0.9), (w - 1.6, c + 0.9)], 255))
+        items.append(
+            (
+                "poly",
+                [
+                    (w - 1.6, c - 0.9),
+                    (w + 0.6, c - 0.9),
+                    (w + 2.1, c - 2.3),
+                    (w + 2.5, c - 2.3),
+                    (w + 2.5, c + 2.3),
+                    (w + 2.1, c + 2.3),
+                    (w + 0.6, c + 0.9),
+                    (w - 1.6, c + 0.9),
+                ],
+                255,
+            )
+        )
         items.append(("oval", [(-1.9, c - 1.9), (1.9, c + 1.9)], 255))
         pods(1.0, 2)
     elif style == "clerk":
@@ -134,12 +168,37 @@ def extras(style: str, w: float, h: float, rng: np.random.Generator) -> list[tup
         items.append(("rect", [(-0.8, -0.35), (w - 1.6, h + 0.35)], 255))
         items.append(("rect", [(w - 2, c - 1.4), (w + 0.8, c + 1.4)], 255))
     elif style == "stealth":
-        items.append(("poly", [(-1.4, -1.6), (w * 0.45, -0.5), (w + 2.4, c - 0.1), (w + 2.4, c + 0.1),
-                               (w * 0.45, h + 0.5), (-1.4, h + 1.6), (0.3, c)], 255))
+        items.append(
+            (
+                "poly",
+                [
+                    (-1.4, -1.6),
+                    (w * 0.45, -0.5),
+                    (w + 2.4, c - 0.1),
+                    (w + 2.4, c + 0.1),
+                    (w * 0.45, h + 0.5),
+                    (-1.4, h + 1.6),
+                    (0.3, c),
+                ],
+                255,
+            )
+        )
     elif style in ("zob", "boss"):
         out = 1.0 if style == "zob" else 1.6
-        items.append(("poly", [(-0.8, 0.4), (w * 0.7, -0.4), (w + 0.9, c - 1.1), (w + 0.9, c + 1.1),
-                               (w * 0.7, h + 0.4), (-0.8, h - 0.4)], 255))
+        items.append(
+            (
+                "poly",
+                [
+                    (-0.8, 0.4),
+                    (w * 0.7, -0.4),
+                    (w + 0.9, c - 1.1),
+                    (w + 0.9, c + 1.1),
+                    (w * 0.7, h + 0.4),
+                    (-0.8, h - 0.4),
+                ],
+                255,
+            )
+        )
         both([(w * 0.1, 0.5), (w * 0.1, -out), (w * 0.38, -out), (w * 0.5, 0.5)])
         pods(1.1, 2)
         if style == "boss":
@@ -147,31 +206,62 @@ def extras(style: str, w: float, h: float, rng: np.random.Generator) -> list[tup
             items.append(("rect", [(w - 1, c - 0.5), (w + 2.2, c + 0.5)], 255))
     elif style == "pirate":
         both([(w * 0.5, 0.8), (w * 0.35, -1.6), (w * 0.62, -1.2), (w * 0.8, 0.6)])
-        items.append(("poly", [(w - 2, c - 1.2), (w + 0.8, c - 0.9), (w + 2.3, c - 0.15), (w + 2.3, c + 0.1),
-                               (w + 0.5, c + 1.3), (w - 2, c + 1.4)], 255))
+        items.append(
+            (
+                "poly",
+                [
+                    (w - 2, c - 1.2),
+                    (w + 0.8, c - 0.9),
+                    (w + 2.3, c - 0.15),
+                    (w + 2.3, c + 0.1),
+                    (w + 0.5, c + 1.3),
+                    (w - 2, c + 1.4),
+                ],
+                255,
+            )
+        )
         items.append(("rect", [(-1.5, 0.3), (1.8, 1.3)], 255))
         items.append(("rect", [(-0.9, h - 1.6), (1.8, h - 0.5)], 255))
     elif style == "auto":
-        items.append(("poly", [(-0.6, c - 1.4), (w * 0.3, -0.8), (w * 0.8, -0.8), (w + 1.2, c), (w * 0.8, h + 0.8),
-                               (w * 0.3, h + 0.8), (-0.6, c + 1.4)], 255))
+        items.append(
+            (
+                "poly",
+                [
+                    (-0.6, c - 1.4),
+                    (w * 0.3, -0.8),
+                    (w * 0.8, -0.8),
+                    (w + 1.2, c),
+                    (w * 0.8, h + 0.8),
+                    (w * 0.3, h + 0.8),
+                    (-0.6, c + 1.4),
+                ],
+                255,
+            )
+        )
         both([(w * 0.35, 0), (w * 0.2, -2.0), (w * 0.32, -2.0), (w * 0.6, 0)])
     return items
 
 
-def fractal(shape: tuple[int, int], rng: np.random.Generator, base: int, octaves: int = 4) -> np.ndarray:
+def fractal(
+    shape: tuple[int, int], rng: np.random.Generator, base: int, octaves: int = 4
+) -> np.ndarray:
     total = np.zeros(shape, np.float32)
     weight, norm = 1.0, 0.0
     for i in range(octaves):
         cells = (max(2, shape[0] // base * 2**i), max(2, shape[1] // base * 2**i))
         noise = rng.random((cells[0] + 1, cells[1] + 1)).astype(np.float32)
-        layer = Image.fromarray((noise * 255).astype(np.uint8)).resize((shape[1], shape[0]), Image.BICUBIC)
+        layer = Image.fromarray((noise * 255).astype(np.uint8)).resize(
+            (shape[1], shape[0]), Image.BICUBIC
+        )
         total += np.asarray(layer, np.float32) / 255 * weight
         norm += weight
         weight *= 0.5
     return total / norm
 
 
-def panel_lines(shape: tuple[int, int], rng: np.random.Generator, size: int) -> tuple[np.ndarray, np.ndarray]:
+def panel_lines(
+    shape: tuple[int, int], rng: np.random.Generator, size: int
+) -> tuple[np.ndarray, np.ndarray]:
     """Random rectangular plating: returns line mask and a tone per plate."""
     image = Image.new("L", (shape[1], shape[0]), 128)
     lines = Image.new("L", (shape[1], shape[0]), 0)
@@ -203,8 +293,12 @@ def render(ship_id: str, style: str, plan: tuple[str, ...]) -> Image.Image:
     canvas = Canvas(layout.width, layout.height)
     w, h = layout.width, layout.height
     unit = canvas.scale
-    rooms = canvas.shapes([("poly", [(r.x, r.y), (r.x + r.w, r.y), (r.x + r.w, r.y + r.h), (r.x, r.y + r.h)], 255)
-                           for r in layout.rooms])
+    rooms = canvas.shapes(
+        [
+            ("poly", [(r.x, r.y), (r.x + r.w, r.y), (r.x + r.w, r.y + r.h), (r.x, r.y + r.h)], 255)
+            for r in layout.rooms
+        ]
+    )
     addons = canvas.shapes(extras(style, w, h, rng))
     base_color, second, accent, bevel, gloss = STYLES[style]
 
@@ -216,7 +310,9 @@ def render(ship_id: str, style: str, plan: tuple[str, ...]) -> Image.Image:
     closed = ndi.distance_transform_edt(closed) > unit * 0.8 / 4
     closed = np.asarray(Image.fromarray(closed).resize((solid.shape[1], solid.shape[0])))
     solid = solid | closed
-    smooth = {"slime": 0.3, "dumpling": 0.25, "lumen": 0.16, "crab": 0.13, "vacuum": 0.1}.get(style, 0.06)
+    smooth = {"slime": 0.3, "dumpling": 0.25, "lumen": 0.16, "crab": 0.13, "vacuum": 0.1}.get(
+        style, 0.06
+    )
     soft = ndi.gaussian_filter(solid.astype(np.float32), unit * smooth)
     solid = soft > 0.5
 
@@ -244,7 +340,7 @@ def render(ship_id: str, style: str, plan: tuple[str, ...]) -> Image.Image:
 
     color = np.empty((*shape, 3), np.float32)
     color[:] = base_color
-    yy, xx = np.mgrid[0:shape[0], 0:shape[1]].astype(np.float32)
+    yy, xx = np.mgrid[0 : shape[0], 0 : shape[1]].astype(np.float32)
     cx, cy = xx / unit - MARGIN, yy / unit - MARGIN
     mid = h / 2
 
@@ -268,7 +364,10 @@ def render(ship_id: str, style: str, plan: tuple[str, ...]) -> Image.Image:
         paint((cx < w * 0.3) & (np.abs(cy - mid) > mid + 0.9), accent, 0.95)
     elif style == "toast":
         for x in (0.2, 0.45, 0.7):
-            paint((np.abs(cx - w * x) < w * 0.09) & (np.abs(np.abs(cy - mid) - mid - 0.28) < 0.1), (40, 30, 28))
+            paint(
+                (np.abs(cx - w * x) < w * 0.09) & (np.abs(np.abs(cy - mid) - mid - 0.28) < 0.1),
+                (40, 30, 28),
+            )
         paint(np.abs(cx - (w - 1.3)) < 0.12, accent, 0.9)
         paint(cx < -0.35, accent, 0.8)
     elif style == "crab":
@@ -309,7 +408,7 @@ def render(ship_id: str, style: str, plan: tuple[str, ...]) -> Image.Image:
         color += (highlight * 16)[..., None]
     color *= (0.90 + noise * 0.22)[..., None]
     # Grime near the stern and scratches
-    color *= (1 - np.clip(1.4 - cx, 0, 2)[..., None] * 0.13)
+    color *= 1 - np.clip(1.4 - cx, 0, 2)[..., None] * 0.13
     ambient = 0.34
     shade = ambient + diffuse * 0.98
     lit = color * shade[..., None]
@@ -329,22 +428,48 @@ def render(ship_id: str, style: str, plan: tuple[str, ...]) -> Image.Image:
     return image.resize((image.width // SS, image.height // SS), Image.LANCZOS)
 
 
-def decorate(image: Image.Image, canvas: Canvas, style: str, ship_id: str, accent: Color, free: np.ndarray,
-             rng: np.random.Generator) -> None:
+def decorate(
+    image: Image.Image,
+    canvas: Canvas,
+    style: str,
+    ship_id: str,
+    accent: Color,
+    free: np.ndarray,
+    rng: np.random.Generator,
+) -> None:
     """Adds windows, nozzles, greebles and lettering."""
     draw = ImageDraw.Draw(image, "RGBA")
     unit, w, h = canvas.scale, canvas.w, canvas.h
-    font = ImageFont.truetype(str(ROOT / "assets/fonts/ChakraPetch-Bold.ttf"), int(unit * 0.5))
-    text = {"zob": "ZOB", "boss": "TOP 1", "feierabend": "FEIERABEND", "clerk": "§ 27b", "toast": "3000",
-            "pirate": "HARR", "vacuum": "SAUG", "auto": "24/7"}.get(style)
+    text = {
+        "zob": "ZOB",
+        "boss": "TOP 1",
+        "feierabend": "FEIERABEND",
+        "clerk": "§ 27b",
+        "toast": "3000",
+        "pirate": "HARR",
+        "vacuum": "SAUG",
+        "auto": "24/7",
+    }.get(style)
     if text:
-        # Find the widest free strip for the lettering.
-        box = font.getbbox(text)
-        tw, th = box[2] - box[0], box[3] - box[1]
-        integral = np.pad(np.cumsum(np.cumsum(free.astype(np.int32), 0), 1), ((1, 0), (1, 0)))
-        area = (integral[th:, tw:] - integral[:-th, tw:] - integral[th:, :-tw] + integral[:-th, :-tw]) / (tw * th)
-        y, x = np.unravel_index(int(np.argmax(area)), area.shape)
-        if area[y, x] > 0.86:
+        # Shrink the lettering until it fits completely on a free strip of the hull.
+        roomy = ndi.distance_transform_edt(free) > unit * 0.12
+        integral = np.pad(np.cumsum(np.cumsum(roomy.astype(np.int32), 0), 1), ((1, 0), (1, 0)))
+        for size in (0.5, 0.42, 0.35, 0.29, 0.24):
+            font = ImageFont.truetype(
+                str(ROOT / "assets/fonts/ChakraPetch-Bold.ttf"), int(unit * size)
+            )
+            box = font.getbbox(text)
+            tw, th = box[2] - box[0], box[3] - box[1]
+            area = (
+                integral[th:, tw:]
+                - integral[:-th, tw:]
+                - integral[th:, :-tw]
+                + integral[:-th, :-tw]
+            ) / (tw * th)
+            y, x = np.unravel_index(int(np.argmax(area)), area.shape)
+            if area[y, x] > 0.995:
+                break
+        if area[y, x] > 0.97:
             ink = (30, 32, 40, 190) if style not in ("boss", "auto") else (*accent, 220)
             label = Image.new("RGBA", (tw + 4, th + 4))
             ImageDraw.Draw(label).text((-box[0], -box[1]), text, font=font, fill=ink)
@@ -355,25 +480,41 @@ def decorate(image: Image.Image, canvas: Canvas, style: str, ship_id: str, accen
             free[max(0, y - 8) : y + th + 8, max(0, x - 8) : x + tw + 8] = False
     inner = ndi.distance_transform_edt(free) / unit
     spots = np.argwhere(inner > 0.21)
-    glow = {"lumen": (255, 240, 150), "slime": (150, 255, 180), "auto": (255, 90, 80), "stealth": (120, 220, 255),
-            "crab": (255, 210, 140)}.get(style, (255, 226, 160))
+    glow = {
+        "lumen": (255, 240, 150),
+        "slime": (150, 255, 180),
+        "auto": (255, 90, 80),
+        "stealth": (120, 220, 255),
+        "crab": (255, 210, 140),
+    }.get(style, (255, 226, 160))
     if len(spots):
         for _ in range(26 if style != "boss" else 60):
             y, x = spots[rng.integers(len(spots))]
             if style in ("slime", "dumpling", "lumen"):
                 r = rng.uniform(0.05, 0.11) * unit
                 draw.ellipse([x - r, y - r, x + r, y + r], fill=(*glow, 255))
-                draw.ellipse([x - r * 0.6, y - r * 0.7, x - r * 0.1, y - r * 0.2], fill=(255, 255, 255, 230))
+                draw.ellipse(
+                    [x - r * 0.6, y - r * 0.7, x - r * 0.1, y - r * 0.2], fill=(255, 255, 255, 230)
+                )
             elif rng.random() < 0.6:
                 ww, hh = 0.085 * unit, 0.05 * unit
                 for i in range(int(rng.integers(1, 4))):
                     xx = x + i * ww * 2.4
-                    draw.rounded_rectangle([xx - ww - 3, y - hh - 3, xx + ww + 3, y + hh + 3], 5, fill=(20, 24, 32, 200))
+                    draw.rounded_rectangle(
+                        [xx - ww - 3, y - hh - 3, xx + ww + 3, y + hh + 3],
+                        5,
+                        fill=(20, 24, 32, 200),
+                    )
                     draw.rounded_rectangle([xx - ww, y - hh, xx + ww, y + hh], 4, fill=(*glow, 235))
             else:
                 ww, hh = rng.uniform(0.08, 0.2) * unit, rng.uniform(0.06, 0.13) * unit
                 draw.rectangle([x - ww + 3, y - hh + 4, x + ww + 3, y + hh + 4], fill=(0, 0, 0, 90))
-                draw.rectangle([x - ww, y - hh, x + ww, y + hh], fill=(120, 126, 136, 255), outline=(50, 54, 62, 255), width=2)
+                draw.rectangle(
+                    [x - ww, y - hh, x + ww, y + hh],
+                    fill=(120, 126, 136, 255),
+                    outline=(50, 54, 62, 255),
+                    width=2,
+                )
                 for k in range(3):
                     gx = x - ww + (k + 0.7) * ww * 0.6
                     draw.line([gx, y - hh + 4, gx, y + hh - 4], fill=(60, 64, 72, 255), width=3)
@@ -385,21 +526,40 @@ def decorate(image: Image.Image, canvas: Canvas, style: str, ship_id: str, accen
         if len(filled):
             x = filled[0]
             r = 0.34 * unit
-            draw.rounded_rectangle([x - 0.24 * unit, row - r, x + 0.22 * unit, row + r], 8, fill=(44, 48, 58, 255),
-                                   outline=(110, 118, 132, 255), width=3)
-            draw.rounded_rectangle([x - 0.24 * unit, row - r * 0.68, x - 0.08 * unit, row + r * 0.68], 5,
-                                   fill=(120, 210, 255, 255))
+            draw.rounded_rectangle(
+                [x - 0.24 * unit, row - r, x + 0.22 * unit, row + r],
+                8,
+                fill=(44, 48, 58, 255),
+                outline=(110, 118, 132, 255),
+                width=3,
+            )
+            draw.rounded_rectangle(
+                [x - 0.24 * unit, row - r * 0.68, x - 0.08 * unit, row + r * 0.68],
+                5,
+                fill=(120, 210, 255, 255),
+            )
     if style == "crab":  # googly eyes on stalks
         for sy in (-1, 1):
             x, y = canvas.px([(w + 0.55, h / 2 + sy * 1.15)])[0]
             r = 0.42 * unit
-            draw.ellipse([x - r, y - r, x + r, y + r], fill=(250, 250, 245, 255), outline=(60, 20, 20, 255), width=5)
-            draw.ellipse([x - r * 0.1, y - r * 0.45, x + r * 0.75, y + r * 0.45], fill=(20, 16, 20, 255))
-            draw.ellipse([x + r * 0.05, y - r * 0.35, x + r * 0.3, y - r * 0.1], fill=(255, 255, 255, 255))
+            draw.ellipse(
+                [x - r, y - r, x + r, y + r],
+                fill=(250, 250, 245, 255),
+                outline=(60, 20, 20, 255),
+                width=5,
+            )
+            draw.ellipse(
+                [x - r * 0.1, y - r * 0.45, x + r * 0.75, y + r * 0.45], fill=(20, 16, 20, 255)
+            )
+            draw.ellipse(
+                [x + r * 0.05, y - r * 0.35, x + r * 0.3, y - r * 0.1], fill=(255, 255, 255, 255)
+            )
     if style == "auto":
         x, y = canvas.px([(w + 0.25, h / 2)])[0]
         for r, a in ((0.5, 60), (0.36, 120), (0.22, 255)):
-            draw.ellipse([x - r * unit, y - r * unit, x + r * unit, y + r * unit], fill=(255, 70, 60, a))
+            draw.ellipse(
+                [x - r * unit, y - r * unit, x + r * unit, y + r * unit], fill=(255, 70, 60, a)
+            )
 
 
 def nozzle_rows(w: float, h: float, style: str) -> list[float]:
@@ -411,7 +571,9 @@ def nozzle_rows(w: float, h: float, style: str) -> list[float]:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     wanted = set(sys.argv[1:])
-    ships = [s for s in [*PLAYER_SHIPS.values(), *ENEMIES.values(), BOSS] if not s.id.endswith("_b")]
+    ships = [
+        s for s in [*PLAYER_SHIPS.values(), *ENEMIES.values(), BOSS] if not s.id.endswith("_b")
+    ]
     jobs = [(s.id, s.style, s.layout) for s in ships if not wanted or s.id in wanted]
     with ProcessPoolExecutor(4) as pool:
         for name in pool.map(save, jobs):
