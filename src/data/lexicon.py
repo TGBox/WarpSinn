@@ -170,6 +170,8 @@ CONTEXT = {
     "recruit_wreck": "Im Wrack gibt es noch eine Luftblase, und darin sitzt jemand seit elf Tagen. Wer so lange durchhält, ist als Besatzung nicht die schlechteste Wahl.",
     "recruit_deserters": "Die Randwelten brauchen dringend Leute für den Kampf gegen die ZOB und nehmen es mit der Tauglichkeit nicht genau. Ein Bewerber ist verstorben, hat aber seine Papiere beisammen.",
     "recruit_auction": "Wer seine Schulden nicht bezahlt, wird mitsamt Mannschaft gepfändet. Die Paragrafianer versteigern dann alles einzeln. Gekaufte Leute sind frei und bleiben meistens aus Dankbarkeit.",
+    "slaver_market": "Seit die ZOB Welten löscht, treiben überall Leute ohne Heimat und ohne Papiere herum. Sklavenhändler sammeln sie ein. Du kannst Gefangene freikaufen, eigene Leute verkaufen oder das Schiff angreifen. Wer die Besatzung ausschaltet, statt das Schiff zu sprengen, rettet mehr Gefangene.",
+    "slaver_convoy": "Im Laderaum sitzen Gefangene, die jemand verkaufen will. Nach einem Sieg kannst du sie befreien. Wer die Besatzung ausschaltet, statt das Schiff zu sprengen, rettet mehr von ihnen.",
     "recruit_cryo": "Früher fror man Fachleute ein, bis man sie brauchte. Dann wurde die Firma abgewickelt, und die Kapsel trieb davon. Wer drin liegt und ob er gute Laune hat, zeigt sich beim Auftauen.",
     # species
     "toast_wedding": "Schrottlinge bauen sich aus fremden Teilen zusammen. Ein eigenes Bauteil herzugeben ist ihr größter Liebesbeweis. Falls dabei etwas ausfällt, muss schnell jemand löten.",

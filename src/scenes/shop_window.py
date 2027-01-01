@@ -206,6 +206,9 @@ class ShopWindow:
                     enabled=run.ship.res.scrap >= cost,
                     sound="click",
                 ):
+                    if kind == "crew" and len(run.ship.own_crew) >= trade.MAX_CREW:
+                        self._done(ui, run.buy_recruit(index))  # asks who has to leave
+                        continue
                     problem = trade.buy_item(run.ship, run.cargo, shop, index, run.rng)
                     self._done(ui, problem)
                     if not problem and kind == "crew":

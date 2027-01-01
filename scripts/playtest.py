@@ -12,7 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 from typing import Any
 
 from src.core import shop as trade
-from src.core.run import Run
+from src.core.run import Run, View
 from src.core.ship import Weapon
 from src.core.starmap import Beacon
 from src.data.ships import HANGAR_ORDER, PLAYER_SHIPS
@@ -45,6 +45,11 @@ def rate(gun: WeaponDef) -> float:
     factor = {"laser": 1.0, "flak": 0.9, "ion": 0.5, "beam": 1.6, "missile": 0.6}[gun.kind]
     worth = max(gun.damage, 0.8) * gun.shots * max(1, gun.charges)
     return factor * worth / gun.cooldown / gun.power**0.6
+
+
+def view_asks_for_bed(view: View) -> bool:
+    """The bot keeps its crew when somebody new would replace a member."""
+    return any("refuse" in o.effects for c in view.choices for o in c.outcomes)
 
 
 class Bot:
@@ -90,7 +95,14 @@ class Bot:
         run = self.run
         while run.view and not run.over:
             choices = run.view.choices
-            allowed = [i for i, c in enumerate(choices) if run.meets(c.req)]
+            allowed = [
+                i
+                for i, c in enumerate(choices)
+                if run.meets(c.req) and not any("slaver" in o.effects for o in c.outcomes)
+            ]  # haggling with slave traders could go on forever
+            if view_asks_for_bed(run.view):
+                run.choose(len(choices) - 1)
+                continue
             special = [i for i in allowed if run.is_special(choices[i])]
             run.choose((special or allowed)[0] if special or allowed else 0)
 

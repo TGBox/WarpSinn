@@ -1530,6 +1530,62 @@ EVENTS = [
         portrait="clerk",
     ),
     Event(
+        "slaver_market",
+        "Ein Sklavenhändler gleitet längsseits. Seine Fracht atmet. »Kaufen, verkaufen, ich urteile nicht«, sagt er. "
+        "»Das überlasse ich dem, was nach dem Tod kommt. Bisher kam nichts.«",
+        (
+            opt("Jemanden freikaufen.", out("", slaver="buy")),
+            opt("Jemanden aus der Besatzung verkaufen.", out("", slaver="sell")),
+            opt(
+                "Angreifen und die Zellen öffnen.",
+                out(
+                    "»Die Ware schießt zurück?«, fragt der Händler. Nein. Du.",
+                    fight="slaver",
+                    win=out(
+                        "Der Händler hat jetzt selbst keine Papiere mehr und keinen Puls. Ihr brecht die Zellen auf.",
+                        scrap="med",
+                        liberate=True,
+                    ),
+                ),
+            ),
+            leave("Wegfliegen und dabei nicht in die Fenster sehen."),
+        ),
+        sectors=(2, 7),
+        weight=1.2,
+        portrait="crab",
+        title="Sklavenhändler",
+    ),
+    Event(
+        "slaver_convoy",
+        "Ein Notruf, geklopft statt gesprochen: Er kommt aus dem Laderaum eines Sklavenschiffs. Der Kapitän entschuldigt "
+        "sich für den Lärm. »Die Ware ist heute unruhig. Interesse?«",
+        (
+            opt(
+                "Angreifen und die Zellen öffnen.",
+                out(
+                    "»Die Ware schießt zurück?«, fragt der Händler. Nein. Du.",
+                    fight="slaver",
+                    win=out(
+                        "Der Händler hat jetzt selbst keine Papiere mehr und keinen Puls. Ihr brecht die Zellen auf.",
+                        scrap="med",
+                        liberate=True,
+                    ),
+                ),
+            ),
+            opt("Mit dem Kapitän verhandeln.", out("", slaver="buy")),
+            opt("Auch etwas zu verkaufen haben.", out("", slaver="sell")),
+            leave(
+                "Den Funk leiser drehen.",
+                "Das Klopfen hört nach einer Weile auf. Das ist das Schlimmste daran.",
+            ),
+        ),
+        kind="distress",
+        sectors=(2, 7),
+        weight=0.9,
+        portrait="human",
+        title="Klopfzeichen",
+    ),
+    Event(
         "recruit_cryo",
         "Eine Kühlkapsel treibt vorbei. Auf dem Etikett steht: »Experte. Nur im Notfall auftauen. Fachgebiet: siehe "
         "Rückseite.« Die Rückseite fehlt.",
