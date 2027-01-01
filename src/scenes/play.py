@@ -15,7 +15,7 @@ from src.core.run import Run
 from src.core.ship import Notice
 from src.data.sectors import HAZARD_TEXT
 from src.data.ships import PLAYER_SHIPS
-from src.data.systems import SHIELD_HINT
+from src.data.systems import GUN_CREW_HINT, ODD_BAR_HINT, SHIELD_HINT
 from src.scenes.base import Scene
 from src.scenes.event_window import EventWindow
 from src.scenes.hud import Hud
@@ -1089,7 +1089,13 @@ class PlayScene(Scene):
                 else [f"Stufe {system.level}"]
             )
             if system.id == "shields" and ship.side == "player":
-                lines.append("+" + SHIELD_HINT)
+                lines += ["+" + SHIELD_HINT, "+" + ODD_BAR_HINT]
+            if system.id == "weapons" and ship.side == "player":
+                lines.append("+" + GUN_CREW_HINT)
+                if ship.gun_crew_bonus:
+                    lines.append(
+                        f"+Helfer laden gerade {ship.gun_crew_bonus * 100:.0f} % schneller"
+                    )
         if ship.side == "player":
             lines.append(f"Sauerstoff: {room.oxygen:.0f} %")
         if room.fires:

@@ -10,7 +10,7 @@ import pygame
 from src.core.crew import Crew
 from src.core.ship import Drone, System, Weapon
 from src.data.species import SKILLS
-from src.data.systems import EVASION, MAIN_SYSTEMS, SHIELD_HINT, SUBSYSTEMS
+from src.data.systems import EVASION, MAIN_SYSTEMS, ODD_BAR_HINT, SHIELD_HINT, SUBSYSTEMS
 from src.data.weapons import stats_text
 from src.ui import theme
 from src.ui.assets import crew_frame, icon, scaled
@@ -124,6 +124,7 @@ class Hud:
                     "Jede Schicht fängt einen Schuss ab und lädt nach.",
                     "Raketen und Bomben ignorieren sie.",
                     "+" + SHIELD_HINT,
+                    "+" + ODD_BAR_HINT,
                 ],
             )
 
@@ -346,7 +347,6 @@ class Hud:
         skills = [f"{SKILLS[s]} {member.level(s)}" for s in SKILLS if member.level(s)]
         if skills:
             lines.append("Erfahrung: " + ", ".join(skills))
-        lines.append("Umbenennen: »Schiff« (Tab), »Besatzung«")
         return lines
 
     # ------------------------------------------------------------------- power

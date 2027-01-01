@@ -64,7 +64,7 @@ PAGES = (
                 (
                     "Jede Schicht schluckt einen Schuss. Erst mit vielen kleinen Schüssen die Schilde leeren, dann mit Strahl oder Laser "
                     "nachlegen. Raketen und Bomben gehen durch, kosten aber Munition. Ionen legen Systeme vorübergehend lahm. "
-                    "Jede weitere Person an deinen Schilden gibt eine Schicht dazu, höchstens eine pro Energie."
+                    "Jede weitere Person an deinen Schilden gibt eine Schicht dazu, höchstens eine pro Energie. Eine einzelne überzählige Energie lädt schneller."
                 ),
             ),
             ("Pause", "Leertaste. Du kannst in der Pause alles befehlen. Nutze sie schamlos."),

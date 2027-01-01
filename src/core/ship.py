@@ -21,6 +21,9 @@ FIRE_DPS = 2.2
 SUFFOCATION_DPS = 6.4
 MEDBAY_HPS = (0.0, 6.0, 12.0, 18.0)
 BATTERY_SECONDS = 30.0
+ODD_BAR_BONUS = 0.2  # shield recharge from a bar that is not enough for a layer
+GUN_CREW_BONUS = 0.1  # weapon charging per helper
+MAX_GUN_HELPERS = 3
 MANNABLE = ("pilot", "engines", "shields", "weapons")
 
 
@@ -95,10 +98,10 @@ class Weapon:
     stored: int = 0
     autofire: bool = False
     target_room: int | None = None
+    target_point: tuple[float, float] | None = None  # exact spot, None aims at the room center
     beam: tuple[tuple[float, float], tuple[float, float]] | None = None
     chain: int = 0
     recoil: float = 0.0
-    target_point: tuple[float, float] | None = None  # exact spot, None aims at the room center
     room: str | None = None  # boss artillery room that must be intact
     cut: bool = False  # switched off by damage, returns after the repair
 
@@ -110,12 +113,12 @@ class Weapon:
     def ready(self) -> bool:
         return self.stored > 0
 
-    @property
-    def cooldown(self) -> float:
-        base = self.definition.cooldown
     def clear_aim(self) -> None:
         self.target_room, self.target_point, self.beam = None, None, None
 
+    @property
+    def cooldown(self) -> float:
+        base = self.definition.cooldown
         return max(6.0, base - 2.5 * self.chain) if self.id == "chain" else base
 
 
@@ -264,8 +267,8 @@ class Ship:
     def power_free(self) -> int:
         return self.reactor_total - self.power_used
 
-    def add_power(self, system_id: str) -> bool:
-        """Raises a system by one step (two bars for shields)."""
+    def add_power(self, system_id: str, whole: bool = False) -> bool:
+        """Raises a system by one step. Shields take a whole layer (two bars) when it fits."""
         system = self.systems.get(system_id)
         if system is None or system.subsystem or system.locked:
             return False
@@ -274,10 +277,10 @@ class Ship:
         if system_id == "drones":
             return self._power_next_drone()
         step = 1
-        if system_id == "shields":
-            step = 2 - (system.power + system.bonus) % 2
-        room = system.usable - system.power - system.bonus
-        if room < step or self.power_free < step:
+        room = min(system.usable - system.power - system.bonus, self.power_free)
+        if system_id == "shields" and (system.power + system.bonus) % 2 == 0:
+            step = 2 if room >= 2 or whole else 1
+        if room < step:
             return False
         system.power += step
         system.lost = max(0, system.lost - step)
@@ -426,8 +429,9 @@ class Ship:
         ):
             if system_id == "drones" and self.side == "player":
                 continue
-            while self.add_power(system_id):
+            while self.add_power(system_id, whole=True):
                 pass
+        self.add_power("shields")  # a spare bar still speeds up the recharge
 
     def update_bonus(self) -> None:
         for system in self.systems.values():
@@ -483,6 +487,11 @@ class Ship:
         """Bonus from the operator: 10 %, 15 % or 20 %."""
         worker = self.operator(system_id)
         return 0.0 if worker is None else 0.10 + 0.05 * worker.level(system_id)
+
+    @property
+    def gun_crew_bonus(self) -> float:
+        """Faster charging for every helper beside the gunner."""
+        return GUN_CREW_BONUS * min(MAX_GUN_HELPERS, max(0, self.staff("weapons") - 1))
 
     def train(self, system_id: str, amount: float = 1.0) -> None:
         worker = self.operator(system_id)
@@ -713,6 +722,7 @@ class Ship:
             self.shields = maximum
         elif self.shields < maximum:
             speed = 1 + self.skill_bonus("shields") + self.augment("shield_recharge")
+            speed += ODD_BAR_BONUS * (self.effective("shields") % 2)
             self.shield_timer += dt * speed
             if self.shield_timer >= SHIELD_SECONDS:
                 self.shields += 1

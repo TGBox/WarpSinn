@@ -277,7 +277,7 @@ class Battle:
     def _tick_weapons(self, ship: Ship, dt: float) -> None:
         system = ship.systems.get("weapons")
         hacked = system is not None and system.hacked > 0
-        speed = 1 + ship.skill_bonus("weapons") + ship.augment("reload")
+        speed = 1 + ship.skill_bonus("weapons") + ship.gun_crew_bonus + ship.augment("reload")
         for slot, weapon in enumerate(ship.weapons):
             weapon.recoil = max(0.0, weapon.recoil - dt * 4)
             if weapon.room:  # boss artillery works as long as its room does
