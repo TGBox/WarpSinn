@@ -1,5 +1,18 @@
 # Changelog
 
+## SemVer v1.4.0
+
+- Waffen zielen genau auf den angeklickten Punkt. Mehrschüssige Waffen streuen gleichmäßig in einem sichtbaren Kreis darum, wer den Rumpf verfehlt, trifft nichts
+- Raketen und Bomben haben eine Druckwelle: An Kreuzungen treffen sie auch die Nachbarräume, mit halber Wirkung auf System und Besatzung
+- Weitere Personen im Waffenraum laden die Waffen je 10 % schneller, bis zu drei Helfer
+- Schilde nehmen auch eine einzelne Energie an, sie lädt die Schilde 20 % schneller
+- Jedes Ereignis erklärt, was los ist, und hat ein Nachschlagefeld für Völker und Fraktionen. Neue Besatzung wird mit Herkunft und Fähigkeiten vorgestellt
+- Gesichter passen zu den Namen, sechs neue Gesichter, ein Klick auf das Porträt wechselt das Gesicht
+- Alle Figuren haben zwei sichtbare Hände
+- Keine Sprechblasen mehr im Kampf
+- Das Schiff im Hauptmenü zeigt seine Räume und die Besatzung
+- Weicherer Sprungklang, kein ständiger Hinweis zum Umbenennen mehr, der aktive Reiter ist besser vom überfahrenen zu unterscheiden
+
 ## SemVer v1.3.0
 
 - Jede weitere Person an den Schilden gibt eine Schicht dazu, höchstens eine pro Energie
