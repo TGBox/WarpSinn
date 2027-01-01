@@ -183,14 +183,18 @@ def tool(pen: Pen, pose: Pose, x: float, y: float) -> None:
 
 
 def human(suit: tuple, skin: tuple, hair: tuple, style: str) -> Callable[[Pen, Pose], None]:
-    """Builds one look: moustache, bob, glasses, bald, bun or curls."""
+    """Builds one look, the style names hair, beard and glasses."""
+    feminine = style in ("bob", "bun", "curls", "long", "ponytail", "pixie")
     blush = (*(int(c * 0.86) for c in skin[:3]), 255)
 
     def paint(pen: Pen, pose: Pose) -> None:
         b = pose.bob
         legs(pen, pose, (46, 60, 92, 255), (74, 50, 40, 255))
+        if style == "long":
+            pen.box(48 + pose.lean, 44 + b, 23, 28, 13, hair)
         back = (50 + pose.hand_back[0], 58 + b + pose.hand_back[1])
         pen.limb((38, 60 + b), back, 7, suit)
+        pen.oval(*back, 4.4, 4.4, skin)
         pen.box(50 + pose.lean * 0.4, 66 + b, 15, 14, 7, suit)
         pen.poly(
             [(47, 54 + b), (55, 54 + b), (52.5, 72 + b), (50.5, 72 + b)], (238, 82, 64, 255), 0.8
@@ -204,8 +208,57 @@ def human(suit: tuple, skin: tuple, hair: tuple, style: str) -> Callable[[Pen, P
         elif style == "curls":
             for i in range(7):
                 pen.oval(x - 21 + i * 7, y - 12 - 7 * (1 - abs(i - 3) / 3), 7.5, 7.5, hair)
+        elif style == "ponytail":
+            pen.oval(x - 21, y - 10, 6, 6, hair)
+            pen.poly([(x - 25, y - 9), (x - 17, y - 7), (x - 22, y + 20), (x - 30, y + 14)], hair)
         pen.oval(x, y, 20, 20, skin)
-        if style != "bald":
+        if style == "beard":
+            pen.poly(
+                [
+                    (x - 15, y + 5),
+                    (x - 4, y + 8),
+                    (x + 5, y + 6),
+                    (x + 14, y + 8),
+                    (x + 19, y + 4),
+                    (x + 15, y + 18),
+                    (x + 4, y + 24),
+                    (x - 9, y + 19),
+                ],
+                hair,
+                1,
+            )
+        if style == "pixie":
+            pen.poly(
+                [
+                    (x - 21, y + 3),
+                    (x - 21, y - 12),
+                    (x - 10, y - 23),
+                    (x + 8, y - 23),
+                    (x + 20, y - 12),
+                    (x + 19, y - 3),
+                    (x + 9, y - 6),
+                    (x - 8, y - 14),
+                    (x - 15, y - 3),
+                ],
+                hair,
+                1.2,
+            )
+        elif style == "quiff":
+            pen.poly(
+                [
+                    (x - 20, y - 1),
+                    (x - 20, y - 14),
+                    (x - 8, y - 20),
+                    (x + 2, y - 31),
+                    (x + 19, y - 27),
+                    (x + 20, y - 12),
+                    (x + 8, y - 14),
+                    (x - 12, y - 10),
+                ],
+                hair,
+                1.2,
+            )
+        elif style != "bald":
             pen.poly(
                 [
                     (x - 20, y - 3),
@@ -224,6 +277,19 @@ def human(suit: tuple, skin: tuple, hair: tuple, style: str) -> Callable[[Pen, P
         else:
             pen.poly([(x - 20, y + 2), (x - 19, y - 8), (x - 14, y - 6), (x - 15, y + 4)], hair, 1)
         pen.eyes(x + 3, y + 1, 8, 4.8, angry=pose.angry)
+        if feminine:  # lashes
+            for side, out in ((-5, -1), (11, 1)):
+                for dy in (-4.6, -2.4):
+                    pen.draw.line(
+                        [
+                            (x + side + out * 3.6) * pen.k,
+                            (y + 1 + dy) * pen.k,
+                            (x + side + out * 7.4) * pen.k,
+                            (y - 1.6 + dy) * pen.k,
+                        ],
+                        fill=INK,
+                        width=int(1.3 * pen.k),
+                    )
         if style in ("glasses", "bun"):
             for side in (-5, 11):
                 pen.arc(x + side, y + 1, 7, 7, 0, 360)
@@ -244,7 +310,7 @@ def human(suit: tuple, skin: tuple, hair: tuple, style: str) -> Callable[[Pen, P
         elif pose.angry:
             pen.arc(x + 4, y + 15, 5, 3, 200, 340)
         else:
-            pen.arc(x + 4, y + 9, 6, 5, 20, 160)
+            pen.arc(x + 4, y + 9, 6, 5, 20, 160, fill=(168, 52, 62, 255) if feminine else INK)
         front = (50 + pose.hand_front[0], 58 + b + pose.hand_front[1])
         pen.limb((62, 60 + b), front, 7, suit)
         pen.oval(*front, 4.4, 4.4, skin)
@@ -258,7 +324,9 @@ def toast(pen: Pen, pose: Pose) -> None:
     b, steel, rust = pose.bob, (150, 160, 174, 255), (178, 96, 56, 255)
     dark, hazard = (70, 74, 86, 255), (228, 182, 62, 255)
     legs(pen, pose, dark, (52, 54, 64, 255), 9, 78, 6)
-    pen.limb((32, 58 + b), (50 + pose.hand_back[0] * 1.15, 58 + b + pose.hand_back[1]), 5, rust)
+    back = (50 + pose.hand_back[0] * 1.15, 58 + b + pose.hand_back[1])
+    pen.limb((32, 58 + b), back, 5, rust)
+    pen.oval(*back, 4.6, 4.6, dark)
     cx = 50 + pose.lean * 0.4
     pen.poly([(cx - 19, 50 + b), (cx + 18, 47 + b), (cx + 14, 79 + b), (cx - 14, 79 + b)], steel)
     pen.poly([(cx - 17, 52 + b), (cx - 2, 51 + b), (cx - 4, 65 + b), (cx - 15, 64 + b)], rust, 0.8)
@@ -402,6 +470,7 @@ def lumen(pen: Pen, pose: Pose) -> None:
     legs(pen, pose, suit, (40, 44, 66, 255), 7, 78, 7)
     back = (50 + pose.hand_back[0], 60 + b + pose.hand_back[1] * 0.8)
     pen.limb((38, 60 + b), back, 6, suit)
+    pen.oval(*back, 4.4, 4.4, trim)
     pen.box(34 + pose.lean * 0.3, 60 + b, 5, 13, 3, (46, 50, 76, 255))
     cx = 50 + pose.lean * 0.4
     pen.box(cx, 66 + b, 14, 14, 6, suit)
@@ -448,6 +517,8 @@ def slime(pen: Pen, pose: Pose) -> None:
     b, goo, dark = pose.bob * 1.6, (150, 222, 120, 255), (104, 178, 92, 255)
     w = 27 + b * 0.8 + abs(pose.leg_a) * 0.3
     pen.oval(50 + pose.leg_a * 0.4, 86, w + 5, 8, dark)
+    back = (43 + pose.hand_back[0] * 1.25, 62 + b + pose.hand_back[1] * 0.7)
+    pen.limb((30, 66 + b), back, 7, dark)
     pen.oval(50 + pose.lean, 60 + b, w, 32 - b * 0.7, goo)
     pen.oval(50 + pose.leg_a * 0.3, 84, w + 2, 6.4, goo, 0)
     pen.limb((50 + pose.lean, 30 + b), (44 + pose.lean, 16 + b * 1.4), 3.4, goo)
@@ -474,6 +545,7 @@ def vacuum(pen: Pen, pose: Pose) -> None:
         pen.box(foot[0] + 2, foot[1] + 1, 6, 3.4, 2, (104, 108, 114, 255))
     back = (50 + pose.hand_back[0] * 0.95, 61 + b + pose.hand_back[1])
     pen.limb((37, 58 + b), back, 7, shadow)
+    pen.oval(*back, 4.8, 4.8, (104, 108, 114, 255))
     cx = 50 + pose.lean * 0.4
     pen.box(cx - 13, 60 + b, 7, 15, 4, (122, 126, 132, 255))
     pen.box(cx, 64 + b, 15, 15, 7, suit)
@@ -507,7 +579,9 @@ def clerk(pen: Pen, pose: Pose) -> None:
     b, robe, fold = pose.bob, (62, 56, 78, 255), (84, 76, 104, 255)
     bone, red = (226, 220, 200, 255), (196, 48, 48, 255)
     sway = pose.leg_a * 0.4
-    pen.limb((34, 56 + b), (50 + pose.hand_back[0] * 1.1, 58 + b + pose.hand_back[1]), 8, robe)
+    back = (50 + pose.hand_back[0] * 1.25, 58 + b + pose.hand_back[1])
+    pen.limb((34, 56 + b), back, 8, robe)
+    pen.oval(*back, 4, 4, bone)
     cx = 50 + pose.lean * 0.4
     pen.poly(
         [
@@ -575,12 +649,10 @@ def bot(shell: tuple, eye: tuple, kind: str) -> Callable[[Pen, Pose], None]:
             pen.oval(74 + pose.lean, 45 + b, 4.6, 4.6, eye)
             return
         legs(pen, pose, (82, 88, 100, 255), (50, 54, 64, 255), 9, 78, 6)
-        pen.limb(
-            (30, 60 + b),
-            (48 + pose.hand_back[0] * 1.2, 58 + b + pose.hand_back[1]),
-            5,
-            (110, 116, 130, 255),
-        )
+        joint, grip = (110, 116, 130, 255), (70, 76, 90, 255)
+        back = (48 + pose.hand_back[0] * 1.2, 58 + b + pose.hand_back[1])
+        pen.limb((30, 60 + b), back, 5, joint)
+        pen.oval(*back, 4.2, 4.2, grip)
         pen.box(50, 62 + b, 21, 17, 6, shell)
         pen.box(50 + pose.lean, 32 + b, 17, 14, 6, shell)
         pen.box(53 + pose.lean, 32 + b, 12, 5, 4, (24, 28, 38, 255), 0.8)
@@ -593,7 +665,8 @@ def bot(shell: tuple, eye: tuple, kind: str) -> Callable[[Pen, Pose], None]:
             pen.box(50 + pose.lean, 10 + b, 11, 7, 2, (40, 34, 40, 255))
             pen.poly([(46, 48 + b), (54, 48 + b), (50, 64 + b)], (222, 60, 60, 255), 0.8)
         front = (54 + pose.hand_front[0] * 1.1, 58 + b + pose.hand_front[1])
-        pen.limb((70, 60 + b), front, 5, (110, 116, 130, 255))
+        pen.limb((70, 60 + b), front, 5, joint)
+        pen.oval(*front, 4.2, 4.2, grip)
         tool(pen, pose, *front)
 
     return paint
@@ -606,6 +679,12 @@ FIGURES: dict[str, Callable[[Pen, Pose], None]] = {
     "human_4": human((132, 100, 178, 255), (240, 196, 158, 255), (150, 150, 162, 255), "bald"),
     "human_5": human((214, 148, 60, 255), (206, 152, 112, 255), (52, 40, 40, 255), "bun"),
     "human_6": human((72, 92, 112, 255), (248, 206, 172, 255), (196, 88, 44, 255), "glasses"),
+    "human_7": human((92, 84, 176, 255), (244, 196, 160, 255), (150, 52, 40, 255), "long"),
+    "human_8": human((88, 120, 84, 255), (126, 84, 60, 255), (36, 28, 30, 255), "beard"),
+    "human_9": human((60, 148, 160, 255), (232, 184, 142, 255), (74, 48, 40, 255), "ponytail"),
+    "human_10": human((164, 74, 70, 255), (224, 172, 130, 255), (34, 30, 38, 255), "quiff"),
+    "human_11": human((188, 96, 140, 255), (246, 212, 188, 255), (198, 200, 210, 255), "pixie"),
+    "human_12": human((110, 112, 120, 255), (236, 190, 154, 255), (188, 150, 84, 255), "plain"),
     "toast": toast,
     "crab": crab,
     "dumpling": dumpling,
