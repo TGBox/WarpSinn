@@ -559,8 +559,22 @@ class Hud:
         )
         theme.text(target, "WAFFEN", (802, 884), 18, theme.MUTED, "title")
         if self.scene.run.in_fight:
+            battle = self.scene.run.battle
+            loaded = sum(w.powered and w.ready and battle.has_target(w) for w in ship.weapons)
+            aimed = sum(w.powered and battle.has_target(w) for w in ship.weapons)
             on = bool(ship.weapons) and all(w.autofire for w in ship.weapons)
             rect = pygame.Rect(786 + 16 + slots * 160 - 128, 883, 118, 24)
+            if ui.button(
+                rect.move(-136, 0),
+                f"Feuer! {loaded}/{aimed}",
+                size=16,
+                active=loaded > 0,
+                enabled=loaded > 0,
+                color=theme.RED,
+                key=pygame.K_f,
+                hint="Alle geladenen Waffen mit Ziel feuern gleichzeitig (F). Eine einzelne: Umschalt und ihre Nummer",
+            ):
+                battle.salvo("player")
             if ui.button(
                 rect,
                 "Dauerfeuer",
@@ -662,28 +676,27 @@ class Hud:
                 1.0 if weapon.ready else weapon.charge / weapon.cooldown,
                 theme.GREEN if weapon.ready else theme.ACCENT,
             )
-        status = "aus"
+        status, aimed = "aus", False
         if weapon.powered:
             aimed = scene.run.battle.has_target(weapon)
-            status = (
-                "Ziel erfasst"
-                if aimed
-                else "bereit"
-                if weapon.ready
-                else f"{weapon.cooldown - weapon.charge:.0f} s"
-            )
+            left = f"{weapon.cooldown - weapon.charge:.0f} s"
+            if weapon.ready:
+                status = "Feuer bereit" if aimed else "bereit, kein Ziel"
+            else:
+                status = f"Ziel, {left}" if aimed else left
         theme.text(
             target,
             status,
             (rect.x + 10, rect.y + 134),
             16,
-            theme.CYAN if status == "Ziel erfasst" else theme.MUTED,
+            theme.CYAN if aimed else theme.MUTED,
             "bold",
         )
         if hovered:
             hints = [
                 "Linksklick: Energie an oder zielen",
-                "Rechtsklick: abschalten, Strg+Klick: Dauerfeuer",
+                "Rechtsklick: Ziel löschen, dann abschalten",
+                "Umschalt+Klick: nur diese feuern, Strg+Klick: Dauerfeuer",
             ]
             ui.tooltip(
                 definition.name,
@@ -691,12 +704,16 @@ class Hud:
                 definition.color,
             )
         control = pygame.key.get_mods() & pygame.KMOD_CTRL
+        shift = pygame.key.get_mods() & pygame.KMOD_SHIFT
         if hovered and ui.clicked and control:
             ui.clicked = False
             weapon.autofire = not weapon.autofire
             ui.audio.play("click")
         elif ui.click(rect) or ui.pressed(WEAPON_KEYS[slot]):
-            if not weapon.powered:
+            if shift and weapon.powered:
+                if not scene.run.battle.fire("player", slot):
+                    scene.toast("Noch nicht geladen oder ohne Ziel")
+            elif not weapon.powered:
                 done = ship.toggle_weapon(weapon)
                 ui.audio.play("power_up" if done else "error", 0.7)
                 if not done:

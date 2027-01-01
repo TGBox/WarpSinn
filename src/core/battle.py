@@ -292,16 +292,26 @@ class Battle:
                 continue
             other = self.other(ship.side)
             charges = weapon.definition.charges
-            if weapon.stored < charges and not (other and other.cloaked > 0):
+            # only the enemy loses sight of a cloaked ship, own guns keep charging
+            blind = ship.side == "enemy" and other is not None and other.cloaked > 0
+            if weapon.stored < charges and not blind:
                 weapon.charge += dt * speed
                 if weapon.charge >= weapon.cooldown:
                     weapon.stored += 1
                     weapon.charge = 0.0 if weapon.stored < charges else weapon.cooldown
                     if weapon.stored == charges:
                         self.emit("weapon_ready", ship.side, value=slot)
-            enough = charges if weapon.autofire else 1
-            if weapon.stored >= enough and self.has_target(weapon):
+            if ship.side == "enemy":
+                waiting = weapon.stored < 1
+            else:
+                hidden = other is not None and other.cloaked > 0  # do not waste shots
+                waiting = not weapon.autofire or weapon.stored < charges or hidden
+            if not waiting and self.has_target(weapon):
                 self.fire(ship.side, slot)
+
+    def salvo(self, side: str) -> int:
+        """Fires every loaded weapon that has a target. Returns the number of weapons."""
+        return sum(self.fire(side, slot) for slot in range(len(self.ship(side).weapons)))
 
     @staticmethod
     def in_reach(definition: WeaponDef, target: Ship, point: Point) -> bool:
@@ -400,7 +410,7 @@ class Battle:
         if definition.ammo:
             if ship.res.missiles < definition.ammo:
                 self.emit("no_ammo", side, value=slot)
-                weapon.clear_aim()
+                weapon.autofire = False  # keeps the target, but stops asking for more
                 return False
             if self.rng.random() >= ship.augment("missile_save"):
                 ship.res.missiles -= definition.ammo
@@ -424,7 +434,7 @@ class Battle:
             ]
             for i in range(definition.shots * volleys):
                 self._launch(definition, side, spot, travel, i * 0.22, slot, "weapon")
-        if not weapon.autofire:
+        if side == "enemy":  # the AI picks a new target, the player's stays until changed
             weapon.clear_aim()
         return True
 

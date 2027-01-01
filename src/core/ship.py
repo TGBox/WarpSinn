@@ -96,7 +96,7 @@ class Weapon:
     powered: bool = False
     charge: float = 0.0
     stored: int = 0
-    autofire: bool = False
+    autofire: bool = True  # fires whenever loaded, otherwise waits for the command
     target_room: int | None = None
     target_point: tuple[float, float] | None = None  # exact spot, None aims at the room center
     beam: tuple[tuple[float, float], tuple[float, float]] | None = None

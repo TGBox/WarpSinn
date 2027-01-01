@@ -232,7 +232,7 @@ def test_single_shots_land_exactly_on_the_aimed_spot() -> None:
     battle.fire("player", 0)
     assert battle.projectiles[0].target == pytest.approx(spot)
     assert battle.projectiles[0].room == room.id
-    assert weapon.target_point is None
+    assert weapon.target_point == spot, "a target stays until the player changes it"
 
 
 @pytest.mark.parametrize("weapon_id", ["burst_3", "flak_1"])
@@ -317,3 +317,44 @@ def test_odd_shield_bar_can_be_powered_and_speeds_up_recharge() -> None:
     assert ship.remove_power("shields")
     assert shields.power == 2
     assert fast > recharge()
+
+
+def armed_duel() -> Battle:
+    battle = duel()
+    battle.player.weapons = [
+        Weapon(WEAPONS[w], True, autofire=False) for w in ("laser_1", "burst_2")
+    ]
+    for slot in range(2):
+        assert battle.aim("player", slot, battle.enemy.layout.room_of("weapons")) is None
+    return battle
+
+
+def test_held_weapons_load_and_fire_together_on_command() -> None:
+    battle = armed_duel()
+    for _ in range(round(30 / DT)):
+        battle._tick_weapons(battle.player, DT)
+    assert not battle.projectiles
+    assert all(w.ready for w in battle.player.weapons)
+    assert battle.salvo("player") == 2
+    assert len(battle.projectiles) == 4
+    assert all(battle.has_target(w) for w in battle.player.weapons)
+    assert battle.salvo("player") == 0
+
+
+def test_automatic_fire_stops_at_once() -> None:
+    battle = armed_duel()
+    weapon = battle.player.weapons[0]
+    weapon.autofire, weapon.charge = True, weapon.cooldown - DT
+    battle._tick_weapons(battle.player, DT * 2)
+    assert len(battle.projectiles) == 1
+    weapon.autofire, weapon.charge = False, weapon.cooldown - DT
+    battle._tick_weapons(battle.player, DT * 2)
+    assert len(battle.projectiles) == 1
+    assert weapon.ready
+
+
+def test_own_weapons_keep_loading_while_the_enemy_is_cloaked() -> None:
+    battle = armed_duel()
+    battle.enemy.cloaked = 5.0
+    battle._tick_weapons(battle.player, 1.0)
+    assert battle.player.weapons[0].charge > 0
