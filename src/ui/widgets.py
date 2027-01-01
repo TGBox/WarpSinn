@@ -83,6 +83,19 @@ class UI:
         yield
         self.mouse, self.clicked, self.right_clicked = state
 
+    @contextmanager
+    def centered(self, target: pygame.Surface) -> Iterator[pygame.Surface]:
+        """Yields the middle 1920 pixels of a wide canvas and moves the pointer along."""
+        shift = (target.get_width() - theme.BASE_WIDTH) // 2
+        if shift <= 0:
+            yield target
+            return
+        surface = self.surface
+        part = target.subsurface((shift, 0, theme.BASE_WIDTH, theme.HEIGHT))
+        self.surface, self.mouse = part, (self.mouse[0] - shift, self.mouse[1])
+        yield part
+        self.surface, self.mouse = surface, (self.mouse[0] + shift, self.mouse[1])
+
     def over(self, rect: pygame.Rect) -> bool:
         return self.enabled and rect.collidepoint(self.mouse)
 

@@ -12,7 +12,7 @@ from src.data.sectors import FINAL_SECTOR
 from src.data.ships import HANGAR_ORDER, PLAYER_SHIPS
 from src.scenes.base import Scene
 from src.ui import theme
-from src.ui.assets import image, scaled
+from src.ui.assets import backdrop, scaled
 from src.ui.effects import Effects
 from src.ui.widgets import UI
 
@@ -48,14 +48,22 @@ class ResultScene(Scene):
         self.effects.update(dt)
         if self.won and self.effects.rng.random() < dt * 4:
             self.effects.confetti(
-                (self.effects.rng.uniform(100, 1820), self.effects.rng.uniform(60, 400)), 16
+                (
+                    self.effects.rng.uniform(100, theme.WIDTH - 100),
+                    self.effects.rng.uniform(60, 400),
+                ),
+                16,
             )
 
     def draw(self, target: pygame.Surface, ui: UI) -> None:
-        run, tally = self.run, self.run.tally
-        target.blit(image("backgrounds/amber.jpg" if self.won else "backgrounds/red.jpg"), (0, 0))
+        target.blit(backdrop("amber" if self.won else "red", theme.WIDTH), (0, 0))
         target.blit(theme.veil(120), (0, 0))
         self.effects.draw(target)
+        with ui.centered(target) as middle:
+            self._summary(middle, ui)
+
+    def _summary(self, target: pygame.Surface, ui: UI) -> None:
+        run, tally = self.run, self.run.tally
         rect = pygame.Rect(330, 40, 1260, 1000)
         theme.panel(target, rect, theme.INK, theme.YELLOW if self.won else theme.RED, 240, 30)
         title = "ÜBERLEBT!" if self.won else "Ende der Reise"

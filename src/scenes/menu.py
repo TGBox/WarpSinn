@@ -17,7 +17,7 @@ from src.scenes.hangar import HangarScene
 from src.scenes.panels import FRAME, Handbook, close_button, draw_settings, frame
 from src.scenes.play import PlayScene
 from src.ui import theme
-from src.ui.assets import add_glow, image
+from src.ui.assets import add_glow, backdrop
 from src.ui.ship_view import ShipView
 from src.ui.widgets import UI
 
@@ -65,7 +65,7 @@ class MenuScene(Scene):
             member.anim += dt
 
     def draw(self, target: pygame.Surface, ui: UI) -> None:
-        target.blit(image("backgrounds/menu.jpg"), (0, 0))
+        target.blit(backdrop("menu", theme.WIDTH), (0, 0))
         self._stars(target)
         self._ship(target)
         ui.enabled = not self.page
@@ -74,14 +74,15 @@ class MenuScene(Scene):
         ui.enabled = True
         if self.page:
             target.blit(theme.veil(150), (0, 0))
-            if self.page == "settings":
-                closed = draw_settings(self.app, target, ui)
-            elif self.page == "help":
-                closed = self.handbook.draw(target, ui)
-            elif self.page == "awards":
-                closed = self._awards(target, ui)
-            else:
-                closed = self._scores(target, ui)
+            with ui.centered(target) as middle:
+                if self.page == "settings":
+                    closed = draw_settings(self.app, middle, ui)
+                elif self.page == "help":
+                    closed = self.handbook.draw(middle, ui)
+                elif self.page == "awards":
+                    closed = self._awards(middle, ui)
+                else:
+                    closed = self._scores(middle, ui)
             if closed:
                 self.page = ""
 
@@ -97,7 +98,7 @@ class MenuScene(Scene):
             )
 
     def _ship(self, target: pygame.Surface) -> None:
-        x = 1330 + 24 * math.sin(self.time * 0.5)
+        x = theme.WIDTH - 590 + 24 * math.sin(self.time * 0.5)
         y = 560 + 18 * math.sin(self.time * 0.9)
         for i in range(8):
             flicker = 1 + 0.2 * math.sin(self.time * 30 + i)
@@ -143,7 +144,7 @@ class MenuScene(Scene):
         theme.text(
             target,
             f"Heute am Steg: {self.ship.name}",
-            (1794, 1026),
+            (theme.WIDTH - 126, 1026),
             20,
             theme.DIM,
             "body",
