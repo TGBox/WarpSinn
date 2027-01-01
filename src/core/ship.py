@@ -98,6 +98,7 @@ class Weapon:
     beam: tuple[tuple[float, float], tuple[float, float]] | None = None
     chain: int = 0
     recoil: float = 0.0
+    target_point: tuple[float, float] | None = None  # exact spot, None aims at the room center
     room: str | None = None  # boss artillery room that must be intact
     cut: bool = False  # switched off by damage, returns after the repair
 
@@ -112,6 +113,9 @@ class Weapon:
     @property
     def cooldown(self) -> float:
         base = self.definition.cooldown
+    def clear_aim(self) -> None:
+        self.target_room, self.target_point, self.beam = None, None, None
+
         return max(6.0, base - 2.5 * self.chain) if self.id == "chain" else base
 
 

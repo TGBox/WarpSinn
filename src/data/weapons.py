@@ -710,6 +710,10 @@ def stats_text(w: WeaponDef) -> list[str]:
         extras.append("Leerraum-Bonus")
     if w.ammo:
         extras.append(f"braucht {w.ammo} Rakete")
+    if w.spread:
+        extras.append("starke Streuung" if w.spread > 1 else "leichte Streuung")
+    if w.blast:
+        extras.append("Druckwelle trifft Nachbarräume")
     if extras:
         lines.append(" · ".join(extras))
     return lines

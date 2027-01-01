@@ -707,7 +707,7 @@ class Hud:
             if scene.mode == "weapon":
                 scene.mode = ""
             elif scene.run.battle.has_target(weapon):
-                weapon.target_room, weapon.beam = None, None
+                weapon.clear_aim()
             elif weapon.powered:
                 ship.toggle_weapon(weapon)
                 ui.audio.play("power_down")
