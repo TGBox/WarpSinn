@@ -1,5 +1,6 @@
 """Simulation tests for ships and battles."""
 
+import math
 import random
 
 import pytest
@@ -7,7 +8,7 @@ import pytest
 from src.core.ai import EnemyAI
 from src.core.battle import Battle
 from src.core.encounters import build_enemy
-from src.core.ship import Ship
+from src.core.ship import Ship, Weapon
 from src.data.ships import ENEMIES, PLAYER_SHIPS
 from src.data.weapons import WEAPONS
 
@@ -212,3 +213,107 @@ def test_beam_preview_matches_the_hits() -> None:
     while battle.beams:
         battle._tick_beams(DT)
     assert shot.hit == set(rooms)
+
+
+def duel(ship: str = "feierabend") -> Battle:
+    rng = random.Random(1)
+    return Battle(
+        Ship(PLAYER_SHIPS[ship], "player", rng), Ship(ENEMIES["zob_cruiser"], "enemy", rng), rng
+    )
+
+
+def test_single_shots_land_exactly_on_the_aimed_spot() -> None:
+    battle = duel()
+    room = battle.enemy.layout.room_of("weapons")
+    spot = (room.x + 0.1, room.y + 0.15)
+    weapon = battle.player.weapons[0] = Weapon(WEAPONS["laser_1"], True, stored=1)
+    assert battle.aim("player", 0, spot=spot) is None
+    assert weapon.target_room == room.id
+    battle.fire("player", 0)
+    assert battle.projectiles[0].target == pytest.approx(spot)
+    assert battle.projectiles[0].room == room.id
+    assert weapon.target_point is None
+
+
+@pytest.mark.parametrize("weapon_id", ["burst_3", "flak_1"])
+def test_scattering_shots_stay_in_the_circle(weapon_id: str) -> None:
+    battle = duel()
+    definition = WEAPONS[weapon_id]
+    room = battle.enemy.layout.room_of("weapons")
+    spot = (float(room.x), float(room.y))
+    for _ in range(200):
+        battle._launch(definition, "player", spot, 1.0, 0.0, 0, "weapon")
+    offsets = [(p.target[0] - spot[0], p.target[1] - spot[1]) for p in battle.projectiles]
+    assert max(math.hypot(*o) for o in offsets) <= definition.spread
+    assert abs(sum(o[0] for o in offsets) / 200) < definition.spread * 0.2
+    assert abs(sum(o[1] for o in offsets) / 200) < definition.spread * 0.2
+    for shot in battle.projectiles:
+        assert shot.room == Battle.room_id_at(battle.enemy, shot.target)
+
+
+def test_shots_past_the_hull_do_nothing() -> None:
+    battle = duel()
+    battle.enemy.shields = 0
+    hull = battle.enemy.hull
+    battle._launch(WEAPONS["laser_1"], "player", (-3.0, -3.0), 0.1, 0.0, 0, "weapon")
+    for _ in range(30):
+        battle._tick_projectiles(DT)
+    assert battle.enemy.hull == hull
+    assert not battle.projectiles
+
+
+def test_explosion_on_a_crossing_reaches_the_neighbours() -> None:
+    battle = duel()
+    enemy, missile = battle.enemy, WEAPONS["missile_1"]
+    cells = enemy.layout.cell_room
+    spot = next(
+        (float(x), float(y))
+        for x, y in cells
+        if len({cells.get((x - i, y - j)) for i in (0, 1) for j in (0, 1)} - {None}) >= 3
+    )
+    near = Battle.blast_rooms(missile, enemy, spot)
+    assert len(near) >= 2
+    assert Battle.blast_rooms(missile, enemy, enemy.layout.room_of("weapons").center) == []
+    hull = enemy.hull
+    for room_id in near:
+        battle._shake(enemy, room_id, missile)
+    assert enemy.hull == hull
+    for room_id in near:
+        system = enemy.system_in(enemy.layout.rooms[room_id])
+        assert system is None or system.damage >= 1
+
+
+def test_helpers_at_the_guns_speed_up_charging() -> None:
+    ship = duel().player
+    room = ship.layout.room_of("weapons")
+    crew = ship.crew[:3]
+    ship.crew = []
+    for count, member in enumerate(crew):
+        ship.crew.append(member)
+        ship.place(member, room.id)
+        member.path, member.target, member.action = [], None, "man"
+        assert ship.gun_crew_bonus == pytest.approx(0.1 * count)
+
+
+def test_odd_shield_bar_can_be_powered_and_speeds_up_recharge() -> None:
+    ship = duel().player
+    shields = ship.systems["shields"]
+    shields.level, shields.power, shields.damage = 3, 0, 0
+    for other in ship.systems.values():
+        if not other.subsystem:
+            other.power = 0
+    assert ship.add_power("shields")
+    assert shields.power == 2
+    assert ship.add_power("shields")
+    assert shields.power == 3
+    assert not ship.add_power("shields")
+
+    def recharge() -> float:
+        ship.shields, ship.shield_timer = 0, 0.0
+        ship._tick_shields(0.5)
+        return ship.shield_timer
+
+    fast = recharge()
+    assert ship.remove_power("shields")
+    assert shields.power == 2
+    assert fast > recharge()
