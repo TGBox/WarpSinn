@@ -7,6 +7,7 @@ import random
 
 from src.core.battle import Battle, steer_intruder
 from src.core.crew import Crew
+from src.core.defs import WeaponDef
 from src.core.layout import Room
 from src.core.ship import Ship
 
@@ -53,9 +54,13 @@ class EnemyAI:
                 while ship.add_power(system_id):
                     pass
 
-    def pick_room(self, target: Ship) -> Room:
+    def pick_room(self, target: Ship, weapon: WeaponDef | None = None) -> Room:
         """Weighted target choice; skilled captains prefer important rooms."""
-        rooms = target.layout.rooms
+        rooms = [
+            r
+            for r in target.layout.rooms
+            if weapon is None or self.battle.in_reach(weapon, target, r.center)
+        ]
         if self.rng.random() > self.skill:
             return self.rng.choice(rooms)
         weights = {
@@ -88,14 +93,14 @@ class EnemyAI:
                     if weapon.charge < weapon.cooldown * 2:
                         weapon.charge += 1.0
                         continue
-                a = self.pick_room(target)
+                a = self.pick_room(target, weapon.definition)
                 b = max(
                     target.layout.rooms,
                     key=lambda r: math.dist(r.center, a.center) * self.rng.uniform(0.6, 1),
                 )
                 weapon.beam = (a.center, b.center)
             else:
-                weapon.target_room = self.pick_room(target).id
+                weapon.target_room = self.pick_room(target, weapon.definition).id
 
     def _crew(self, ship: Ship) -> None:
         """Assigns every idle crew member to the most urgent job."""

@@ -9,6 +9,7 @@ from src.core.battle import Battle
 from src.core.encounters import build_enemy
 from src.core.ship import Ship
 from src.data.ships import ENEMIES, PLAYER_SHIPS
+from src.data.weapons import WEAPONS
 
 DT = 1 / 20
 
@@ -158,3 +159,56 @@ def test_repaired_systems_get_their_power_back() -> None:
     ship.tick(0.1)
     assert {s.id: s.power for s in ship.systems.values()} == before
     assert [w.powered for w in ship.weapons] == guns
+
+
+def test_helpers_at_the_shields_add_layers() -> None:
+    ship = Ship(PLAYER_SHIPS["feierabend"], "player", random.Random(1))
+    room = ship.layout.room_of("shields")
+    assert ship.shield_max == 1
+    layers = []
+    for member in ship.crew:
+        assert ship.place(member, room.id)
+        member.action = "idle"
+        layers.append(ship.shield_max)
+    assert layers == [1, 2, 2]  # two bars allow two layers
+    ship.systems["shields"].level = ship.systems["shields"].power = 4
+    assert ship.shield_max == 4
+    ship.crew[0].stun = 5
+    assert ship.shield_max == 3
+    ship.systems["shields"].power = 0
+    assert ship.shield_max == 0
+
+
+@pytest.mark.parametrize("target", [*ENEMIES, *PLAYER_SHIPS])
+def test_every_ship_offers_targets_for_short_weapons(target: str) -> None:
+    ship = Ship({**ENEMIES, **PLAYER_SHIPS}[target], "enemy", random.Random(1))
+    for weapon in WEAPONS.values():
+        reachable = [r for r in ship.layout.rooms if Battle.in_reach(weapon, ship, r.center)]
+        assert any(r.system == "shields" for r in reachable) or "shields" not in ship.systems
+        assert (len(reachable) == len(ship.layout.rooms)) == (weapon.reach == 0)
+
+
+def test_aiming_respects_the_reach() -> None:
+    rng = random.Random(1)
+    player = Ship(PLAYER_SHIPS["feierabend"], "player", rng)
+    battle = Battle(player, Ship(ENEMIES["zob_cruiser"], "enemy", rng), rng)
+    engines = battle.enemy.layout.room_of("engines")
+    assert battle.aim("player", 0, engines)
+    assert player.weapons[0].target_room is None
+    assert battle.aim("player", 1, engines) is None  # the missile gets everywhere
+    assert player.weapons[1].target_room == engines.id
+
+
+def test_beam_preview_matches_the_hits() -> None:
+    rng = random.Random(1)
+    player = Ship(PLAYER_SHIPS["lichtblick"], "player", rng)
+    battle = Battle(player, Ship(ENEMIES["zob_cruiser"], "enemy", rng), rng)
+    beam = player.weapons[0].definition
+    start, end = (8.5, 2.5), (5.5, 2.5)
+    rooms = Battle.beam_rooms(beam, battle.enemy, start, end)
+    assert len(rooms) >= 2
+    battle._launch_beam(beam, "player", start, end, 0, "weapon")
+    shot = battle.beams[0]
+    while battle.beams:
+        battle._tick_beams(DT)
+    assert shot.hit == set(rooms)
