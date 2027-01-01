@@ -141,7 +141,8 @@ def repair(ship: Ship, shop: dict[str, Any], amount: int) -> str | None:
 def add_weapon(ship: Ship, cargo: list[str], weapon_id: str) -> bool:
     """Mounts a weapon or puts it into the cargo hold."""
     if len(ship.weapons) < ship.definition.weapon_slots:
-        ship.weapons.append(Weapon(WEAPONS[weapon_id]))
+        auto = not ship.weapons or any(w.autofire for w in ship.weapons)
+        ship.weapons.append(Weapon(WEAPONS[weapon_id], autofire=auto))
         return True
     if len(cargo) < MAX_WEAPONS_CARGO:
         cargo.append(weapon_id)

@@ -28,17 +28,20 @@ class ShipView:
         self, ship: Ship, center: tuple[int, int], cell: int, mirrored: bool = False
     ) -> None:
         self.ship = ship
-        self.cell = cell
         self.mirrored = mirrored
-        self.center = center
         self.width, self.height = ship.layout.width, ship.layout.height
-        self.left = center[0] - self.width * cell / 2
-        self.top = center[1] - self.height * cell / 2
         self.time = 0.0
         self.shield_flash = 0.0
         self.offset = (0.0, 0.0)
         self.fade = 1.0
         self._mounts: dict[int, tuple[float, float]] = {}
+        self.place(center, cell)
+
+    def place(self, center: tuple[int, int], cell: int) -> None:
+        """Moves and scales the ship on the screen."""
+        self.center, self.cell = center, cell
+        self.left = center[0] - self.width * cell / 2
+        self.top = center[1] - self.height * cell / 2
         self._floor = self._paint_floor()
 
     # ------------------------------------------------------------- coordinates

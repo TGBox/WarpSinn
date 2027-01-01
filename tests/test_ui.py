@@ -2,6 +2,7 @@
 
 import os
 import random
+from collections.abc import Iterator
 from pathlib import Path
 
 os.environ["SDL_VIDEODRIVER"] = "dummy"
@@ -13,6 +14,7 @@ import pytest
 from src.core.profile import Profile
 from src.core.run import Run
 from src.main import Game
+from src.scenes.map_window import FRAME
 from src.scenes.menu import MenuScene
 from src.scenes.play import PlayScene
 from src.scenes.result import ResultScene
@@ -332,3 +334,85 @@ def test_aiming_uses_the_clicked_point(driver: Driver) -> None:
     driver.click(click)
     weapon = scene.run.ship.weapons[0]
     assert scene.enemy_view.to_screen(weapon.target_point) == pytest.approx(click, abs=1)
+
+
+def resize(driver: Driver, size: tuple[int, int]) -> None:
+    driver.game.screen = pygame.Surface(size)
+    driver.game.fit_canvas()
+
+
+@pytest.fixture
+def wide(driver: Driver) -> Iterator[Driver]:
+    resize(driver, (3440, 1440))
+    yield driver
+    theme.set_width((1920, 1080))
+
+
+def test_wide_window_is_filled(wide: Driver) -> None:
+    game = wide.game
+    assert game.canvas.get_width() == 2580
+    assert game.viewport == pygame.Rect(0, 0, 3440, 1440)
+    assert game.to_canvas((3440, 1440)) == pytest.approx((2580, 1080), abs=2)
+
+
+def test_ships_keep_to_the_edges_of_a_wide_window(wide: Driver) -> None:
+    scene = start(wide)
+    scene.run.view = None
+    scene.run._start_fight("pirate_scout")
+    wide.frame()
+    assert scene.player_view.center[0] < 900
+    assert scene.enemy_view is not None and scene.enemy_view.center[0] > 1900
+    resize(wide, (1920, 1080))
+    wide.frame()
+    own, enemy = scene.player_view, scene.enemy_view
+    assert own.center[0] + own.shield_radii[0] < enemy.center[0] - enemy.shield_radii[0]
+    assert enemy.center[0] + enemy.shield_radii[0] <= 1920
+
+
+def test_windows_take_clicks_in_a_wide_window(wide: Driver) -> None:
+    scene = start(wide)
+    scene.run.view = None
+    scene.open("map")
+    shift = (theme.WIDTH - 1920) // 2
+    wide.click((FRAME.right - 50 + shift, FRAME.y + 42))
+    assert scene.window is None
+
+
+def test_fire_button_shoots_all_loaded_weapons(driver: Driver) -> None:
+    scene = start(driver)
+    run = scene.run
+    run.view = None
+    run._start_fight("pirate_scout")
+    driver.frame()
+    for slot, weapon in enumerate(run.ship.weapons):
+        weapon.autofire, weapon.powered, weapon.stored = False, True, 1
+        assert run.battle.aim("player", slot, run.battle.enemy.layout.rooms[1]) is None
+    driver.key(pygame.K_f)
+    assert not any(w.ready for w in run.ship.weapons)
+    assert all(w.target_room == 1 for w in run.ship.weapons)
+
+
+def test_enemy_display_disappears_after_the_fight(
+    driver: Driver, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scene = start(driver)
+    run = scene.run
+    run.view = None
+    run._start_fight("pirate_scout")
+    scene.set_pause(False)
+    driver.frame()
+    scene.set_pause(False)
+    drawn: list[str] = []
+    write = theme.text
+    monkeypatch.setattr(
+        theme, "text", lambda t, s, *a, **k: (drawn.append(s), write(t, s, *a, **k))[1]
+    )
+    name = theme.wrap(run.battle.enemy.name, 25, 640, "title")[0]
+    driver.frame()
+    assert name in drawn
+    run.battle.enemy.hull = 0
+    driver.wait(0.5)
+    drawn.clear()
+    driver.frame()
+    assert run.battle.result is not None
+    assert name not in drawn

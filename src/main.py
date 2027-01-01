@@ -27,7 +27,8 @@ def _get_app_icon_path() -> Path | None:
 class Game:
     """Owns the window and the current scene.
 
-    Scenes draw on a fixed 1920x1080 canvas. It is scaled to the window with black bars where the ratio differs.
+    Scenes draw on a canvas of 1080 lines. Its width follows the window from 16:9 up to 32:9, narrower windows get
+    black bars.
     """
 
     def __init__(self, profile: Profile | None = None) -> None:
@@ -44,7 +45,8 @@ class Game:
         self.screen: pygame.Surface
         self.apply_display()
         theme.set_colorblind(self.profile.settings["colorblind"])
-        self.canvas = pygame.Surface((theme.WIDTH, theme.HEIGHT)).convert()
+        self.canvas: pygame.Surface
+        self.fit_canvas()
         self.audio = Audio(self.profile.settings)
         self.ui = UI(self.audio)
         self.clock = pygame.time.Clock()
@@ -59,14 +61,20 @@ class Game:
         else:
             self.screen = pygame.display.set_mode(self.window_size, pygame.RESIZABLE)
 
+    def fit_canvas(self) -> None:
+        """Adapts the canvas to the ratio of the window."""
+        theme.set_width(self.screen.get_size())
+        self.canvas = pygame.Surface((theme.WIDTH, theme.HEIGHT)).convert()
+
     def toggle_fullscreen(self) -> None:
         self.profile.settings["fullscreen"] = not self.profile.settings["fullscreen"]
         self.apply_display()
+        self.fit_canvas()
         self.profile.save()
 
     @property
     def viewport(self) -> pygame.Rect:
-        """Largest centred 16:9 area of the window."""
+        """Largest centred area of the window with the ratio of the canvas."""
         width, height = self.screen.get_size()
         scale = min(width / theme.WIDTH, height / theme.HEIGHT)
         rect = pygame.Rect(
@@ -99,6 +107,7 @@ class Game:
                 self.toggle_fullscreen()
             elif event.type == pygame.VIDEORESIZE and not self.profile.settings["fullscreen"]:
                 self.window_size = (event.w, event.h)
+                self.fit_canvas()
         self.ui.begin(self.canvas, events, mouse, dt)
         self.scene.update(dt)
         self.scene.draw(self.canvas, self.ui)

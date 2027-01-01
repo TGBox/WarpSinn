@@ -245,7 +245,7 @@ class Hud:
             )
         ):
             scene.open("shop")
-        if ui.button(pygame.Rect(1856, 8, 54, 46), "II", size=23, hint="Menü (Esc)"):
+        if ui.button(pygame.Rect(theme.WIDTH - 64, 8, 54, 46), "II", size=23, hint="Menü (Esc)"):
             scene.open("pause")
 
     # -------------------------------------------------------------------- crew
@@ -559,8 +559,22 @@ class Hud:
         )
         theme.text(target, "WAFFEN", (802, 884), 18, theme.MUTED, "title")
         if self.scene.run.in_fight:
+            battle = self.scene.run.battle
+            loaded = sum(w.powered and w.ready and battle.has_target(w) for w in ship.weapons)
+            aimed = sum(w.powered and battle.has_target(w) for w in ship.weapons)
             on = bool(ship.weapons) and all(w.autofire for w in ship.weapons)
             rect = pygame.Rect(786 + 16 + slots * 160 - 128, 883, 118, 24)
+            if ui.button(
+                rect.move(-136, 0),
+                f"Feuer! {loaded}/{aimed}",
+                size=16,
+                active=loaded > 0,
+                enabled=loaded > 0,
+                color=theme.RED,
+                key=pygame.K_f,
+                hint="Alle geladenen Waffen mit Ziel feuern gleichzeitig (F). Eine einzelne: Umschalt und ihre Nummer",
+            ):
+                battle.salvo("player")
             if ui.button(
                 rect,
                 "Dauerfeuer",
@@ -568,7 +582,7 @@ class Hud:
                 active=on,
                 color=theme.YELLOW,
                 key=pygame.K_v,
-                hint="Waffen feuern immer wieder auf ihr Ziel (V)",
+                hint="An: Jede Waffe feuert, sobald sie geladen ist. Aus: Alle laden und warten auf »Feuer!« (V)",
             ):
                 for weapon in ship.weapons:
                     weapon.autofire = not on
@@ -662,28 +676,27 @@ class Hud:
                 1.0 if weapon.ready else weapon.charge / weapon.cooldown,
                 theme.GREEN if weapon.ready else theme.ACCENT,
             )
-        status = "aus"
+        status, aimed = "aus", False
         if weapon.powered:
             aimed = scene.run.battle.has_target(weapon)
-            status = (
-                "Ziel erfasst"
-                if aimed
-                else "bereit"
-                if weapon.ready
-                else f"{weapon.cooldown - weapon.charge:.0f} s"
-            )
+            left = f"{weapon.cooldown - weapon.charge:.0f} s"
+            if weapon.ready:
+                status = "Feuer bereit" if aimed else "bereit, kein Ziel"
+            else:
+                status = f"Ziel, {left}" if aimed else left
         theme.text(
             target,
             status,
             (rect.x + 10, rect.y + 134),
             16,
-            theme.CYAN if status == "Ziel erfasst" else theme.MUTED,
+            theme.CYAN if aimed else theme.MUTED,
             "bold",
         )
         if hovered:
             hints = [
                 "Linksklick: Energie an oder zielen",
-                "Rechtsklick: abschalten, Strg+Klick: Dauerfeuer",
+                "Rechtsklick: Ziel löschen, dann abschalten",
+                "Umschalt+Klick: nur diese feuern, Strg+Klick: Dauerfeuer",
             ]
             ui.tooltip(
                 definition.name,
@@ -691,12 +704,16 @@ class Hud:
                 definition.color,
             )
         control = pygame.key.get_mods() & pygame.KMOD_CTRL
+        shift = pygame.key.get_mods() & pygame.KMOD_SHIFT
         if hovered and ui.clicked and control:
             ui.clicked = False
             weapon.autofire = not weapon.autofire
             ui.audio.play("click")
         elif ui.click(rect) or ui.pressed(WEAPON_KEYS[slot]):
-            if not weapon.powered:
+            if shift and weapon.powered:
+                if not scene.run.battle.fire("player", slot):
+                    scene.toast("Noch nicht geladen oder ohne Ziel")
+            elif not weapon.powered:
                 done = ship.toggle_weapon(weapon)
                 ui.audio.play("power_up" if done else "error", 0.7)
                 if not done:
@@ -719,7 +736,7 @@ class Hud:
             return
         slots = ship.definition.drone_slots
         left = 786 + 16 + ship.definition.weapon_slots * 160 + 8
-        width = min(148, (1914 - left - 16) // slots - 8)
+        width = min(148, (theme.WIDTH - left - 22) // slots - 8)
         theme.panel(
             target,
             pygame.Rect(left, 878, 16 + slots * (width + 8), 196),
@@ -790,27 +807,25 @@ class Hud:
             scene.run.battle.deploy_drone("player", slot)
 
     # ------------------------------------------------------------------- enemy
-    def draw_enemy_frame(self, target: pygame.Surface, ui: UI) -> None:
+    def draw_enemy(self, target: pygame.Surface, ui: UI) -> None:
+        """Name, hull and shields in the corner, weapons below the ship. Gone once the fight is over."""
         run = self.scene.run
-        enemy = run.battle.enemy
-        if enemy is None:
+        enemy, view = run.battle.enemy, self.scene.enemy_view
+        if enemy is None or view is None or run.battle.result is not None:
             return
-        rect = pygame.Rect(1236, 96, 676, 772)
-        theme.panel(target, rect, theme.INK, theme.RED if run.in_fight else theme.LINE, 150, 18)
+        right = theme.WIDTH - 14
         title = theme.wrap(enemy.name, 25, 640, "title")[0]
-        theme.text(target, title, (rect.x + 20, rect.y + 12), 25, theme.TEXT, "title")
-        share = enemy.hull / enemy.hull_max
-        color = theme.health_color(share)
+        theme.text(target, title, (right, 62), 25, theme.TEXT, "title", "topright", True)
+        color = theme.health_color(enemy.hull / enemy.hull_max)
         width = min(20, 400 / enemy.hull_max)
+        left = right - enemy.hull_max * width
         for i in range(enemy.hull_max):
-            cell = pygame.Rect(
-                round(rect.x + 20 + i * width), rect.y + 46, max(3, round(width) - 2), 14
-            )
+            cell = pygame.Rect(round(left + i * width), 98, max(3, round(width) - 2), 14)
             pygame.draw.rect(
                 target, color if i < enemy.hull else (46, 40, 54), cell, border_radius=2
             )
         for i in range(max(enemy.shield_max, enemy.level("shields") // 2)):
-            center = (rect.right - 30 - i * 28, rect.y + 53)
+            center = (right - 12 - i * 28, 132)
             pygame.draw.circle(
                 target, (84, 164, 255) if i < enemy.shields else (32, 42, 70), center, 11
             )
@@ -819,33 +834,35 @@ class Hud:
             theme.text(
                 target,
                 f"+{enemy.supershield}",
-                (rect.right - 160, rect.y + 53),
+                (right - 130, 132),
                 22,
                 theme.GREEN,
                 "title",
                 "midright",
             )
         if self.scene.sensor_level >= 2:
-            self._enemy_weapons(target, ui, rect)
+            self._enemy_weapons(target, ui, round(view.center[0]))
         if run.battle.enemy_jump is not None and run.in_fight:
             theme.text(
                 target,
                 f"Gegner flieht in {max(0, run.battle.enemy_jump):.0f} s",
-                (rect.centerx, rect.y + 84),
-                24,
+                (right, 150),
+                22,
                 theme.ACCENT,
                 "title",
-                "center",
+                "topright",
+                True,
             )
 
-    def _enemy_weapons(self, target: pygame.Surface, ui: UI, frame: pygame.Rect) -> None:
+    def _enemy_weapons(self, target: pygame.Surface, ui: UI, middle: int) -> None:
         enemy = self.scene.run.battle.enemy
         if enemy is None:
             return
         count = len(enemy.weapons)
-        width = min(150, (frame.width - 30) // max(1, count) - 8)
+        width = min(172, 690 // max(1, count) - 8)
+        left = min(middle - count * (width + 8) // 2, theme.WIDTH - 6 - count * (width + 8))
         for i, weapon in enumerate(enemy.weapons):
-            rect = pygame.Rect(frame.x + 16 + i * (width + 8), frame.bottom - 62, width, 48)
+            rect = pygame.Rect(left + i * (width + 8), 812, width, 48)
             theme.panel(
                 target,
                 rect,

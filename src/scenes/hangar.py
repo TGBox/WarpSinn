@@ -17,7 +17,7 @@ from src.data.weapons import WEAPONS, stats_text
 from src.scenes.base import Scene
 from src.scenes.play import PlayScene
 from src.ui import theme
-from src.ui.assets import crew_frame, icon, image, scaled
+from src.ui.assets import backdrop, crew_frame, icon, scaled
 from src.ui.ship_view import ShipView
 from src.ui.widgets import UI, TextField
 
@@ -65,13 +65,14 @@ class HangarScene(Scene):
             member.anim += dt
 
     def draw(self, target: pygame.Surface, ui: UI) -> None:
-        target.blit(image("backgrounds/blue.jpg"), (0, 0))
+        target.blit(backdrop("blue", theme.WIDTH), (0, 0))
         target.blit(theme.veil(70), (0, 0))
-        theme.text(target, "Hangar", (40, 24), 50, theme.ACCENT, "title")
-        self._list(target, ui)
-        self._preview(target, ui)
-        self._details(target, ui)
-        self._footer(target, ui)
+        with ui.centered(target) as middle:
+            theme.text(middle, "Hangar", (40, 24), 50, theme.ACCENT, "title")
+            self._list(middle, ui)
+            self._preview(middle, ui)
+            self._details(middle, ui)
+            self._footer(middle, ui)
 
     def _list(self, target: pygame.Surface, ui: UI) -> None:
         profile = self.app.profile

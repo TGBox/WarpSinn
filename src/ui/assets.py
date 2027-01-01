@@ -47,6 +47,31 @@ def image(path: str) -> pygame.Surface:
         return placeholder
 
 
+@lru_cache(maxsize=1)
+def rocket() -> pygame.Surface:
+    """A missile in flight, nose to the right."""
+    big = pygame.Surface((184, 80), pygame.SRCALPHA)
+    pygame.draw.polygon(big, (120, 40, 36), [(8, 4), (62, 26), (62, 54), (8, 76), (24, 40)])
+    pygame.draw.rect(big, (224, 228, 238), (24, 24, 108, 32), border_radius=6)
+    pygame.draw.rect(big, (150, 158, 178), (24, 44, 108, 12), border_radius=6)
+    pygame.draw.rect(big, (214, 76, 52), (86, 24, 14, 32))
+    pygame.draw.polygon(big, (232, 92, 56), [(130, 24), (180, 40), (130, 56)])
+    pygame.draw.rect(big, (52, 58, 76), (14, 28, 14, 24))
+    return pygame.transform.smoothscale(big, (46, 20))
+
+
+@lru_cache(maxsize=4)
+def backdrop(name: str, width: int) -> pygame.Surface:
+    """Background that fills a canvas of this width, cropped at the top and bottom."""
+    picture = image(f"backgrounds/{name}.jpg")
+    full, height = picture.get_size()
+    if width == full:
+        return picture
+    keep = round(height * full / width)
+    part = picture.subsurface((0, (height - keep) // 2, full, keep))
+    return pygame.transform.smoothscale(part, (width, height))
+
+
 @lru_cache(maxsize=1024)
 def icon(name: str, size: int, color: Color = (255, 255, 255)) -> pygame.Surface:
     picture = pygame.transform.smoothscale(image(f"icons/{name}.png"), (size, size))

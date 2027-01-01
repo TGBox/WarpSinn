@@ -1,5 +1,17 @@
 # Changelog
 
+## SemVer v1.5.0
+
+- Neuer Knopf »Feuer!« (F): Alle geladenen Waffen mit Ziel schießen gleichzeitig. Umschalt und die Nummer feuert eine einzelne
+- Ohne Dauerfeuer laden die Waffen und warten. Abschalten wirkt sofort, ohne einen letzten Schuss
+- Ziele bleiben gesetzt, bis du sie änderst oder mit Rechtsklick löschst
+- Eigene Waffen laden weiter, während der Gegner getarnt ist. Dauerfeuer wartet dann mit dem Schießen
+- Das Bild füllt breite Monitore von 16:9 bis 32:9 aus
+- Im Kampf stehen beide Schiffe kleiner an ihrem Bildschirmrand, der Rahmen um den Gegner ist weg
+- Nach dem Kampf bleibt nichts vom Gegner auf dem Bildschirm
+- Der Laden zeigt den ganzen Text und alle Werte direkt auf der Karte, auch beim Verkaufen und für Drohnen
+- Fliegende Raketen haben jetzt ein Bild statt eines rosa Rechtecks
+
 ## SemVer v1.4.0
 
 - Waffen zielen genau auf den angeklickten Punkt. Mehrschüssige Waffen streuen gleichmäßig in einem sichtbaren Kreis darum, wer den Rumpf verfehlt, trifft nichts

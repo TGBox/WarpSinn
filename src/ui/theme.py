@@ -8,7 +8,8 @@ import pygame
 
 from src.ui.assets import Color, font, icon
 
-WIDTH, HEIGHT = 1920, 1080
+WIDTH, HEIGHT = 1920, 1080  # the width grows with wide windows, see set_width
+BASE_WIDTH, MAX_WIDTH = 1920, 3840
 
 INK = (10, 13, 24)
 PANEL = (18, 24, 42)
@@ -25,6 +26,16 @@ YELLOW = (255, 214, 92)
 BLUE_OPTION = (124, 196, 255)
 VIOLET = (190, 130, 255)
 ION = (110, 200, 255)
+
+
+def set_width(window: tuple[int, int]) -> None:
+    """Fits the canvas width to the window ratio, from 16:9 up to 32:9."""
+    global WIDTH
+    wanted = round(HEIGHT * window[0] / max(1, window[1]) / 2) * 2
+    WIDTH = max(BASE_WIDTH, min(MAX_WIDTH, wanted))
+    if abs(WIDTH - BASE_WIDTH) < 8:
+        WIDTH = BASE_WIDTH
+    veil.cache_clear()
 
 
 def set_colorblind(enabled: bool) -> None:

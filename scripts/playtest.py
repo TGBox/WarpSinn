@@ -406,7 +406,10 @@ class Bot:
             and (s := enemy.systems.get(name))
             and s.damage < s.level
         ]
-        for weapon in guns:
+        for slot, weapon in enumerate(ship.weapons):
+            weapon.autofire = False
+            if weapon not in guns:
+                continue
             near = [
                 r
                 for r in [*rooms, *enemy.layout.rooms]
@@ -414,19 +417,17 @@ class Bot:
             ]
             room = near[0]
             if weapon.definition.kind == "beam":
-                if (
-                    weapon.ready
-                    and enemy.shields <= weapon.definition.damage - 1
-                    and not weapon.beam
-                ):
+                if weapon.ready and enemy.shields <= weapon.definition.damage - 1:
                     a = near[-1].center
                     b = max(
                         (r.center for r in enemy.layout.rooms),
                         key=lambda c: abs(c[0] - a[0]) + abs(c[1] - a[1]),
                     )
                     weapon.beam = (a, b)
+                    self.run.battle.fire("player", slot)
             elif together or weapon.definition.kind == "ion":
                 weapon.target_room = room.id
+                self.run.battle.fire("player", slot)
 
 
 def simulate(job: tuple[str, int, int]) -> dict[str, Any]:
