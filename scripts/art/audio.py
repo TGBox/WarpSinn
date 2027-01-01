@@ -116,9 +116,11 @@ EFFECTS: dict[str, Callable[[], Wave]] = {
     ),
     "buy": lambda: echo(mix(tone(1318, 0.12, 14), shift(tone(1760, 0.4, 9), 0.08)), 0.08, 0.25),
     "jump": lambda: mix(
-        sweep(60, 1600, 1.3, "saw", 2.4) * np.linspace(0, 1, int(1.3 * RATE)) ** 2 * 0.4,
-        noise(1.3, 300, 6000, 10) * np.linspace(0, 1, int(1.3 * RATE)) ** 3,
-        shift(noise(1.0, 40, 700, 11) * decay(1.0, 4), 1.28),
+        # one long breath: a deep hum swells and fades while a soft wind passes
+        sweep(55, 220, 2.2, "sine", 1.6) * np.sin(np.pi * t(2.2) / 2.2) ** 2 * 0.6,
+        sweep(82, 330, 2.2, "sine", 1.6) * np.sin(np.pi * t(2.2) / 2.2) ** 3 * 0.25,
+        lowpass(noise(2.2, 120, 900, 10), 700) * np.sin(np.pi * t(2.2) / 2.2) ** 3 * 0.35,
+        shift(sweep(70, 38, 0.9) * np.sin(np.pi * t(0.9) / 0.9) ** 2 * 0.35, 1.2),
     ),
     "door": lambda: (
         mix(noise(0.16, 900, 4000, 12) * np.sin(np.pi * t(0.16) / 0.16), tone(180, 0.12, 25)) * 0.6
