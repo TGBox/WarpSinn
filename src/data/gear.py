@@ -279,3 +279,24 @@ _AUGMENTS = [
 ]
 AUGMENTS: dict[str, AugmentDef] = {a.id: a for a in _AUGMENTS}
 MAX_AUGMENTS = 3
+
+
+def drone_effect(drone: DroneDef) -> str:
+    """What a drone does, in numbers."""
+    every = f"alle {drone.cooldown:g} s"
+    return {
+        "combat": f"Laser auf einen zufälligen Raum, 1 Schaden {every}",
+        "beam": f"Kurzer Strahl über zwei Räume, 1 Schaden {every}",
+        "ion": f"1 Ionenschaden auf einen zufälligen Raum {every}",
+        "defense": (
+            "Fängt Raketen ab"
+            if drone.id == "defense_1"
+            else "Fängt Raketen, Laser, Ionen und Flak ab"
+        )
+        + f", eine {every}",
+        "repair": "Repariert Systeme, löscht Feuer und flickt Lecks im eigenen Schiff",
+        "guard": "Bekämpft Eindringlinge im eigenen Schiff",
+        "boarder": "Entert den Gegner, kämpft dort und zerstört Systeme",
+        "hull": f"Repariert 1 Hülle {every}, bis zu 3 pro Einsatz",
+        "shield": f"1 Zusatzschicht {every}, höchstens 5",
+    }[drone.kind]

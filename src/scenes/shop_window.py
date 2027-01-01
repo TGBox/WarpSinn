@@ -7,21 +7,16 @@ from typing import TYPE_CHECKING, Any
 import pygame
 
 from src.core import shop as trade
-from src.core.crew import matching_look
-from src.data.gear import AUGMENTS, DRONES
-from src.data.lexicon import SPECIES_LORE
-from src.data.species import SPECIES
-from src.data.systems import SYSTEMS
-from src.data.weapons import WEAPONS, stats_text
-from src.scenes.ship_window import ShipWindow
+from src.data.weapons import WEAPONS
+from src.scenes.offer_card import HEIGHT, WIDTH, describe, draw_card
 from src.ui import theme
-from src.ui.assets import crew_frame, icon, scaled
+from src.ui.assets import icon
 from src.ui.widgets import UI
 
 if TYPE_CHECKING:
     from src.scenes.play import PlayScene
 
-FRAME = pygame.Rect(230, 96, 1460, 890)
+FRAME = pygame.Rect(60, 62, 1800, 964)
 SECTIONS = {
     "weapon": "Waffen",
     "drone": "Drohnen",
@@ -44,12 +39,21 @@ GREETINGS = (
 )
 
 
+def card(n: int) -> pygame.Rect:
+    """Place of the n-th card, row by row."""
+    row, column = divmod(n, 3)
+    return pygame.Rect(
+        FRAME.x + 36 + column * (WIDTH + 10), FRAME.y + 186 + row * (HEIGHT + 8), WIDTH, HEIGHT
+    )
+
+
 class ShopWindow:
     """Buy, sell and repair."""
 
     def __init__(self, scene: PlayScene) -> None:
         self.scene = scene
         self.selling = False
+        self.page = 0
         self.greeting = scene.rng.choice(GREETINGS)
 
     def draw(self, target: pygame.Surface, ui: UI) -> None:
@@ -82,7 +86,7 @@ class ShopWindow:
                 size=23,
                 color=theme.GREEN,
             ):
-                self.selling = bool(i)
+                self.selling, self.page = bool(i), 0
         self._supplies(target, ui, shop)
         if self.selling:
             self._sell(target, ui)
@@ -103,7 +107,7 @@ class ShopWindow:
 
     def _supplies(self, target: pygame.Surface, ui: UI, shop: dict[str, Any]) -> None:
         ship = self.scene.run.ship
-        rect = pygame.Rect(FRAME.right - 356, FRAME.y + 164, 316, 690)
+        rect = pygame.Rect(FRAME.right - 356, FRAME.y + 186, 316, 690)
         theme.panel(target, rect, theme.PANEL, theme.LINE, 245, 14)
         theme.text(target, "VORRÄTE", (rect.x + 20, rect.y + 14), 23, theme.MUTED, "title")
         y = rect.y + 52
@@ -167,21 +171,21 @@ class ShopWindow:
         run = self.scene.run
         kinds = list(dict.fromkeys(i["kind"] for i in shop["items"]))
         for column, kind in enumerate(kinds):
-            x = FRAME.x + 40 + column * 338
+            x = card(column).x
             theme.text(
-                target, SECTIONS[kind].upper(), (x + 4, FRAME.y + 166), 23, theme.MUTED, "title"
+                target, SECTIONS[kind].upper(), (x + 4, FRAME.y + 156), 22, theme.MUTED, "title"
             )
             row = 0
             for index, item in enumerate(shop["items"]):
                 if item["kind"] != kind:
                     continue
-                rect = pygame.Rect(x, FRAME.y + 200 + row * 220, 326, 210)
+                rect = card(column + 3 * row)
                 row += 1
                 self._offer(target, ui, rect, item)
                 cost = trade.price(run.ship, item["price"])
-                button = pygame.Rect(rect.x + 12, rect.bottom - 52, rect.width - 24, 42)
+                button = pygame.Rect(rect.right - 122, rect.y + 10, 112, 42)
                 if item["sold"]:
-                    theme.text(target, "VERKAUFT", button.center, 24, theme.DIM, "title", "center")
+                    theme.text(target, "VERKAUFT", button.center, 19, theme.DIM, "title", "center")
                 elif ui.button(
                     button,
                     str(cost),
@@ -199,75 +203,9 @@ class ShopWindow:
     def _offer(
         self, target: pygame.Surface, ui: UI, rect: pygame.Rect, item: dict[str, Any]
     ) -> None:
-        kind, item_id = item["kind"], item["id"]
-        hovered = ui.hot(rect, f"offer{rect.topleft}")
-        theme.panel(
-            target,
-            rect,
-            theme.PANEL_LIGHT if hovered else theme.PANEL,
-            theme.GREEN if hovered else theme.LINE,
-            245,
-            10,
-        )
-        details: list[str] = []
-        if kind == "weapon":
-            weapon = WEAPONS[item_id]
-            picture, name, desc = (
-                scaled(f"weapons/{weapon.kind}.png", 104, 48),
-                weapon.name,
-                weapon.desc,
-            )
-            details = ["+" + s for s in stats_text(weapon)]
-            sub = f"{weapon.power} Energie, {weapon.cooldown:.0f} s"
-        elif kind == "drone":
-            drone = DRONES[item_id]
-            body = drone.kind in ("repair", "guard", "boarder")
-            picture = (
-                crew_frame("bot_" + drone.kind, 0, 56)
-                if body
-                else scaled(f"drones/{drone.kind}.png", 56, 56)
-            )
-            name, desc, sub = drone.name, drone.desc, f"{drone.power} Energie"
-            if "drones" not in self.scene.run.ship.systems:
-                details = ["!Ohne Drohnensteuerung landet sie im Frachtraum"]
-        elif kind == "augment":
-            picture, name, desc, sub = (
-                icon("quest", 48, theme.YELLOW),
-                AUGMENTS[item_id].name,
-                AUGMENTS[item_id].desc,
-                "Erweiterung",
-            )
-        elif kind == "system":
-            system = SYSTEMS[item_id]
-            picture, name, desc, sub = (
-                icon(item_id, 52, theme.CYAN),
-                system.name,
-                system.desc,
-                "Subsystem" if system.subsystem else "Hauptsystem",
-            )
-            details = [
-                f"+Stufe {i + 1}: {level}"
-                for i, level in enumerate(system.levels[:3])
-                if level != "–"
-            ]
-        else:
-            species = SPECIES[item_id]
-            picture = scaled(f"crew/{matching_look(item_id, item['name'])}_portrait.png", 72, 72)
-            name, desc, sub = item["name"], species.desc, species.name
-            desc, details = SPECIES_LORE[item_id], ["+" + p for p in species.perks]
-        target.blit(picture, (rect.x + 12, rect.y + 12))
-        left = rect.x + picture.get_width() + 24
-        y = rect.y + 10
-        for line in theme.wrap(name, 21, rect.right - left - 8, "head")[:2]:
-            theme.text(target, line, (left, y), 21, theme.TEXT, "head")
-            y += 24
-        theme.text(target, sub, (left, y), 17, theme.CYAN)
-        y = max(y + 24, rect.y + 90)
-        for line in theme.wrap(desc, 17, rect.width - 24)[:3]:
-            theme.text(target, line, (rect.x + 14, y), 17, theme.MUTED)
-            y += 21
-        if hovered:
-            ui.tooltip(name, [desc, *details])
+        drones = "drones" in self.scene.run.ship.systems
+        offer = describe(item["kind"], item["id"], item.get("name", ""), drones)
+        draw_card(target, rect, offer, ui.hot(rect, f"offer{rect.topleft}"))
 
     def _sell(self, target: pygame.Surface, ui: UI) -> None:
         run, ship = self.scene.run, self.scene.run.ship
@@ -283,19 +221,29 @@ class ShopWindow:
             theme.text(
                 target,
                 "Du besitzt nichts, was jemand haben wollte. Nieren zählen hier nicht. Noch nicht.",
-                (FRAME.x + 44, FRAME.y + 190),
+                (FRAME.x + 44, FRAME.y + 196),
                 24,
                 theme.MUTED,
             )
-        for n, (kind, item, holder, index) in enumerate(entries):
-            row, column = divmod(n, 3)
-            rect = pygame.Rect(FRAME.x + 40 + column * 338, FRAME.y + 168 + row * 136, 326, 126)
-            ShipWindow.item_card(target, ui, rect, item)
+        pages = max(1, -(-len(entries) // 9))
+        self.page = min(self.page, pages - 1)
+        if pages > 1 and ui.button(
+            pygame.Rect(card(2).right - 200, FRAME.y + 104, 200, 44),
+            f"Seite {self.page + 1}/{pages}",
+            size=21,
+            hint="Nächste Seite",
+        ):
+            self.page = (self.page + 1) % pages
+        shown = entries[self.page * 9 : self.page * 9 + 9]
+        for n, (kind, item, holder, index) in enumerate(shown):
+            rect = card(n)
+            draw_card(target, rect, describe(kind, item), ui.hot(rect, f"sell{n}"))
             value = trade.sell_value(kind, item)
             if ui.button(
-                pygame.Rect(rect.right - 160, rect.bottom - 42, 150, 34),
-                f"Weg: +{value}",
-                size=18,
+                pygame.Rect(rect.right - 122, rect.y + 10, 112, 42),
+                f"+{value}",
+                symbol="scrap",
+                size=21,
                 color=theme.YELLOW,
                 sound="buy",
             ):
