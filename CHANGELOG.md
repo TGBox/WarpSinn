@@ -1,5 +1,15 @@
 # Changelog
 
+## SemVer v1.3.0
+
+- Jede weitere Person an den Schilden gibt eine Schicht dazu, höchstens eine pro Energie
+- Waffen haben eine Reichweite vom Bug des Ziels aus: Laser, Ionen und Strahlen mittel, schwere Waffen und Splitter kurz, Raketen und Bomben unbegrenzt. Das gilt auch für Gegner
+- Beim Zielen sind unerreichbare Räume abgedunkelt, Strahlen zeigen vorab, welche Räume sie treffen
+- Jeder Laden führt Waffen, und Besatzung ist öfter im Angebot
+- 5 neue Ereignisse, in denen du Besatzung anwerben kannst
+- Sichtbare Schaltfläche zum Umbenennen der Besatzung
+- Das Dauerklingeln beim Ruhen der Maus auf Waren ist behoben
+
 ## SemVer v1.2.0
 
 - Neuer Ton: abgedreht, aber düster und im Weltraum zu Hause. Alle Ereignisse, Aufträge, Sprüche, Namen und Beschreibungen sind neu geschrieben
