@@ -51,6 +51,7 @@ class ShipWindow:
                 pygame.Rect(FRAME.x + 40 + i * 230, FRAME.y + 82, 220, 46),
                 name,
                 active=self.tab == i,
+                color=theme.ACCENT if self.tab == i else theme.CYAN,
                 size=24,
             ):
                 self.tab, self.field = i, None
