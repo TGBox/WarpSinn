@@ -6,14 +6,17 @@ from collections import Counter
 
 import pytest
 
+from src.core.crew import Crew
 from src.core.event_defs import Outcome
 from src.core.profile import Profile
 from src.core.run import EVENTS, Run
 from src.core.shop import buy_item, make_shop, upgrade_system
 from src.core.starmap import generate, open_with_fight
 from src.data.events_fights import FIGHT_INTROS
+from src.data.lexicon import POD_SURVIVAL
 from src.data.sectors import SECTORS
 from src.data.ships import ENEMIES, PLAYER_SHIPS
+from src.data.species import FEMININE_NAMES, HUMAN_FACES
 
 
 def outcomes(choices) -> list[Outcome]:
@@ -190,3 +193,34 @@ def test_every_shop_sells_weapons() -> None:
     for seed in range(50):
         shop = make_shop(run.ship, 2, random.Random(seed))
         assert sum(i["kind"] == "weapon" for i in shop["items"]) == 3
+
+
+def test_new_crew_is_introduced_and_addressed_correctly() -> None:
+    run = Run("feierabend", 1, 3)
+    pod = EVENTS["escape_pod"].choices[0].outcomes[0]
+    for _ in range(12):
+        run.ship.crew = run.ship.crew[:3]
+        run.start_event("escape_pod")
+        assert run.view.context
+        run.resolve(pod)
+        member = run.view.newcomer
+        assert member in run.ship.crew
+        assert run.view.context == POD_SURVIVAL[member.species_id]
+        pronoun = "sie" if member.name in FEMININE_NAMES else "er"
+        assert f"sagt {pronoun} und" in run.view.text
+
+
+def test_men_in_event_texts_get_matching_names() -> None:
+    run = Run("feierabend", 1, 3)
+    for _ in range(30):
+        run.ship.crew = run.ship.crew[:3]
+        run.apply({"crew": "human:m"})
+        assert run.ship.crew[-1].name not in FEMININE_NAMES
+
+
+def test_face_survives_renaming_and_saving() -> None:
+    member = Crew("Chantal", "human", "player")
+    look, member.name = member.look, "Horst"
+    assert Crew.from_dict(member.to_dict()).look == look
+    old = {k: v for k, v in member.to_dict().items() if k != "look"}
+    assert Crew.from_dict(old).look == HUMAN_FACES["Horst"]
