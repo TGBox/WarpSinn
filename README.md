@@ -1,6 +1,6 @@
 # WarpSinn
 
-![Version](https://img.shields.io/badge/version-1.4.0-blue?style=flat)
+![Version](https://img.shields.io/badge/version-1.5.0-blue?style=flat)
 
 Ein Weltraum-Roguelike im Geist von FTL, mit viel Galgenhumor. Die Galaxis ist pleite, und die Zentrale Ordnungsbehörde (ZOB)
 wickelt sie Stern für Stern ab. Du hast den Löschbefehl, der beweist: Gemeint war eine andere Galaxis. Billionen Leben, ein Tippfehler.
@@ -11,6 +11,7 @@ wickelt sie Stern für Stern ab. Du hast den Löschbefehl, der beweist: Gemeint 
 - **9 Schiffe in je 2 Varianten**, die durch Erfolge freigeschaltet werden, und 8 spielbare Spezies
 - Läden, Aufrüstungen, Erfahrung der Besatzung, über 100 Ereignisse mit Spezialantworten, Aufträge
 - 27 Auszeichnungen, die über Reisen hinweg erhalten bleiben
+- Passt sich dem Monitor an, von 16:9 bis 32:9
 - 3 Schwierigkeitsgrade, Einführung, Handbuch, Bestenliste und automatisches Speichern
 
 ## Steuerung
@@ -19,14 +20,16 @@ wickelt sie Stern für Stern ab. Du hast den Löschbefehl, der beweist: Gemeint 
 | Leertaste | Pause |
 | 1 bis 4 | Waffe einschalten oder zielen (Strahlwaffen: Start und Richtung klicken) |
 | 5 bis 7 | Drohnen |
-| V, Strg+Klick | Dauerfeuer für alle oder eine Waffe |
+| F | Im Kampf: alle geladenen Waffen feuern gleichzeitig auf ihr Ziel. Sonst: Zeitraffer |
+| Umschalt+1 bis 4 | Nur diese Waffe feuern |
+| V, Strg+Klick | Dauerfeuer für alle oder eine Waffe. Ohne laden die Waffen und warten auf F |
+| Rechtsklick auf Waffe | Ziel löschen, danach abschalten |
 | Links- / Rechtsklick auf System | Energie geben / nehmen (A Schilde, S Triebwerke, D Sauerstoff, W Krankenstation, mit Umschalt weniger) |
 | Linksklick, F1 bis F8, Rahmen | Besatzung wählen, Rechtsklick schickt sie los |
 | Enter | Alle zurück auf ihre Posten |
 | Z / X | Türen öffnen / schließen |
 | T, C, H, G, B | Teleporter, Tarnung, Hacking, Gedankenkontrolle, Notbatterie |
 | M, Tab, L | Sternenkarte, Schiff, Laden |
-| F | Zeitraffer außerhalb von Kämpfen |
 | F11, Esc | Vollbild, Menü oder Abbrechen |
 
 ## Schnellstart
