@@ -10,6 +10,10 @@ from typing import Any
 
 from src.core.run import Run
 from src.data.awards import AWARDS, Award
+from src.data.ships import PLAYER_SHIPS
+
+STARTER = "feierabend"
+LAST_SHIP, LAST_SHIP_WINS = "amtsschimmel", 3  # takes victories with several ships
 
 DEFAULT_SETTINGS = {
     "music": 0.55,
@@ -40,10 +44,14 @@ class Profile:
         self.folder = folder or data_dir()
         data = self._read("profile.json")
         self.settings: dict[str, Any] = {**DEFAULT_SETTINGS, **data.get("settings", {})}
-        self.unlocked: set[str] = {"feierabend", *data.get("unlocked", [])}
+        self.unlocked: set[str] = {STARTER, *data.get("unlocked", [])}
         self.scores: list[dict[str, Any]] = data.get("scores", [])
         self.awards: set[str] = set(data.get("awards", []))
         self.stats: dict[str, int] = data.get("stats", {})
+        # ships that beat the final boss, older profiles only know them from the high scores
+        names = {s.name: s.id.removesuffix("_b") for s in PLAYER_SHIPS.values()}
+        known = {names.get(s.get("ship", "")) for s in self.scores if s.get("victory")} - {None}
+        self.winners: set[str] = set(data.get("winners", known))
         self.tutorial_done: bool = data.get("tutorial_done", False)
 
     def _read(self, name: str) -> dict[str, Any]:
@@ -72,6 +80,7 @@ class Profile:
                 "scores": self.scores,
                 "stats": self.stats,
                 "awards": sorted(self.awards),
+                "winners": sorted(self.winners),
                 "tutorial_done": self.tutorial_done,
             },
         )
@@ -102,6 +111,19 @@ class Profile:
             self.save()
         return fresh
 
+    def unlock_hint(self, ship_id: str) -> str:
+        """Condition of a locked ship, with the progress where it spans several campaigns."""
+        text = PLAYER_SHIPS[ship_id].unlock
+        if ship_id == LAST_SHIP:
+            text += f" Bisher: {len(self.winners)} von {LAST_SHIP_WINS}."
+        return text
+
+    def lock_ships(self) -> None:
+        """Starts the collection of ships again. Scores and awards stay."""
+        self.unlocked = {STARTER}
+        self.winners = set()
+        self.save()
+
     def honor(self, run: Run) -> list[Award]:
         """Hands out awards earned in a campaign and returns the new ones."""
         fresh = [a for a in AWARDS.values() if a.id not in self.awards and a.earned(run)]
@@ -113,6 +135,10 @@ class Profile:
 
     def finish_run(self, run: Run) -> list[str]:
         """Stores score and statistics at the end of a campaign."""
+        if run.over == "victory":
+            self.winners.add(run.ship.definition.id.removesuffix("_b"))
+            if len(self.winners) >= LAST_SHIP_WINS and LAST_SHIP not in self.unlocked:
+                run.unlocked.append(LAST_SHIP)
         fresh = self.absorb(run)
         self.honor(run)
         self.scores.append(

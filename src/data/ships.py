@@ -97,7 +97,7 @@ _TOASTMASTER = ShipDef(
         "Bergungsschiff der Schrottlinge. Legt Schilde mit Ionen lahm und lässt Drohnen die "
         "Arbeit machen. Verletzte werden repariert, ob sie wollen oder nicht."
     ),
-    unlock="Erreiche Sektor 3.",
+    unlock="Besiege den ersten Zwischenboss und erreiche Sektor 3.",
 )
 _ZWICKMUEHLE = ShipDef(
     "zwickmuehle",
@@ -139,7 +139,7 @@ _ZWICKMUEHLE = ShipDef(
         "Enterschiff der Krabblonier mit Teleporter. Ideal für alle, die ihren Feinden gern in "
         "die Augen sehen, bevor sie sie essen."
     ),
-    unlock="Besiege 3 Schiffe, indem du die gesamte Besatzung ausschaltest.",
+    unlock="Schalte in einer Reise auf 3 Schiffen die gesamte Besatzung aus.",
 )
 _KLOSSBRUEHE = ShipDef(
     "klossbruehe",
@@ -181,7 +181,7 @@ _KLOSSBRUEHE = ShipDef(
         "Ein bewaffneter Felsbrocken voller Raketen. Weicht selten aus, verzeiht aber viel. Wenn "
         "es brennt, wird es drinnen erst gemütlich."
     ),
-    unlock="Gewinne einen Kampf, während auf deinem Schiff Feuer brennt.",
+    unlock="Gewinne in einer Reise 2 Kämpfe, während auf deinem Schiff Feuer brennt.",
 )
 _LICHTBLICK = ShipDef(
     "lichtblick",
@@ -306,7 +306,7 @@ _STAUBWOLKE = ShipDef(
         "Die Leerlinge brauchen keine Luft und bringen auch anderen bei, darauf zu verzichten. "
         "Öffne großzügig die Türen."
     ),
-    unlock="Ersticke 5 Gegner im Vakuum.",
+    unlock="Ersticke in einer Reise 8 Gegner im Vakuum.",
 )
 _AMTSSCHIMMEL = ShipDef(
     "amtsschimmel",
@@ -348,7 +348,7 @@ _AMTSSCHIMMEL = ShipDef(
         "Mobiles Nachlassgericht der Paragrafianer. Wer hier entert, hinterlässt vorher bitte "
         "eine Unterschrift."
     ),
-    unlock="Besiege die Endabrechnung mit einem beliebigen Schiff.",
+    unlock="Besiege die Endabrechnung mit 3 verschiedenen Schiffen.",
 )
 _LEISETRETER = ShipDef(
     "leisetreter",
@@ -388,7 +388,7 @@ _LEISETRETER = ShipDef(
         "Gestohlenes ZOB-Tarnschiff mit drei Deserteuren. Weicht aus, versteckt sich und schläft "
         "mit offenen Augen."
     ),
-    unlock="Springe 5-mal aus einem laufenden Kampf in einem Durchlauf.",
+    unlock="Besiege die Endabrechnung mit einem beliebigen Schiff.",
 )
 
 _VARIANT_B = [

@@ -1054,12 +1054,11 @@ class Run:
         earned = {
             "toastmaster": self.sector_index >= 3,
             "zwickmuehle": t.crews_killed >= 3,
-            "klossbruehe": t.extra.get("burning_win", 0) > 0,
+            "klossbruehe": t.extra.get("burning_win", 0) >= 2,
             "lichtblick": self.sector_index >= 5,
             "schneckenpost": t.nebula_sectors >= 2,
-            "staubwolke": t.suffocated >= 5,
-            "amtsschimmel": self.over == "victory",
-            "leisetreter": t.escapes >= 5,
+            "staubwolke": t.suffocated >= 8,
+            "leisetreter": self.over == "victory",
             base + "_b": self.sector_index >= 6 and not self.ship.definition.id.endswith("_b"),
         }
         for ship_id, done in earned.items():

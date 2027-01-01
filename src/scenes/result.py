@@ -39,7 +39,7 @@ class ResultScene(Scene):
         """A few open goals as a reason to try again."""
         profile = self.app.profile
         ships = [s for s in HANGAR_ORDER if s not in profile.unlocked]
-        goals = [(PLAYER_SHIPS[s].name, PLAYER_SHIPS[s].unlock) for s in ships[:2]]
+        goals = [(PLAYER_SHIPS[s].name, profile.unlock_hint(s)) for s in ships[:2]]
         awards = [a for a in AWARDS.values() if a.id not in profile.awards]
         return goals + [(a.name, a.goal) for a in awards[: 4 - len(goals)]]
 
