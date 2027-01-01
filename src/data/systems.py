@@ -188,3 +188,8 @@ def reactor_cost(level: int) -> int | None:
     if level >= 25:
         return None
     return 20 + (max(0, level - 5) // 5) * 5 + (5 if level < 10 else 0)
+
+
+SHIELD_HINT = (
+    "Jede weitere Person an der Konsole gibt eine Schicht dazu, höchstens eine pro Energie."
+)

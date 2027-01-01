@@ -10,7 +10,7 @@ import pygame
 from src.core.crew import Crew
 from src.core.ship import Drone, System, Weapon
 from src.data.species import SKILLS
-from src.data.systems import EVASION, MAIN_SYSTEMS, SUBSYSTEMS
+from src.data.systems import EVASION, MAIN_SYSTEMS, SHIELD_HINT, SUBSYSTEMS
 from src.data.weapons import stats_text
 from src.ui import theme
 from src.ui.assets import crew_frame, icon, scaled
@@ -98,8 +98,9 @@ class Hud:
     def _shield_bubbles(self, target: pygame.Surface, ui: UI) -> None:
         ship = self.scene.run.ship
         target.blit(icon("shields", 28, theme.CYAN), (15, 49))
-        for i in range(max(1, ship.shield_max, ship.level("shields") // 2)):
-            center = (66 + i * 34, 63)
+        slots = max(1, ship.shield_max, ship.level("shields") // 2)
+        for i in range(slots):
+            center = (66 + i * min(34, 140 // slots), 63)
             pygame.draw.circle(target, (32, 42, 70), center, 13)
             if i < ship.shields:
                 pygame.draw.circle(target, (84, 164, 255), center, 13)
@@ -122,6 +123,7 @@ class Hud:
                 [
                     "Jede Schicht fängt einen Schuss ab und lädt nach.",
                     "Raketen und Bomben ignorieren sie.",
+                    "+" + SHIELD_HINT,
                 ],
             )
 
@@ -344,6 +346,7 @@ class Hud:
         skills = [f"{SKILLS[s]} {member.level(s)}" for s in SKILLS if member.level(s)]
         if skills:
             lines.append("Erfahrung: " + ", ".join(skills))
+        lines.append("Umbenennen: »Schiff« (Tab), »Besatzung«")
         return lines
 
     # ------------------------------------------------------------------- power

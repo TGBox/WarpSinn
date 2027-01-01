@@ -452,15 +452,27 @@ class Ship:
         system = self.systems.get(system_id)
         if room is None or system is None or system.damage >= system.level:
             return None
-        staff = [
-            c
-            for c in self.crew_in(room.id, self.side)
-            if not c.moving and c.stun <= 0 and c.action in ("idle", "man") and not c.from_drone
-        ]
+        staff = [c for c in self.crew_in(room.id, self.side) if self._works(c)]
         return (
             max(staff, key=lambda c: c.level(system_id), default=None)
             if system_id in MANNABLE
             else None
+        )
+
+    def staff(self, system_id: str) -> int:
+        """Number of crew members working at a system."""
+        if self.operator(system_id) is None:
+            return 0
+        room = self.layout.room_of(system_id)
+        return sum(self._works(c) for c in self.crew_in(room.id, self.side)) if room else 0
+
+    @staticmethod
+    def _works(member: Crew) -> bool:
+        return (
+            not member.moving
+            and member.stun <= 0
+            and member.action in ("idle", "man")
+            and not member.from_drone
         )
 
     def skill_bonus(self, system_id: str) -> float:
@@ -495,7 +507,10 @@ class Ship:
 
     @property
     def shield_max(self) -> int:
-        return self.effective("shields") // 2
+        """Two bars make one layer. Every helper beside the operator adds one, up to one per bar."""
+        bars = self.effective("shields")
+        layers = bars // 2
+        return min(bars, layers + max(0, self.staff("shields") - 1)) if layers else 0
 
     @property
     def oxygen_average(self) -> float:
