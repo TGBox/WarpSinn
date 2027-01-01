@@ -406,15 +406,20 @@ class Bot:
             and (s := enemy.systems.get(name))
             and s.damage < s.level
         ]
-        room = (rooms or enemy.layout.rooms)[0]
         for weapon in guns:
+            near = [
+                r
+                for r in [*rooms, *enemy.layout.rooms]
+                if self.run.battle.in_reach(weapon.definition, enemy, r.center)
+            ]
+            room = near[0]
             if weapon.definition.kind == "beam":
                 if (
                     weapon.ready
                     and enemy.shields <= weapon.definition.damage - 1
                     and not weapon.beam
                 ):
-                    a = enemy.layout.rooms[0].center
+                    a = near[-1].center
                     b = max(
                         (r.center for r in enemy.layout.rooms),
                         key=lambda c: abs(c[0] - a[0]) + abs(c[1] - a[1]),

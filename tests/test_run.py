@@ -183,3 +183,10 @@ def test_save_with_a_removed_quest_still_loads() -> None:
     assert loaded.pending_quests == []
     assert loaded.jump(target.id)
     assert loaded.view is not None
+
+
+def test_every_shop_sells_weapons() -> None:
+    run = Run("feierabend", seed=1)
+    for seed in range(50):
+        shop = make_shop(run.ship, 2, random.Random(seed))
+        assert sum(i["kind"] == "weapon" for i in shop["items"]) == 3

@@ -46,6 +46,13 @@ class WeaponDef:
     rarity: int = 1  # 0 never appears in shops or rewards
     color: tuple[int, int, int] = (255, 90, 90)
 
+    @property
+    def reach(self) -> float:
+        """How far the weapon aims past the bow, as a share of the target's length. 0 is unlimited."""
+        if self.kind in ("missile", "bomb"):
+            return 0.0
+        return 0.75 if self.kind == "flak" or self.damage >= 2 else 0.85
+
 
 @dataclass(frozen=True)
 class DroneDef:

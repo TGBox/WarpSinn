@@ -27,8 +27,8 @@ class UI:
         self.enabled = True
         self.time = 0.0
         self._tooltip: tuple[str, Sequence[str], Color] | None = None
-        self._hot = ""
-        self._was_hot = ""
+        self._hot: set[str] = set()  # nested areas can be hovered at the same time
+        self._was_hot: set[str] = set()
 
     def begin(
         self,
@@ -46,7 +46,7 @@ class UI:
         self.keys = []
         self.enabled = True
         self._tooltip = None
-        self._was_hot, self._hot = self._hot, ""
+        self._was_hot, self._hot = self._hot, set()
         for event in events:
             if event.type == pygame.MOUSEBUTTONDOWN:
                 self.clicked |= event.button == 1
@@ -103,8 +103,8 @@ class UI:
         """Hover test with a soft tick when a new element is entered."""
         if not self.over(rect):
             return False
-        self._hot = key
-        if self._was_hot != key:
+        self._hot.add(key)
+        if key not in self._was_hot:
             self.audio.play("hover", 0.25)
         return True
 

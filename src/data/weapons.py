@@ -666,9 +666,14 @@ KIND_NAMES = {
 }
 
 
+def reach_text(w: WeaponDef) -> str:
+    return "unbegrenzt" if not w.reach else "kurz" if w.reach < 0.8 else "mittel"
+
+
 def stats_text(w: WeaponDef) -> list[str]:
     """Human readable stat lines for tooltips and shops."""
     lines = [f"{KIND_NAMES[w.kind]} · {w.power} Energie · {w.cooldown:g} s Ladezeit"]
+    lines.append("Reichweite: " + reach_text(w))
     parts = []
     if w.damage:
         parts.append(f"{w.damage} Schaden" + (f" × {w.shots}" if w.shots > 1 else ""))

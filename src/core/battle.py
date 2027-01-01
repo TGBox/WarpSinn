@@ -304,6 +304,52 @@ class Battle:
                 self.fire(ship.side, slot)
 
     @staticmethod
+    def in_reach(definition: WeaponDef, target: Ship, point: Point) -> bool:
+        """Weapons reach the target from its bow. Only missiles and bombs get everywhere."""
+        layout = target.layout
+        bow = (layout.width, layout.height / 2)
+        return not definition.reach or math.dist(point, bow) <= definition.reach * layout.width
+
+    @staticmethod
+    def beam_path(definition: WeaponDef, start: Point, end: Point) -> tuple[Point, Point]:
+        """Cuts or extends a beam to its fixed length."""
+        share = definition.length / (math.dist(start, end) or 1.0)
+        return start, (
+            start[0] + (end[0] - start[0]) * share,
+            start[1] + (end[1] - start[1]) * share,
+        )
+
+    @classmethod
+    def beam_rooms(cls, definition: WeaponDef, target: Ship, start: Point, end: Point) -> list[int]:
+        """Rooms a beam would cross, in order."""
+        (x0, y0), (x1, y1) = cls.beam_path(definition, start, end)
+        steps = definition.length * 20
+        rooms: dict[int, None] = {}
+        for i in range(steps + 1):
+            x, y = x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps
+            room_id = target.layout.cell_room.get((math.floor(x), math.floor(y)))
+            if room_id is not None:
+                rooms[room_id] = None
+        return list(rooms)
+
+    def aim(
+        self,
+        side: str,
+        slot: int,
+        room: Room | None = None,
+        beam: tuple[Point, Point] | None = None,
+    ) -> str | None:
+        """Sets the target of a weapon. Returns an error text when it is out of reach."""
+        weapon, target = self.ship(side).weapons[slot], self.other(side)
+        point = beam[0] if beam else room.center if room else None
+        if target is None or point is None:
+            return "Kein Gegner in Reichweite"
+        if not self.in_reach(weapon.definition, target, point):
+            return "Außer Reichweite. Raketen und Bomben kommen überall hin."
+        weapon.target_room, weapon.beam = (None if beam or room is None else room.id), beam
+        return None
+
+    @staticmethod
     def has_target(weapon: Weapon) -> bool:
         return (
             weapon.beam is not None

@@ -1404,4 +1404,157 @@ EVENTS = [
         kind="hazard",
         tags=("nebula",),
     ),
+    # ---------------------------------------------------------------- recruits
+    Event(
+        "recruit_bar",
+        "Eine Raumhafenbar. An der Tür hängt ein Schild: »Heute Crew im Angebot«. Drinnen sitzen die Überlebenden von "
+        "sieben Schiffen und trinken auf das achte.",
+        (
+            opt(
+                "Eine Runde ausgeben und jemanden anheuern (20 Schrott).",
+                out(
+                    "Sie fragt nicht nach dem Sold, nur nach den Rettungskapseln. Ihr lacht beide, aus verschiedenen Gründen.",
+                    3,
+                    scrap=-20,
+                    crew="random",
+                ),
+                out(
+                    "Er war Kanonier auf drei Schiffen. Keines davon hat er selbst versenkt, sagt er.",
+                    1,
+                    scrap=-20,
+                    crew="human",
+                    xp=("weapons", 15),
+                ),
+                req="scrap:20",
+            ),
+            opt(
+                "Nur zuhören.",
+                out(
+                    "Auf den achten Kapitän trinken sie auch. Dafür bekommst du seine Sternenkarte.",
+                    reveal=True,
+                ),
+            ),
+            leave("Nüchtern bleiben und weiter."),
+        ),
+        weight=1.6,
+        portrait="human",
+    ),
+    Event(
+        "recruit_wreck",
+        "In einem Wrack klopft jemand SOS gegen die Wand. Seit elf Tagen. Inzwischen mit Rhythmus.",
+        (
+            opt(
+                "Aufschneiden.",
+                out(
+                    "»Endlich! Ich hätte sonst mit der zweiten Strophe angefangen.« Ein neues Besatzungsmitglied, halb verhungert und ganz dankbar.",
+                    3,
+                    crew="random",
+                ),
+                out(
+                    "Es klopft ein loses Rohr. Daneben sitzt jemand und hat ihm zugehört. Du nimmst sein Werkzeug mit.",
+                    1,
+                    scrap="med",
+                    parts=1,
+                ),
+            ),
+            opt(
+                "Zurückklopfen.",
+                out(
+                    "Ihr verständigt euch auf einen Preis. Durch das Loch in der Wand kommt Schrott, dann ein Arm, dann der Rest.",
+                    crew="random",
+                    scrap="low",
+                    hurt=10,
+                ),
+            ),
+            leave("Im Takt weiterfliegen."),
+        ),
+        kind="distress",
+        weight=1.6,
+    ),
+    Event(
+        "recruit_deserters",
+        "Ein Rekrutierungsbüro der Randwelten, eingerichtet in einem Sargschiff. »Freiwillige?« Es melden sich zwei. Einer "
+        "davon atmet.",
+        (
+            opt(
+                "Den, der atmet.",
+                out(
+                    "Er unterschreibt, ohne zu lesen. Das spricht für ihn oder gegen den Vertrag.",
+                    crew="random",
+                ),
+            ),
+            opt(
+                "Den anderen.",
+                out(
+                    "»Gute Wahl. Isst nichts, beschwert sich nie.« In seinen Taschen ist der Sold von vier Jahren.",
+                    scrap="high",
+                ),
+            ),
+            leave("Keinen von beiden."),
+        ),
+        weight=1.4,
+        portrait="human",
+    ),
+    Event(
+        "recruit_auction",
+        "Die Paragrafianer versteigern die Besatzung eines gepfändeten Schiffs. Los 4 winkt dir zu. Los 5 schüttelt den Kopf.",
+        (
+            opt(
+                "Für Los 4 bieten (25 Schrott).",
+                out(
+                    "Zuschlag! Los 4 zerreißt die Quittung, isst sie und gehört ab jetzt sich selbst. Aber gern auf deinem Schiff.",
+                    scrap=-25,
+                    crew="random",
+                ),
+                req="scrap:25",
+            ),
+            opt(
+                "Für beide bieten (45 Schrott).",
+                out(
+                    "Los 5 hatte nur Angst, allein übrig zu bleiben. Du bekommst dazu noch seinen Werkzeugkasten.",
+                    scrap=-45,
+                    crew="random",
+                    parts=3,
+                    item="random",
+                ),
+                req="scrap:45",
+            ),
+            leave("Nicht blinzeln. Blinzeln gilt als Gebot."),
+        ),
+        tags=("civil", "clerk", "zob"),
+        weight=1.4,
+        portrait="clerk",
+    ),
+    Event(
+        "recruit_cryo",
+        "Eine Kühlkapsel treibt vorbei. Auf dem Etikett steht: »Experte. Nur im Notfall auftauen. Fachgebiet: siehe "
+        "Rückseite.« Die Rückseite fehlt.",
+        (
+            opt(
+                "Auftauen.",
+                out(
+                    "Fachgebiet: Triebwerke. Die Freude ist groß, bei ihm etwas weniger. Er hat 200 Jahre und alle Bekannten verpasst.",
+                    2,
+                    crew="human",
+                    xp=("engines", 15),
+                ),
+                out("Fachgebiet: Nahkampf. Das merkt ihr beim Wecken.", 1, crew="crab", hurt=20),
+                out(
+                    "Fachgebiet: Kühlkapseln. Immerhin baut er sie sehr fachkundig auseinander.",
+                    1,
+                    scrap="high",
+                ),
+            ),
+            opt(
+                "Als Ersatzteil verkaufen.",
+                out(
+                    "Der Käufer fragt, ob der Inhalt frisch ist. Du nimmst das Geld und denkst lieber nicht nach.",
+                    scrap="high",
+                ),
+            ),
+            leave("Schlafen lassen. Es wird da draußen nicht besser."),
+        ),
+        kind="distress",
+        weight=1.4,
+    ),
 ]

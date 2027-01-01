@@ -45,9 +45,9 @@ def roll_item(kind: str, rng: random.Random, exclude: set[str] | None = None) ->
 
 def make_shop(ship: Ship, sector: int, rng: random.Random) -> dict[str, Any]:
     """Creates a JSON friendly shop."""
-    sections = ["weapon", "drone", "augment", "system", "crew"]
-    weights = [5, 2 if ship.level("drones") else 1, 4, 4, 3]
-    chosen: list[str] = []
+    sections = ["drone", "augment", "system", "crew"]
+    weights = [2 if ship.level("drones") else 1, 4, 4, 6]
+    chosen = ["weapon"]  # every shop sells weapons, the other two shelves vary
     while len(chosen) < 3:
         pick = rng.choices(sections, weights)[0]
         if pick not in chosen:

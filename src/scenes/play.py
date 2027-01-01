@@ -10,10 +10,12 @@ import pygame
 
 from src.core.battle import Battle, Effect
 from src.core.crew import Crew
+from src.core.defs import WeaponDef
 from src.core.run import Run
 from src.core.ship import Notice
 from src.data.sectors import HAZARD_TEXT
 from src.data.ships import PLAYER_SHIPS
+from src.data.systems import SHIELD_HINT
 from src.scenes.base import Scene
 from src.scenes.event_window import EventWindow
 from src.scenes.hud import Hud
@@ -593,9 +595,7 @@ class PlayScene(Scene):
             elif weapon.beam:
                 a, b = (
                     enemy.to_screen(p)
-                    for p in self._beam_line(
-                        weapon.beam[0], weapon.beam[1], weapon.definition.length
-                    )
+                    for p in self.run.battle.beam_path(weapon.definition, *weapon.beam)
                 )
                 pygame.draw.line(target, color, a, b, 3)
                 pygame.draw.circle(target, color, a, 6)
@@ -603,13 +603,25 @@ class PlayScene(Scene):
                     target, str(slot + 1), (a[0], a[1] - 16), 18, color, "title", "center", True
                 )
 
-    @staticmethod
-    def _beam_line(start: tuple[float, float], end: tuple[float, float], length: float) -> tuple:
-        distance = math.dist(start, end) or 1.0
-        return start, (
-            start[0] + (end[0] - start[0]) / distance * length,
-            start[1] + (end[1] - start[1]) / distance * length,
-        )
+    def _reach(self, target: pygame.Surface, enemy: ShipView, definition: WeaponDef) -> None:
+        """Darkens rooms the chosen weapon cannot aim at and draws the limit."""
+        if not definition.reach:
+            return
+        for room in enemy.ship.layout.rooms:
+            if not self.run.battle.in_reach(definition, enemy.ship, room.center):
+                rect = enemy.room_rect(room)
+                shade = pygame.Surface(rect.size, pygame.SRCALPHA)
+                shade.fill((8, 6, 14, 190))
+                target.blit(shade, rect)
+                pygame.draw.rect(target, theme.DIM, rect.inflate(-6, -6), 2, border_radius=6)
+                pygame.draw.line(target, theme.DIM, rect.topleft, rect.bottomright, 2)
+        x, y = enemy.to_screen((enemy.width, enemy.height / 2))
+        radius = definition.reach * enemy.width * enemy.cell
+        for i in range(-30, 31):  # dashed arc, the bow of the enemy points left
+            angle = i * 0.045
+            spot = (x + math.cos(angle) * radius, y + math.sin(angle) * radius)
+            if abs(spot[1] - y) < (enemy.height / 2 + 0.8) * enemy.cell:
+                pygame.draw.circle(target, definition.color, spot, 3)
 
     def _shots(self, target: pygame.Surface) -> None:
         battle = self.run.battle
@@ -875,15 +887,21 @@ class PlayScene(Scene):
         if self.mode == "weapon":
             weapon = run.ship.weapons[self.weapon_slot]
             color = weapon.definition.color
+            self._reach(target, enemy, weapon.definition)
             own = weapon.definition.id in ("bomb_heal", "bomb_repair")
             if weapon.definition.kind == "beam":
                 hint = "Startpunkt wählen" if self.beam_start is None else "Richtung wählen"
                 if self.beam_start is not None:
                     end = enemy.to_cell(ui.mouse)
-                    a, b = (
-                        enemy.to_screen(p)
-                        for p in self._beam_line(self.beam_start, end, weapon.definition.length)
+                    path = run.battle.beam_path(weapon.definition, self.beam_start, end)
+                    a, b = (enemy.to_screen(p) for p in path)
+                    crossed = run.battle.beam_rooms(
+                        weapon.definition, enemy.ship, self.beam_start, end
                     )
+                    for room_id in crossed:
+                        rect = enemy.room_rect(enemy.ship.layout.rooms[room_id])
+                        pygame.draw.rect(target, color, rect.inflate(-4, -4), 3, border_radius=6)
+                    hint = f"Trifft {len(crossed)} {'Raum' if len(crossed) == 1 else 'Räume'}"
                     pygame.draw.line(target, color, a, b, 4)
                     pygame.draw.circle(target, color, a, 8, 3)
             if own:
@@ -941,21 +959,29 @@ class PlayScene(Scene):
                 self.mode = ""
 
     def _aim_click(self, enemy: ShipView, room, ui: UI) -> None:
+        battle = self.run.battle
         weapon = self.run.ship.weapons[self.weapon_slot]
         if weapon.definition.kind == "beam":
             point = enemy.to_cell(ui.mouse)
             if self.beam_start is None:
-                if room:
+                if room and not battle.in_reach(weapon.definition, enemy.ship, point):
+                    self.toast("Der Strahl muss innerhalb der Reichweite beginnen")
+                    ui.audio.play("error", 0.6)
+                elif room:
                     self.beam_start = point
                     ui.audio.play("click", 0.6)
                 return
             if math.dist(point, self.beam_start) > 0.2:
-                weapon.beam = (self.beam_start, point)
+                battle.aim("player", self.weapon_slot, beam=(self.beam_start, point))
                 self.mode, self.beam_start = "", None
                 ui.audio.play("click", 0.6)
             return
         if room:
-            weapon.target_room = room.id
+            problem = battle.aim("player", self.weapon_slot, room)
+            if problem:
+                self.toast(problem)
+                ui.audio.play("error", 0.6)
+                return
             self.mode = ""
             ui.audio.play("click", 0.6)
 
@@ -1030,6 +1056,8 @@ class PlayScene(Scene):
                 if system.damage
                 else [f"Stufe {system.level}"]
             )
+            if system.id == "shields" and ship.side == "player":
+                lines.append("+" + SHIELD_HINT)
         if ship.side == "player":
             lines.append(f"Sauerstoff: {room.oxygen:.0f} %")
         if room.fires:
