@@ -12,7 +12,7 @@ from src.core.battle import Battle, Effect
 from src.core.crew import Crew
 from src.core.defs import WeaponDef
 from src.core.run import Run
-from src.core.ship import Notice
+from src.core.ship import Notice, Ship
 from src.data.sectors import HAZARD_TEXT
 from src.data.ships import PLAYER_SHIPS
 from src.data.systems import GUN_CREW_HINT, ODD_BAR_HINT, SHIELD_HINT
@@ -25,7 +25,7 @@ from src.scenes.ship_window import ShipWindow
 from src.scenes.shop_window import ShopWindow
 from src.scenes.tutorial import Tutorial
 from src.ui import theme
-from src.ui.assets import add_glow, icon, image, scaled
+from src.ui.assets import add_glow, backdrop, icon, rocket
 from src.ui.effects import Effects
 from src.ui.ship_view import ShipView
 from src.ui.widgets import UI
@@ -33,8 +33,24 @@ from src.ui.widgets import UI
 if TYPE_CHECKING:
     from src.main import Game
 
-PLAYER_CENTER = (712, 448)
-ENEMY_CENTER = (1578, 476)
+CREW_LIST = 224  # the ships start right of the crew list
+
+
+def battlefield() -> pygame.Rect:
+    """Area between the crew list, the top bar and the control panels."""
+    return pygame.Rect(CREW_LIST, 90, theme.WIDTH - CREW_LIST - 6, 712)
+
+
+def place_ship(ship: Ship, mirrored: bool) -> tuple[tuple[int, int], int]:
+    """Center and cell size of a ship. Both keep to their edge of the screen."""
+    area = battlefield()
+    spread = area.width / 1690
+    wide, high = ship.layout.width + 4.8, ship.layout.height + 4.0
+    cell = int(min(56, 44 * spread, 0.44 * area.width / wide, 600 / high))
+    edge = (wide * cell) / 2 + 0.05 * (theme.WIDTH - theme.BASE_WIDTH)
+    return (round(area.right - edge), 478) if mirrored else (round(area.x + edge), 448), cell
+
+
 PAUSE_LINES = (
     "Der Tod wartet kurz",
     "Zeit eingefroren. Die Leichen auch.",
@@ -54,7 +70,8 @@ class PlayScene(Scene):
         self.rng = random.Random()
         self.effects = Effects()
         self.hud = Hud(self)
-        self.player_view = ShipView(run.ship, PLAYER_CENTER, 56)
+        self.player_view = ShipView(run.ship, *place_ship(run.ship, False))
+        self.canvas_width = theme.WIDTH
         self.enemy_view: ShipView | None = None
         self.battle: Battle | None = None
         self.paused = False
@@ -148,6 +165,16 @@ class PlayScene(Scene):
             audio.play("click")
 
     # ------------------------------------------------------------------- update
+    def _fit_ships(self) -> None:
+        """Moves the ships when the window got another ratio."""
+        if self.canvas_width == theme.WIDTH:
+            return
+        self.canvas_width = theme.WIDTH
+        for view in (self.player_view, self.enemy_view):
+            if view:
+                view.place(*place_ship(view.ship, view.mirrored))
+        self.beam_start = self.drag_from = None
+
     def _sync_battle(self) -> None:
         """Creates views when a new battle object appears."""
         if self.battle is self.run.battle:
@@ -159,8 +186,7 @@ class PlayScene(Scene):
         if enemy is None:
             self.enemy_view = None
             return
-        cell = int(min(46, 660 / (enemy.layout.width + 4.8), 600 / (enemy.layout.height + 4.0)))
-        self.enemy_view = ShipView(enemy, ENEMY_CENTER, cell, mirrored=True)
+        self.enemy_view = ShipView(enemy, *place_ship(enemy, True), mirrored=True)
         self.theme_name = "b" if self.run.sector_index % 2 == 0 else "a"
         if self.app.profile.settings["auto_pause"]:
             self.set_pause(True)
@@ -223,7 +249,7 @@ class PlayScene(Scene):
             if self.wreck_time < 1.0 and self.rng.random() < dt * 14:
                 room = self.rng.choice(view.ship.layout.rooms)
                 self.effects.explosion(view.to_screen(room.center), 0.7)
-        elif self.run.battle.result == "escaped":
+        else:
             view.fade = max(0.0, 1 - self.wreck_time / 0.6)
 
     def _music(self) -> None:
@@ -442,6 +468,7 @@ class PlayScene(Scene):
 
     def draw(self, target: pygame.Surface, ui: UI) -> None:
         run = self.run
+        self._fit_ships()
         self.hover_crew, self.hover_system = None, ""
         blocked = (
             self.window is not None or run.view is not None or run.over is not None or self.warp > 0
@@ -476,16 +503,18 @@ class PlayScene(Scene):
             self._draw_ending(target)
         elif self.event_visible:
             target.blit(theme.veil(110), (0, 0))
-            self.event_window.draw(target, ui)
+            with ui.centered(target) as middle:
+                self.event_window.draw(middle, ui)
         elif self.window is not None and run.view is None:
             target.blit(theme.veil(150), (0, 0))
             if ui.pressed(pygame.K_ESCAPE):
                 self.window = None
             else:
-                self.window.draw(target, ui)
+                with ui.centered(target) as middle:
+                    self.window.draw(middle, ui)
 
     def _backdrop(self, target: pygame.Surface) -> None:
-        target.blit(image(f"backgrounds/{self.run.sector.backdrop}.jpg"), (0, 0))
+        target.blit(backdrop(self.run.sector.backdrop, theme.WIDTH), (0, 0))
 
     def _scenery(self, target: pygame.Surface) -> None:
         """Weather of the current beacon."""
@@ -514,7 +543,7 @@ class PlayScene(Scene):
                 self._rock(target, (x, y), 8 + i * 7 % 22, i + time * 0.4, (86, 76, 70))
         elif hazard == "pulsar":
             pulse = max(0.0, math.sin(time * 5)) ** 6
-            add_glow(target, (1190, 60), 160 + 160 * pulse, (70, 110, 190))
+            add_glow(target, (theme.WIDTH * 0.62, 60), 160 + 160 * pulse, (70, 110, 190))
 
     @staticmethod
     def _rock(
@@ -555,7 +584,7 @@ class PlayScene(Scene):
         if enemy is None:
             view.draw_drones(target, None)
             return
-        self.hud.draw_enemy_frame(target, ui)
+        self.hud.draw_enemy(target, ui)
         if enemy.fade > 0.02:
             if run.battle.result is None:
                 enemy.fade = 0.4 if enemy.ship.cloaked > 0 else 1.0
@@ -727,7 +756,7 @@ class PlayScene(Scene):
             sway = math.sin(progress * 14 + shot.seed * 6) * 9 * (1 - min(1, progress))
             x, y = x - uy * sway, y + ux * sway
             angle = -math.degrees(math.atan2(dy, dx))
-            body = pygame.transform.rotate(scaled("weapons/rocket.png", 46, 20), angle)
+            body = pygame.transform.rotate(rocket(), angle)
             for i in range(4):
                 add_glow(
                     target,
@@ -787,7 +816,7 @@ class PlayScene(Scene):
     def _warnings(self, target: pygame.Surface) -> None:
         blink = 0.55 + 0.45 * math.sin(self.hud.time * 6)
         for i, (name, label) in enumerate(self.warnings()):
-            rect = pygame.Rect(1000, 104 + i * 40, 222, 36)
+            rect = pygame.Rect(CREW_LIST + 8, 104 + i * 40, 222, 36)
             theme.panel(
                 target, rect, (52, 16, 24), theme.mix((120, 40, 50), theme.RED, blink), 235, 8
             )
@@ -798,19 +827,20 @@ class PlayScene(Scene):
 
     def _status(self, target: pygame.Surface) -> None:
         run = self.run
+        middle = battlefield().centerx
         y = 104
         if run.battle.hazard and run.in_fight:
             surface = theme.render(HAZARD_TEXT[run.battle.hazard], 21, theme.ACCENT, "head")
-            rect = surface.get_rect(midtop=(640, y))
+            rect = surface.get_rect(midtop=(middle, y))
             theme.panel(target, rect.inflate(32, 10), theme.INK, theme.ACCENT, 225, 8)
             target.blit(surface, rect)
             y += 44
             if run.battle.hazard_warning > 0 and math.sin(self.player_view.time * 12) > 0:
-                theme.text(target, "ACHTUNG!", (712, y), 32, theme.RED, "title", "midtop", True)
+                theme.text(target, "ACHTUNG!", (middle, y), 32, theme.RED, "title", "midtop", True)
                 y += 36
         for message, _, color in self.toasts:
             surface = theme.render(message, 23, color, "head")
-            rect = surface.get_rect(midtop=(712, y))
+            rect = surface.get_rect(midtop=(middle, y))
             theme.panel(
                 target, rect.inflate(36, 12), theme.INK, theme.mix(color, theme.LINE, 0.5), 225, 8
             )
@@ -825,11 +855,11 @@ class PlayScene(Scene):
             and not run.over
             and self.warp <= 0
         ):
-            theme.text(target, "PAUSE", (712, 742), 44, theme.TEXT, "title", "midtop", True)
+            theme.text(target, "PAUSE", (middle, 716), 44, theme.TEXT, "title", "midtop", True)
             theme.text(
                 target,
                 f"{self.pause_line} (Leertaste)",
-                (712, 790),
+                (middle, 764),
                 21,
                 theme.MUTED,
                 "body",
@@ -838,12 +868,19 @@ class PlayScene(Scene):
             )
         elif self.fast:
             theme.text(
-                target, "ZEITRAFFER ×2 (F)", (712, 790), 21, theme.YELLOW, "title", "midtop", True
+                target,
+                "ZEITRAFFER ×2 (F)",
+                (middle, 764),
+                21,
+                theme.YELLOW,
+                "title",
+                "midtop",
+                True,
             )
 
     def _draw_warp(self, target: pygame.Surface) -> None:
         share = self.warp / 0.9
-        cx, cy = PLAYER_CENTER
+        cx, cy = self.player_view.center
         rng = random.Random(7)
         layer_alpha = int(255 * min(1, share * 1.6))
         veil = pygame.Surface(target.get_size())
@@ -852,7 +889,7 @@ class PlayScene(Scene):
         target.blit(veil, (0, 0))
         for _ in range(150):
             angle = rng.uniform(0, math.tau)
-            near = rng.uniform(30, 1400) * (1.1 - share * 0.5)
+            near = rng.uniform(30, theme.WIDTH * 0.75) * (1.1 - share * 0.5)
             stretch = 60 + 340 * share
             a = (cx + math.cos(angle) * near, cy + math.sin(angle) * near)
             b = (cx + math.cos(angle) * (near + stretch), cy + math.sin(angle) * (near + stretch))
@@ -869,7 +906,9 @@ class PlayScene(Scene):
                 self.app.audio.play("explosion", 0.7)
             self.player_view.fade = max(0.1, 1 - self.end_delay)
         elif self.rng.random() < 0.3:
-            self.effects.confetti((self.rng.uniform(300, 1600), self.rng.uniform(80, 500)), 12)
+            self.effects.confetti(
+                (self.rng.uniform(300, theme.WIDTH - 320), self.rng.uniform(80, 500)), 12
+            )
         veil = pygame.Surface(target.get_size())
         veil.set_alpha(int(min(1, self.end_delay / 2.2) * 255))
         target.blit(veil, (0, 0))
@@ -1034,7 +1073,7 @@ class PlayScene(Scene):
             ui.audio.play("click", 0.5)
             ui.right_clicked = False
             return
-        if door and not member and ui.over(pygame.Rect(0, 90, 1230, 716)):
+        if door and not member and ui.over(battlefield()):
             ui.tooltip(
                 "Luftschleuse" if door.airlock else "Tür",
                 [
@@ -1049,7 +1088,7 @@ class PlayScene(Scene):
                 else:
                     self.toast("Die Türsteuerung ist ausgefallen")
                 return
-        if ui.clicked and ui.over(pygame.Rect(224, 90, 1690, 712)):
+        if ui.clicked and ui.over(battlefield()):
             pick = member if member and member.side == "player" and not member.from_drone else None
             if pick is None and self.enemy_view:
                 other = self.enemy_view.crew_at(ui.mouse)
@@ -1059,13 +1098,13 @@ class PlayScene(Scene):
             else:
                 self.selected = []
             ui.clicked = False
-        elif member and ui.over(pygame.Rect(224, 90, 1000, 712)):
+        elif member and ui.over(battlefield()):
             ui.tooltip(
                 f"{member.name}, {member.species.name}",
                 self.hud.crew_lines(member),
                 theme.GREEN if member.fights_for == "player" else theme.RED,
             )
-        elif room and not door and not self.selected and ui.over(pygame.Rect(224, 90, 1000, 712)):
+        elif room and not door and not self.selected and ui.over(battlefield()):
             self._room_tooltip(ui, room, run.ship)
         elif (
             self.enemy_view
@@ -1106,7 +1145,7 @@ class PlayScene(Scene):
 
     def _drag_select(self, target: pygame.Surface, ui: UI) -> None:
         """Rubber band selection on the own ship."""
-        if ui.clicked and ui.over(pygame.Rect(224, 90, 1000, 712)):
+        if ui.clicked and ui.over(battlefield()):
             self.drag_from = ui.mouse
         if self.drag_from is None:
             return

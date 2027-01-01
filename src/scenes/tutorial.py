@@ -78,13 +78,13 @@ FIGHT = (
     ),
     Step(
         "Waffen",
-        "Klicke eine Waffe an und dann einen Raum des Gegners. Beliebt: Schilde und Waffen.",
+        "Klicke eine Waffe an und dann einen Raum des Gegners. Das Ziel bleibt, bis du es änderst. Beliebt: Schilde und Waffen.",
         pygame.Rect(784, 876, 660, 200),
         lambda s: any(s.run.battle.has_target(w) for w in s.run.ship.weapons),
     ),
     Step(
         "Feuer frei",
-        "Drücke die Leertaste. Sobald eine Waffe geladen ist, feuert sie auf ihr Ziel. »Dauerfeuer« (V) wiederholt das von allein.",
+        "Drücke die Leertaste. Geladene Waffen feuern von allein. Ohne »Dauerfeuer« (V) warten sie, bis du mit »Feuer!« (F) alle zugleich abschießt.",
         None,
         lambda s: not s.paused,
     ),
@@ -120,7 +120,7 @@ class Tutorial:
         height = 64 + len(lines) * theme.line_height(22) + (62 if step.done is None else 14)
         if fighting:
             return pygame.Rect(238, 796 - height, width, height)
-        return pygame.Rect(1290, 300, width, height)
+        return pygame.Rect(theme.WIDTH - width - 30, 300, width, height)
 
     def update(self, dt: float) -> None:
         self._time += dt
