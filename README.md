@@ -1,14 +1,14 @@
 # WarpSinn
 
-![Version](https://img.shields.io/badge/version-1.5.0-blue?style=flat)
+![Version](https://img.shields.io/badge/version-1.6.0-blue?style=flat)
 
 Ein Weltraum-Roguelike im Geist von FTL, mit viel Galgenhumor. Die Galaxis ist pleite, und die Zentrale Ordnungsbehörde (ZOB)
 wickelt sie Stern für Stern ab. Du hast den Löschbefehl, der beweist: Gemeint war eine andere Galaxis. Billionen Leben, ein Tippfehler.
 
 ## Umfang
-- **8 Sektoren** mit zufälliger Sternenkarte, verfolgender Flotte und einem Endgegner in drei Phasen
+- **8 Sektoren** mit zufälliger Sternenkarte, verfolgender Flotte, Zwischenbossen am Ausgang von Sektor 2 und 5 und einem Endgegner in drei Phasen
 - **Echtzeitkampf mit Pause:** Schilde, Energieverteilung, Feuer, Hüllenbrüche, Sauerstoff, Entern, Hacking, Tarnung, Drohnen, Gedankenkontrolle
-- **9 Schiffe in je 2 Varianten**, die durch Erfolge freigeschaltet werden, und 8 spielbare Spezies
+- **9 Schiffe in je 2 Varianten**, die der Reihe nach durch Herausforderungen freigeschaltet werden, und 8 spielbare Spezies
 - Läden, Aufrüstungen, Erfahrung der Besatzung, über 100 Ereignisse mit Spezialantworten, Aufträge
 - 27 Auszeichnungen, die über Reisen hinweg erhalten bleiben
 - Passt sich dem Monitor an, von 16:9 bis 32:9
