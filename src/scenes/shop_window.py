@@ -123,10 +123,21 @@ class ShopWindow:
                 theme.MUTED,
             )
             cost = trade.price(ship, shop[kind + "_price"])
+            value = trade.supply_value(ship, shop, kind)
             if ui.button(
-                pygame.Rect(rect.x + 20, y + 58, 276, 44),
-                f"Kaufen für {cost}",
-                size=21,
+                pygame.Rect(rect.x + 162, y + 58, 134, 44),
+                f"Weg: +{value}",
+                size=19,
+                color=theme.YELLOW,
+                enabled=getattr(ship.res, attribute) > 0,
+                hint=f"Eine Einheit verkaufen, bringt {value} Schrott",
+                sound="buy",
+            ):
+                self._done(ui, trade.sell_supply(ship, shop, kind))
+            if ui.button(
+                pygame.Rect(rect.x + 20, y + 58, 134, 44),
+                f"Kauf: {cost}",
+                size=19,
                 color=theme.GREEN,
                 enabled=shop[kind] > 0 and ship.res.scrap >= cost,
                 sound="buy",
