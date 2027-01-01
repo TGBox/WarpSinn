@@ -815,7 +815,29 @@ class Hud:
             return
         right = theme.WIDTH - 14
         title = theme.wrap(enemy.name, 25, 640, "title")[0]
-        theme.text(target, title, (right, 62), 25, theme.TEXT, "title", "topright", True)
+        boss = run.boss_active or bool(run.guard)
+        name = theme.text(
+            target,
+            title,
+            (right, 62),
+            25,
+            theme.RED if boss else theme.TEXT,
+            "title",
+            "topright",
+            True,
+        )
+        if rank := run.enemy_rank():
+            tag = theme.render(rank, 19, theme.INK if boss else theme.MUTED, "title")
+            box = tag.get_rect(midright=(name.left - 26, name.centery)).inflate(20, 8)
+            theme.panel(
+                target,
+                box,
+                theme.RED if boss else theme.PANEL,
+                theme.RED if boss else theme.LINE,
+                255,
+                6,
+            )
+            target.blit(tag, tag.get_rect(center=box.center))
         color = theme.health_color(enemy.hull / enemy.hull_max)
         width = min(20, 400 / enemy.hull_max)
         left = right - enemy.hull_max * width

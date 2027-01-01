@@ -10,12 +10,12 @@ from src.core.crew import Crew
 from src.core.event_defs import Outcome
 from src.core.profile import Profile
 from src.core.run import EVENTS, Run
-from src.core.shop import buy_item, make_shop, upgrade_system
+from src.core.shop import buy_item, buy_supply, make_shop, sell_supply, upgrade_system
 from src.core.starmap import generate, open_with_fight
 from src.data.events_fights import FIGHT_INTROS
 from src.data.lexicon import POD_SURVIVAL
 from src.data.sectors import SECTORS
-from src.data.ships import ENEMIES, PLAYER_SHIPS
+from src.data.ships import ENEMIES, PLAYER_SHIPS, SLAVER
 from src.data.species import FEMININE_NAMES, HUMAN_FACES
 
 
@@ -35,13 +35,17 @@ def test_every_outcome_can_be_applied(event) -> None:
     for i, outcome in enumerate(outcomes(event.choices)):
         run = Run("feierabend", seed=i)
         run.ship.res.scrap = 200
+        run.start_event(event.id)
         run.resolve(outcome)
         run.update(0.1)
         quest = outcome.effects.get("quest")
         assert quest is None or quest in EVENTS
         for faction in (outcome.effects.get("fight"),):
             assert (
-                faction is None or faction == "any" or faction in FIGHT_INTROS or faction in ENEMIES
+                faction is None
+                or faction == "any"
+                or faction in FIGHT_INTROS
+                or faction in {*ENEMIES, SLAVER.id}
             )
 
 
@@ -104,7 +108,8 @@ def test_boss_has_three_phases() -> None:
         run.battle.enemy.hull = 0
         run.update(0.05)
     assert run.over == "victory"
-    assert "amtsschimmel" in run.unlocked
+    assert "leisetreter" in run.unlocked
+    assert "amtsschimmel" not in run.unlocked
 
 
 @pytest.mark.parametrize("ship_id", PLAYER_SHIPS)
@@ -224,3 +229,177 @@ def test_face_survives_renaming_and_saving() -> None:
     assert Crew.from_dict(member.to_dict()).look == look
     old = {k: v for k, v in member.to_dict().items() if k != "look"}
     assert Crew.from_dict(old).look == HUMAN_FACES["Horst"]
+
+
+def reach_guard(sector: int = 2, seed: int = 1) -> Run:
+    run = Run("feierabend", seed=seed)
+    run.sector_index = sector - 1
+    run.star_map.current = run.star_map.exit
+    run.star_map.beacon().guard = ""
+    assert run.enter_sector(run.sector_options()[0])
+    run.view = None
+    run.star_map.current = run.star_map.exit
+    return run
+
+
+@pytest.mark.parametrize("sector", range(2, 8))
+def test_guardians_hold_the_exits_of_sectors_two_and_five(sector: int) -> None:
+    run = reach_guard(sector)
+    assert bool(run.star_map.beacon().guard) == (sector in (2, 5))
+
+
+def test_exit_opens_after_the_guardian_is_beaten() -> None:
+    run = reach_guard()
+    run._arrive()
+    assert run.guard and not run.at_exit
+    run.choose(0)
+    enemy = run.battle.enemy
+    enemy.hull = enemy.hull_max // 2
+    run._watch_fight()
+    assert enemy.supershield == 2
+    enemy.hull = 0
+    run.update(0.05)
+    assert len(run.view.choices) == 3
+    run.choose(1)
+    assert run.at_exit
+    assert run.ship.augments
+
+
+def test_old_save_gets_its_guardian() -> None:
+    data = json.loads(json.dumps(reach_guard().to_dict()))
+    for beacon in data["map"]["beacons"]:
+        del beacon["guard"]
+    data["map"]["beacons"][data["map"]["exit"]]["visited"] = False
+    assert Run.from_dict(data).star_map.beacons[data["map"]["exit"]].guard
+
+
+def final_run(seed: int) -> Run:
+    run = Run("feierabend", seed=seed)
+    run.sector_index, run.star_map.current = 7, run.star_map.exit
+    assert run.enter_sector("final")
+    run.view = None
+    return run
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_flagship_can_always_be_caught(seed: int) -> None:
+    run = final_run(seed)
+    for _ in range(8):
+        run.ship.jump_charge, run.ship.res.fuel = 1.0, 9
+        assert run.jump(run.star_map.route(run.star_map.current, run.boss_at)[0])
+        if run.boss_active:
+            return
+        run.view = None
+        run._leave_battle()
+    raise AssertionError("the flagship got away")
+
+
+def test_final_sector_tells_boss_and_escort_apart() -> None:
+    run = final_run(3)
+    run._fight_event()
+    assert run.view.title.startswith("Begleitschiff")
+    assert "nicht der Endboss" in run.view.text
+    run.choose(0)
+    assert run.enemy_rank() == "BEGLEITSCHIFF"
+    run._leave_battle()
+    run._boss_fight()
+    assert run.enemy_rank().startswith("ENDBOSS")
+
+
+def full_run() -> Run:
+    run = Run("feierabend", seed=4)
+    while len(run.ship.own_crew) < 8:
+        run.apply({"crew": "random"})
+    return run
+
+
+def test_full_ship_lets_the_player_choose_who_leaves() -> None:
+    run = full_run()
+    run.start_event("escape_pod")
+    run.choose(0)
+    run.choose(0)
+    assert run.view.title == "Kein Bett frei"
+    newcomer, leaving = run.view.newcomer, run.ship.own_crew[2]
+    run.choose(2)
+    assert newcomer in run.ship.own_crew
+    assert leaving not in run.ship.own_crew
+    assert len(run.ship.own_crew) == 8
+
+
+def test_newcomer_can_be_refused() -> None:
+    run = full_run()
+    before, scrap = run.ship.own_crew, run.ship.res.scrap
+    run.start_event("escape_pod")
+    run.choose(0)
+    run.choose(0)
+    run.choose(8)
+    assert run.ship.own_crew == before
+    assert run.ship.res.scrap == scrap + 15
+
+
+def test_slave_trader_buys_sells_and_can_be_raided() -> None:
+    run = Run("feierabend", seed=2)
+    run.ship.res.scrap = 200
+    run.start_event("slaver_market")
+    run.choose(0)
+    run.choose(0)
+    assert len(run.ship.own_crew) == 4
+    assert run.ship.res.scrap < 200
+    run.choose(0)
+    run.choose(1)
+    sold, scrap = run.ship.own_crew[0], run.ship.res.scrap
+    run.choose(0)
+    assert sold not in run.ship.own_crew
+    assert run.ship.res.scrap > scrap
+    run.choose(0)
+    run.choose(2)
+    run.choose(0)
+    assert run.battle.enemy.definition.id == "slaver"
+    run.battle.enemy.crew = []
+    run.update(0.05)
+    assert sold in run.ship.own_crew
+    assert len(run.ship.own_crew) == 5
+
+
+def test_last_crew_member_cannot_be_sold() -> None:
+    run = Run("feierabend", seed=2)
+    run.ship.crew = run.ship.crew[:1]
+    run.start_event("slaver_market")
+    run.choose(1)
+    assert len(run.view.choices) == 1
+
+
+def test_supplies_can_be_sold_without_profit() -> None:
+    run = Run("feierabend", seed=1)
+    shop = make_shop(run.ship, 2, random.Random(1))
+    for kind in ("fuel", "missiles", "parts"):
+        run.ship.res.scrap = 50
+        assert buy_supply(run.ship, shop, kind) is None
+        assert sell_supply(run.ship, shop, kind) is None
+        assert run.ship.res.scrap < 50
+    run.ship.res.missiles = 0
+    assert sell_supply(run.ship, shop, "missiles")
+
+
+def test_last_ship_needs_victories_with_three_ships(tmp_path) -> None:
+    profile = Profile(tmp_path)
+    for i, ship in enumerate(("feierabend", "feierabend_b", "toastmaster", "lichtblick")):
+        assert "amtsschimmel" not in profile.unlocked, i
+        run = Run(ship, seed=i)
+        run.over = "victory"
+        run._check_unlocks()
+        profile.finish_run(run)
+    assert "amtsschimmel" in Profile(tmp_path).unlocked
+    assert "leisetreter" in profile.unlocked
+    profile.lock_ships()
+    assert Profile(tmp_path).unlocked == {"feierabend"}
+    assert Profile(tmp_path).scores
+
+
+def test_victories_of_old_profiles_count(tmp_path) -> None:
+    score = {"score": 1, "ship": PLAYER_SHIPS["feierabend"].name, "victory": True}
+    old = {"scores": [score], "unlocked": ["amtsschimmel"]}
+    (tmp_path / "profile.json").write_text(json.dumps(old), encoding="utf-8")
+    profile = Profile(tmp_path)
+    assert profile.winners == {"feierabend"}
+    assert "amtsschimmel" in profile.unlocked  # earned under the old rules

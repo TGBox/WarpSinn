@@ -221,6 +221,28 @@ def add_crew(ship: Ship, member: Any) -> bool:
     return False
 
 
+def crew_value(member: Crew) -> int:
+    """What a slave trader asks for somebody. He pays half of it."""
+    return round(member.species.cost * 0.8) + 8 * sum(member.level(s) for s in member.xp)
+
+
+def supply_value(ship: Ship, shop: dict[str, Any], kind: str) -> int:
+    """Scrap the shop pays for one unit, half of its own price."""
+    return max(1, price(ship, shop[kind + "_price"]) // 2)
+
+
+def sell_supply(ship: Ship, shop: dict[str, Any], kind: str) -> str | None:
+    """Sells one unit of fuel, missiles or drone parts. Returns an error text."""
+    attribute = {"fuel": "fuel", "missiles": "missiles", "parts": "drone_parts"}[kind]
+    stock = getattr(ship.res, attribute)
+    if stock <= 0:
+        return "Davon hast du nichts mehr"
+    setattr(ship.res, attribute, stock - 1)
+    ship.res.scrap += supply_value(ship, shop, kind)
+    shop[kind] += 1
+    return None
+
+
 def sell_value(kind: str, item_id: str) -> int:
     return _price(kind, item_id) // 2
 

@@ -100,6 +100,12 @@ class Crew:
         self.xp[skill] = self.xp.get(skill, 0.0) + amount * self.species.learn
         return self.level(skill) > before
 
+    def summary(self) -> str:
+        """Species, health and skills in one line, to compare people at a glance."""
+        skills = [f"{label} {n}" for key, label in SKILLS.items() if (n := self.level(key))]
+        parts = [self.species.name, f"{self.hp:.0f}/{self.max_hp:.0f} Leben"]
+        return ", ".join(parts + (skills or ["ungelernt"]))
+
     def say(self, text: str, seconds: float = 3.0) -> None:
         self.bark, self.bark_time = text, seconds
 

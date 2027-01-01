@@ -1,5 +1,16 @@
 # Changelog
 
+## SemVer v1.6.0
+
+- Zwischenbosse bewachen den Ausgang von Sektor 2 und Sektor 5. Sechs Schiffe, je Reise zwei davon, bei halber Hülle werden sie wütend. Wer gewinnt, wählt eine von drei Belohnungen
+- Letzter Sektor: Der Endboss bewegt sich seltener, die Karte zeigt den kürzesten Weg zu ihm und sein nächstes Ziel. Ein Sprung auf seinen Punkt erwischt ihn immer
+- Im Kampf steht am Gegner, ob er Endboss, Zwischenboss oder nur Begleitschiff ist
+- Schiffe werden in der Reihenfolge des Hangars schwerer freizuschalten. Das letzte verlangt Siege mit drei verschiedenen Schiffen
+- Neuer Knopf in den Einstellungen: Schiffe neu freispielen
+- Der Laden kauft Treibstoff, Raketen und Drohnenteile zum halben Preis an
+- Sklavenhändler: Besatzung freikaufen, verkaufen oder angreifen und die Gefangenen befreien
+- Bei voller Besatzung entscheidest du, wer für einen Neuzugang geht
+
 ## SemVer v1.5.0
 
 - Neuer Knopf »Feuer!« (F): Alle geladenen Waffen mit Ziel schießen gleichzeitig. Umschalt und die Nummer feuert eine einzelne

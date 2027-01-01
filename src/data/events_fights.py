@@ -120,6 +120,91 @@ BOSS_BETWEEN = (
     "Das Flaggschiff blutet Plasma und Akten. Es flieht erneut. Einmal noch. Entweder es oder alle anderen.",
 )
 
+FAREWELLS = (
+    "{0} bekommt einen Raumanzug, drei Tage Luft und ein ehrliches Schulterklopfen. In der Ferne blinkt eine Station. Vermutlich.",
+    "{0} geht von Bord und dreht sich nicht um. Die Koje ist noch warm. Im All ist das ein Kompliment.",
+    "{0} hinterlässt einen Zettel: »Länger überlebt als erwartet.« Das stimmt, die Wetten liefen auf Sektor 2.",
+    "{0} steigt in die Rettungskapsel. Sie ist für genau solche Momente gebaut, und ein bisschen auch für Särge.",
+)
+SLAVER_STOCK = (
+    "Drei Zellen, drei Gesichter. »Alle gesund, alle mit Papieren«, sagt der Händler. Die Papiere sind Steckbriefe der "
+    "Angehörigen, die nach ihnen suchen."
+)
+SLAVER_EMPTY = (
+    "Die Zellen sind leer. An den Wänden sind Striche eingeritzt. Der Händler nennt das »Vintage«."
+)
+SLAVER_BOUGHT = (
+    "Der Händler nimmt das Geld und gibt dir den Schlüssel. An Bord wird er feierlich aus der Schleuse geworfen. Der "
+    "Schlüssel, leider nicht der Händler."
+)
+SLAVER_OFFER = (
+    "Der Händler geht an deiner Besatzung entlang, klopft auf Helme und schaut in Münder, soweit vorhanden. Niemand an "
+    "Bord sagt ein Wort. Alle merken sich das."
+)
+SLAVER_SOLD = (
+    "{0} sagt nichts, als sich die Zellentür schließt. Auf deinem Schiff wird es sehr still. Jemand räumt die Koje leer, ganz "
+    "ordentlich."
+)
+GUARD_CONTEXT = (
+    "Die Ausfahrten der Sektoren 2 und 5 werden bewacht. Erst nach einem Sieg kommst du weiter. Wenn es schlecht läuft, "
+    "kannst du wegspringen und wiederkommen, aber der Wächter repariert sich bis dahin. Auf halber Hülle schaltet er auf "
+    "Notstrom und bekommt eine Zusatzschicht."
+)
+# id: (introduction, call at half hull, last words)
+GUARD_LINES: dict[str, tuple[str, str, str]] = {
+    "guard_pirate": (
+        (
+            "Vor dem Sprungtor hängt ein Schiff aus lauter Bugteilen fremder Schiffe. Jedes trägt noch seinen Namen. »Das hier ist "
+            "die Letzte Mahnung«, sagt der Kapitän. »Alle vorherigen hingen an Leuten, die nicht gezahlt haben.«"
+        ),
+        "»Jetzt wird vollstreckt!« Notstrom!",
+        "Die Letzte Mahnung ist verstrichen. Der Kapitän funkt noch, er nehme auch Raten.",
+    ),
+    "guard_zob": (
+        (
+            "Ein ZOB-Koloss klebt am Sprungtor, mit Siegel, Banderole und Geschütztürmen. »Dieser Sektor ist gepfändet. Ausreise "
+            "nur ohne Schiff, ohne Besatzung und ohne Körper.«"
+        ),
+        "»Zweite Ausfertigung!« Notstrom!",
+        (
+            "Das Siegel ist gebrochen, der Koloss auch. Laut Vorschrift hätte beides nicht passieren dürfen, also ist es nicht "
+            "passiert."
+        ),
+    ),
+    "guard_toast": (
+        (
+            "Tausend Wracks, zu einem Dom verschweißt. Darin predigt der Schrottpapst, dass alles Fleisch nur Verpackung ist. "
+            "»Kommt und werdet Ersatzteile!« Die Gemeinde zündet die Schweißbrenner an."
+        ),
+        "»Die Auferstehung beginnt!« Notstrom!",
+        "Der Dom zerfällt in seine Gläubigen. Der Schrottpapst bittet darum, als Türscharnier wiederzukommen. Bescheiden war er immer.",
+    ),
+    "guard_dumpling": (
+        (
+            "Ein Berg schiebt sich vor das Sprungtor und öffnet ein Auge aus Lava. »Ich passe auf die Kleinen auf«, sagt Großmutter "
+            "Gebirge. Die Kleinen sind Asteroiden. »Ihr habt sie GEWECKT.«"
+        ),
+        "»Jetzt ist Oma wach.« Notstrom!",
+        "Großmutter Gebirge bricht in zwei Hälften und schläft auf beiden ein. Zehntausend Jahre Ruhe, mindestens.",
+    ),
+    "guard_lumen": (
+        (
+            "Vor dem Sprungtor brennt etwas, das einmal eine Sonne war. Im Inneren fliegen Lumenauten sie wie ein Schiff. »Wir haben "
+            "sie nicht sterben lassen«, sagen sie. »Sie braucht nur ab und zu etwas zum Verbrennen.«"
+        ),
+        "»Sie hat noch Hunger!« Notstrom!",
+        "Die Totensonne flackert, seufzt und darf endlich ausgehen. Es wird dunkel und ein bisschen feierlich.",
+    ),
+    "guard_clerk": (
+        (
+            "Ein Gerichtssaal mit Triebwerken versperrt das Tor. Auf der Anklagebank steht dein Name, in Stein. »Das Jüngste Gericht "
+            "tagt. Sie dürfen sich verteidigen. Das Urteil liegt bereits bei.«"
+        ),
+        "»Einspruch abgelehnt!« Notstrom!",
+        "Das Jüngste Gericht vertagt sich auf unbestimmte Zeit und in viele Richtungen. Du giltst bis auf Weiteres als unschuldig.",
+    ),
+}
+
 QUESTS = [
     Event(
         "quest_urn",

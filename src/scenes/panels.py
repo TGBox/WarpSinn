@@ -28,7 +28,7 @@ PAGES = (
             (
                 "Reisen",
                 (
-                    "Öffne die Karte (M) und klicke auf einen verbundenen Punkt. Jeder Sprung kostet einen "
+                    "Öffne die Karte (M) und klicke auf einen verbundenen Punkt. Die Ausfahrten der Sektoren 2 und 5 bewacht ein Zwischenboss. Jeder Sprung kostet einen "
                     "Treibstoff. Die ZOB-Flotte rückt dabei nach. In roten Gebieten warten Elitekreuzer, die "
                     "keinen Schrott abwerfen."
                 ),
@@ -179,10 +179,36 @@ def draw_settings(app: Game, target: pygame.Surface, ui: UI) -> bool:
         if settings["hints"] and not before["hints"]:
             app.profile.tutorial_done = False
         theme.set_colorblind(settings["colorblind"])
+    _reset_ships(app, target, ui, y)
     if close_button(ui):
         app.profile.save()
         return True
     return False
+
+
+def _reset_ships(app: Game, target: pygame.Surface, ui: UI, y: int) -> None:
+    """Button that locks all ships again. It needs a second click."""
+    armed = app.reset_until > ui.time
+    if ui.button(
+        pygame.Rect(FRAME.x + 60, y - 14, 420, 44),
+        "Wirklich? Nochmal klicken" if armed else "Schiffe neu freispielen",
+        size=21,
+        color=theme.RED if armed else theme.LINE,
+        active=armed,
+        enabled=len(app.profile.unlocked) > 1,
+    ):
+        if armed:
+            app.profile.lock_ships()
+            app.reset_until = 0.0
+        else:
+            app.reset_until = ui.time + 4
+    theme.text(
+        target,
+        "Sperrt alle Schiffe außer dem ersten. Auszeichnungen und Bestenliste bleiben.",
+        (FRAME.x + 500, y - 4),
+        19,
+        theme.DIM,
+    )
 
 
 class Handbook:

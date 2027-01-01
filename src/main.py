@@ -45,6 +45,7 @@ class Game:
         self.screen: pygame.Surface
         self.apply_display()
         theme.set_colorblind(self.profile.settings["colorblind"])
+        self.reset_until = 0.0  # time until which the ship reset waits for its second click
         self.canvas: pygame.Surface
         self.fit_canvas()
         self.audio = Audio(self.profile.settings)

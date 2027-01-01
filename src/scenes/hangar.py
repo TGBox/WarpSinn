@@ -110,7 +110,7 @@ class HangarScene(Scene):
             if not owned:
                 target.blit(icon("lock", 24, theme.MUTED), (rect.x + 52, rect.y + 32))
                 if hovered:
-                    ui.tooltip(definition.name, ["Noch gesperrt. " + definition.unlock])
+                    ui.tooltip(definition.name, ["Noch gesperrt. " + profile.unlock_hint(ship_id)])
             if ui.click(rect):
                 ui.audio.play("click")
                 self.index, self.variant = i, ""
@@ -162,7 +162,9 @@ class HangarScene(Scene):
                 active=self.variant == suffix,
                 size=22,
                 symbol="" if owned else "lock",
-                hint="" if owned else PLAYER_SHIPS[HANGAR_ORDER[self.index] + suffix].unlock,
+                hint=""
+                if owned
+                else self.app.profile.unlock_hint(HANGAR_ORDER[self.index] + suffix),
             ):
                 self.variant = suffix
                 self._load()
@@ -170,7 +172,11 @@ class HangarScene(Scene):
             rect = pygame.Rect(700, 780, 620, 78)
             theme.panel(target, rect, theme.INK, theme.YELLOW, 245, 12)
             target.blit(icon("lock", 34, theme.YELLOW), (rect.x + 18, rect.y + 22))
-            for i, line in enumerate(theme.wrap("Freischalten: " + definition.unlock, 21, 540)[:2]):
+            for i, line in enumerate(
+                theme.wrap("Freischalten: " + self.app.profile.unlock_hint(self.ship_id), 21, 540)[
+                    :2
+                ]
+            ):
                 theme.text(target, line, (rect.x + 66, rect.y + 13 + i * 26), 21)
         else:
             lines = theme.wrap(definition.desc, 22, 860)[:3]

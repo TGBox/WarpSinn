@@ -10,10 +10,20 @@ from typing import Any
 from src.core.ai import EnemyAI
 from src.core.battle import Battle
 from src.core.crew import Crew, hire
-from src.core.encounters import build_enemy, pick_enemy
+from src.core.encounters import build_enemy, build_guard, pick_enemy
 from src.core.event_defs import Choice, Event, Outcome, opt, out
 from src.core.ship import Drone, Ship, System, Tally, Weapon
-from src.core.shop import add_augment, add_crew, add_drone, add_weapon, make_shop, roll_item
+from src.core.shop import (
+    MAX_CREW,
+    add_augment,
+    add_crew,
+    add_drone,
+    add_weapon,
+    crew_value,
+    make_shop,
+    price,
+    roll_item,
+)
 from src.core.starmap import Beacon, StarMap, generate, generate_final, open_with_fight
 from src.data import events_fights as fights
 from src.data.events_general import EVENTS as GENERAL
@@ -21,7 +31,7 @@ from src.data.events_species import EVENTS as SPECIAL
 from src.data.gear import AUGMENTS, DRONES
 from src.data.lexicon import CONTEXT, FACTION_LORE, POD_SURVIVAL, faction_context
 from src.data.sectors import DEFEATS, FINAL_SECTOR, SECTORS, VICTORY, SectorDef
-from src.data.ships import BOSS, ENEMIES, PLAYER_SHIPS
+from src.data.ships import BOSS, ENEMIES, GUARDS, PLAYER_SHIPS, SLAVER
 from src.data.species import FEMININE_NAMES, PLAYABLE, SPECIES
 from src.data.systems import SYSTEMS
 from src.data.weapons import WEAPONS
@@ -35,8 +45,10 @@ SCRAP_TIERS = {
 }
 START_SCRAP = (30, 15, 5)
 START_FUEL = 16
-BOSS_MOVE_EVERY = 2
-BOSS_SIEGE_JUMPS = 3
+BOSS_MOVE_EVERY = 3
+BOSS_SIEGE_JUMPS = 4
+BOSS_RETREAT = 2  # jumps the flagship gets away after a lost phase
+GUARDED_SECTORS = (2, 5)  # their exits are held by a guardian
 
 
 @dataclass
@@ -82,6 +94,9 @@ class Run:
         self.boss_siege = 0
         self.boss_clock = 0
         self._newcomer: Crew | None = None
+        self._applicants: list[tuple[Crew, int]] = []  # waiting for a bed, scrap if refused
+        self._captives: list[Crew] = []  # on board of a slave trader
+        self._captives_shown = False
         self._event_id = ""
         self.view: View | None = None
         self.battle = Battle(self.ship, None, self.rng)
@@ -142,10 +157,12 @@ class Run:
         if self.rng.random() >= self.ship.augment("fuel_save"):
             self.ship.res.fuel -= 1
         self.tally.jumps += 1
-        if self.sector.kind == "final":
-            self._move_boss()
-        else:
+        if self.sector.kind != "final":
             self.star_map.advance_fleet(self.sector)
+        elif beacon_id != self.boss_at:  # the flagship cannot slip away from under a jump
+            self._move_boss()
+            if self.over:
+                return True
         self.star_map.current = beacon_id
         self.ship.situation_bark("jump", 0.5)
         self._arrive()
@@ -207,6 +224,9 @@ class Run:
                 other.known = True
         if self.sector.kind == "final" and self.boss_at == beacon.id:
             self._boss_fight()
+            return
+        if beacon.guard:
+            self._guard_fight()
             return
         if self.sector.kind != "final" and self.star_map.overrun(beacon):
             self._fleet_fight()
@@ -271,6 +291,7 @@ class Run:
         self.seen.add(event_id)
         self.tally.events += 1
         self._event_id = event_id
+        self._captives, self._captives_shown = [], False
         self.view = View(
             event.text,
             self.visible(event.choices),
@@ -340,6 +361,8 @@ class Run:
             self._start_fight(**queued)
             return
         self.resolve(outcome, title, portrait)
+        if self.view is None:
+            self._ask_for_bed()
 
     def resolve(self, outcome: Outcome, title: str = "", portrait: str = "") -> None:
         """Applies an outcome and shows its text."""
@@ -361,7 +384,7 @@ class Run:
             choices = [opt(label, out(""))]
         else:
             return
-        self.view = View(text, choices, title, portrait, results, context, self._newcomer)
+        self.view = View(text, choices, title, portrait, results, context, self._introduced)
 
     def apply(self, effects: dict[str, Any]) -> list[str]:
         """Interprets effect data. Returns human readable result lines."""
@@ -440,11 +463,155 @@ class Run:
             species = self.rng.choice(PLAYABLE)
         member = hire(species, self.rng, {c.name for c in self.ship.crew}, masculine=form == "m")
         self._newcomer = member
+        return self._welcome(member, 15)
+
+    # ------------------------------------------------------- full ship, slave traders
+    @property
+    def _introduced(self) -> Crew | None:
+        """The newcomer, unless somebody has to leave first. That window introduces them."""
+        return None if self._applicants else self._newcomer
+
+    def _welcome(self, member: Crew, compensation: int) -> str:
+        """Takes somebody aboard, or lets the player decide who leaves when all beds are taken."""
+        self._newcomer = member
         if not add_crew(self.ship, member):
-            amount = self.gain_scrap(15)
-            return f"Kein Bett frei. {member.name} zieht weiter und lässt {amount} Schrott da"
+            self._applicants.append((member, compensation))
+            return f"Kein Bett frei für {member.name}. Gleich entscheidest du, wer bleibt"
         self.tally.crew_hired += 1
         return f"Neu an Bord: {member.name} ({member.species.name})"
+
+    def _ask_for_bed(self) -> None:
+        """Opens the choice between the crew and somebody new."""
+        if not self._applicants or self.over or self.in_fight:
+            return
+        member, compensation = self._applicants[0]
+        if len(self.ship.own_crew) < MAX_CREW:  # somebody died in the meantime
+            self._applicants.pop(0)
+            line = self._welcome(member, compensation)
+            self.view = View(
+                "Ein Bett ist frei geworden. Gefragt wird nicht, wieso.",
+                [opt("Willkommen an Bord.", out(""))],
+                results=[line],
+                newcomer=member,
+            )
+            return
+        choices = [
+            opt(
+                f"{old.name} geht von Bord. ({old.summary()})",
+                out(self.rng.choice(fights.FAREWELLS).format(old.name), swap=old),
+            )
+            for old in self.ship.own_crew
+        ]
+        choices.append(
+            opt(
+                f"{member.name} weiterziehen lassen. (+{compensation} Schrott)",
+                out("", refuse=True),
+            )
+        )
+        self.view = View(
+            f"Alle {MAX_CREW} Betten sind belegt, und {member.name} steht mit Gepäck in der Schleuse. Wer geht?",
+            choices,
+            "Kein Bett frei",
+            newcomer=member,
+        )
+
+    def _fx_swap(self, old: Crew) -> str:
+        member, compensation = self._applicants.pop(0)
+        self.ship.crew.remove(old)
+        line = self._welcome(member, compensation)
+        self._newcomer = None  # was introduced a moment ago
+        return line
+
+    def _fx_refuse(self, value: bool) -> str:
+        member, compensation = self._applicants.pop(0)
+        self.ship.res.scrap += compensation
+        return f"{member.name} zieht weiter, +{compensation} Schrott"
+
+    def buy_recruit(self, index: int) -> str | None:
+        """Hires from the shop shelf although every bed is taken. Returns an error text."""
+        assert self.shop is not None
+        item = self.shop["items"][index]
+        cost = price(self.ship, item["price"])
+        if item["sold"]:
+            return "Schon verkauft"
+        if self.ship.res.scrap < cost:
+            return "Zu wenig Schrott"
+        self.ship.res.scrap -= cost
+        item["sold"] = True
+        self._applicants.append((Crew(item["name"], item["id"], "player"), cost))
+        self._ask_for_bed()
+        return None
+
+    def _fx_slaver(self, mode: str) -> str:
+        """Pages of a slave trader: 'menu', 'buy' or 'sell'."""
+        event = EVENTS[self._event_id]
+        taken = {c.name for c in self.ship.crew}
+        while len(self._captives) < 3 and mode == "buy" and not self._captives_shown:
+            captive = hire(self.rng.choice(PLAYABLE), self.rng, taken)
+            taken.add(captive.name)
+            captive.learn(self.rng.choice(["pilot", "engines", "repair", "combat"]), 15)
+            self._captives.append(captive)
+        back = opt("Zurück.", out("", slaver="menu"))
+        again = [opt("Weiter verhandeln.", out("", slaver="menu")), opt("Weg hier.", out(""))]
+        if mode == "menu":
+            text, choices = event.text, self.visible(event.choices)
+        elif mode == "buy":
+            self._captives_shown = True
+            text = fights.SLAVER_STOCK if self._captives else fights.SLAVER_EMPTY
+            choices = [
+                opt(
+                    f"{c.name} freikaufen für {crew_value(c)} Schrott. ({c.summary()})",
+                    out(fights.SLAVER_BOUGHT, 1, again, free=c),
+                    req=f"scrap:{crew_value(c)}",
+                )
+                for c in self._captives
+            ]
+            choices.append(back)
+        else:
+            text = fights.SLAVER_OFFER
+            crew = self.ship.own_crew
+            choices = [
+                opt(
+                    f"{c.name} verkaufen für {crew_value(c) // 2} Schrott. ({c.summary()})",
+                    out(fights.SLAVER_SOLD.format(c.name), 1, again, sell_crew=c),
+                )
+                for c in crew
+                if len(crew) > 1
+            ]
+            choices.append(back)
+        self.view = View(text, choices, event.title, event.portrait, context=CONTEXT[event.id])
+        return ""
+
+    def _fx_free(self, captive: Crew) -> str:
+        cost = crew_value(captive)
+        self.ship.res.scrap -= cost
+        self._captives.remove(captive)
+        return self._welcome(captive, cost)
+
+    def _fx_sell_crew(self, member: Crew) -> str:
+        amount = crew_value(member) // 2
+        self.ship.crew.remove(member)
+        self._captives.append(member)
+        self.ship.res.scrap += amount
+        self.count("crew_sold")
+        return f"+{amount} Schrott, {member.name} ist nicht mehr dabei"
+
+    def _fx_liberate(self, value: bool) -> str:
+        """Survivors from the cells. A captured ship saves more of them than a wreck."""
+        captured = self.battle.result == "crew_dead"
+        number = 2 if captured else self.rng.choice([0, 1, 1, 2])
+        taken = {c.name for c in self.ship.crew}
+        # whoever was sold a moment ago sits closest to the door
+        people = self._captives[::-1][:number]
+        while len(people) < number:
+            people.append(hire(self.rng.choice(PLAYABLE), self.rng, taken))
+            taken.add(people[-1].name)
+        self._captives = []
+        for member in people:
+            member.aboard = "player"
+        if not people:
+            return "Niemand in den Zellen hat überlebt"
+        return ". ".join(self._welcome(member, 15) for member in people)
 
     def _fx_lose_crew(self, value: int) -> str:
         members = self.ship.own_crew
@@ -579,12 +746,16 @@ class Run:
         faction = self.rng.choice(self.sector.factions)
         definition = pick_enemy((faction,), self.sector_index, self.rng)
         text = self.rng.choice(fights.FIGHT_INTROS[definition.faction])
+        name = definition.name
+        if self.sector.kind == "final":
+            name = f"Begleitschiff: {name}"
+            text += f"\n\nDas ist nicht der Endboss. {self.boss_position()}"
         self._queued = None
         portrait = definition.crew[0] if definition.crew else ""
         context = faction_context(definition.faction)
         choices = [Choice("Kampfstationen!", (out("", fight=definition.id),))]
         if self.tally.jumps <= 1:  # the campaign opens with a fight, no way around it
-            self.view = View(text, choices, definition.name, portrait, context=context)
+            self.view = View(text, choices, name, portrait, context=context)
             return
         if self.ship.level("cloaking"):
             choices.append(
@@ -649,7 +820,7 @@ class Run:
                     f"crew:{definition.faction}",
                 )
             )
-        self.view = View(text, choices, definition.name, portrait, context=context)
+        self.view = View(text, choices, name, portrait, context=context)
 
     def _ambush(self) -> None:
         self._start_fight(self.rng.choice(self.sector.factions))
@@ -672,7 +843,9 @@ class Run:
         win: Outcome | None = None,
         elite: bool = False,
     ) -> None:
-        if faction in ENEMIES:
+        if faction == SLAVER.id:
+            definition = SLAVER
+        elif faction in ENEMIES:
             definition = ENEMIES[faction]
         elif faction == "any":
             definition = pick_enemy(self.sector.factions, self.sector_index, self.rng)
@@ -740,6 +913,9 @@ class Run:
     def _watch_fight(self) -> None:
         """Lets losing enemies surrender or run."""
         enemy = self.battle.enemy
+        if enemy and self.guard:
+            self._guard_rage(enemy)
+            return
         if enemy is None or self.boss_active or self._reward_factor == 0.0 or enemy.automated:
             return
         share = enemy.hull / enemy.hull_max
@@ -831,6 +1007,9 @@ class Run:
         if self.boss_active:
             self._boss_defeated()
             return
+        if self.guard and self.ship.own_crew:
+            self._guard_defeated(result == "crew_dead")
+            return
         if not self.ship.own_crew:
             self._game_over()
             return
@@ -840,7 +1019,7 @@ class Run:
             self._win_outcome = None
             if self.view:
                 self.view.results = self._loot(result == "crew_dead") + self.view.results
-                self.view.newcomer = self._newcomer
+                self.view.newcomer = self._introduced
             return
         lines = fights.CREW_KILL_LINES if result == "crew_dead" else fights.VICTORY_LINES
         text = self.rng.choice(lines)
@@ -849,7 +1028,7 @@ class Run:
         self._newcomer = None
         loot = self._loot(result == "crew_dead")
         self.view = View(
-            text, [opt("Weiter.", out(""))], "Gewonnen!", results=loot, newcomer=self._newcomer
+            text, [opt("Weiter.", out(""))], "Gewonnen!", results=loot, newcomer=self._introduced
         )
 
     def _loot(self, captured: bool) -> list[str]:
@@ -875,6 +1054,84 @@ class Run:
     @property
     def boss_active(self) -> bool:
         return self.battle.enemy is not None and self.battle.enemy.definition.id == "boss"
+
+    @property
+    def guard(self) -> str:
+        """Id of the guardian in the current fight."""
+        enemy = self.battle.enemy
+        return enemy.definition.id if enemy and enemy.definition.id in GUARDS else ""
+
+    def _guard_fight(self) -> None:
+        guard = GUARDS[self.star_map.beacon().guard]
+        self._reward_factor = 1.0
+        self._win_outcome = None
+        self._begin(build_guard(guard, self.difficulty, self.rng), None)
+        self.view = View(
+            fights.GUARD_LINES[guard.id][0],
+            [opt("Aus dem Weg!", out(""))],
+            f"Zwischenboss: {guard.name}",
+            guard.crew[0],
+            context=fights.GUARD_CONTEXT,
+        )
+
+    def _guard_rage(self, enemy: Ship) -> None:
+        """Below half hull a guardian switches to emergency power."""
+        if self._enemy_flees or enemy.hull > enemy.hull_max / 2 or enemy.hull <= 0:
+            return
+        self._enemy_flees = True
+        enemy.supershield += 2 if enemy.definition.tier[0] < 4 else 4
+        self.battle.emit("enemy_fleeing", "enemy", text=fights.GUARD_LINES[enemy.definition.id][1])
+
+    def _guard_defeated(self, captured: bool) -> None:
+        guard = self.guard
+        self.star_map.beacon().guard = ""
+        self.count("guard_win")
+        self._check_unlocks()
+        self._newcomer = None
+        results = self.apply({"scrap": "huge", "fuel": 3, "missiles": 2, "hull": 5})
+        if captured:
+            results += self.apply({"scrap": "low"})
+        self.view = View(
+            fights.GUARD_LINES[guard][2] + " Die Ausfahrt ist frei. Was nimmst du mit?",
+            [
+                opt("Die Waffenkammer ausräumen. (Waffe)", out("", weapon="random")),
+                opt("Die Brücke ausschlachten. (Erweiterung)", out("", augment="random")),
+                opt("Die Maschinen umbauen. (ein System +1 Stufe)", out("", upgrade="random")),
+            ],
+            "Zwischenboss besiegt!",
+            results=results,
+        )
+
+    @property
+    def boss_distance(self) -> int:
+        """Jumps from the player to the flagship."""
+        if self.boss_at is None:
+            return 99
+        return self.star_map.distance(self.star_map.current, self.boss_at)
+
+    def enemy_rank(self) -> str:
+        """Tells bosses and their escorts apart."""
+        if self.boss_active:
+            return f"ENDBOSS · PHASE {self.boss_phase + 1}/3"
+        if self.guard:
+            return "ZWISCHENBOSS"
+        return "BEGLEITSCHIFF" if self.sector.kind == "final" and self.battle.enemy else ""
+
+    def boss_position(self) -> str:
+        """Plain words for where the flagship is."""
+        jumps = self.boss_distance
+        where = (
+            "genau hier"
+            if jumps == 0
+            else f"{jumps} {'Sprung' if jumps == 1 else 'Sprünge'} entfernt"
+        )
+        return f"Das Flaggschiff »{BOSS.name}« ist {where}."
+
+    def boss_countdown(self) -> int:
+        """Jumps until the flagship moves on, or until the headquarters falls."""
+        if self.boss_at == self.star_map.exit:
+            return BOSS_SIEGE_JUMPS + 1 - self.boss_siege
+        return BOSS_MOVE_EVERY - self.boss_clock
 
     def _move_boss(self) -> None:
         """The flagship crawls towards the base, or besieges it."""
@@ -956,7 +1213,7 @@ class Run:
             for b in self.star_map.beacons
             if b.id not in (here, base)
             and b.kind != "start"
-            and 1 <= self.star_map.distance(here, b.id) <= 3
+            and 1 <= self.star_map.distance(here, b.id) <= BOSS_RETREAT
         ]
         self.boss_at = self.rng.choice(options or [base])
         self.boss_siege = self.boss_clock = 0
@@ -971,7 +1228,17 @@ class Run:
     # ------------------------------------------------------------------ sectors
     @property
     def at_exit(self) -> bool:
-        return self.star_map.beacon().kind == "exit" and self.sector.kind != "final"
+        beacon = self.star_map.beacon()
+        return beacon.kind == "exit" and not beacon.guard and self.sector.kind != "final"
+
+    def _post_guard(self) -> None:
+        """Puts a guardian in front of the exit of some sectors."""
+        if self.sector_index not in GUARDED_SECTORS:
+            return
+        tier = [g.id for g in GUARDS.values() if g.tier[0] == self.sector_index]
+        self.star_map.beacons[self.star_map.exit].guard = random.Random(
+            self.seed * 17 + self.sector_index
+        ).choice(tier)
 
     def sector_options(self) -> list[str]:
         """Two or three possible next sectors, stable for the current sector."""
@@ -1015,18 +1282,23 @@ class Run:
             far = [
                 i
                 for i, d in distances.items()
-                if 3 <= d < 99 and self.star_map.distance(start, i) >= 3
+                if 3 <= d < 99 and 2 <= self.star_map.distance(start, i) <= 4
             ]
             self.boss_at = max(
                 far or [i for i in distances if i not in (start, self.star_map.exit)],
                 key=lambda i: min(distances[i], 5) + self.rng.random(),
             )
+        self._post_guard()
         quests, self.pending_quests = self.pending_quests, []
         for quest in quests:
             self._fx_quest(quest)
         self._check_unlocks()
+        text = self.sector.desc
+        guard = self.star_map.beacons[self.star_map.exit].guard
+        if guard:
+            text += f"\n\nDie Ausfahrt wird bewacht. Dort wartet ein Zwischenboss: »{GUARDS[guard].name}«."
         self.view = View(
-            self.sector.desc,
+            text,
             [opt("Weiter.", out(""))],
             f"Sektor {self.sector_index}: {self.sector.name}",
         )
@@ -1054,12 +1326,11 @@ class Run:
         earned = {
             "toastmaster": self.sector_index >= 3,
             "zwickmuehle": t.crews_killed >= 3,
-            "klossbruehe": t.extra.get("burning_win", 0) > 0,
+            "klossbruehe": t.extra.get("burning_win", 0) >= 2,
             "lichtblick": self.sector_index >= 5,
             "schneckenpost": t.nebula_sectors >= 2,
-            "staubwolke": t.suffocated >= 5,
-            "amtsschimmel": self.over == "victory",
-            "leisetreter": t.escapes >= 5,
+            "staubwolke": t.suffocated >= 8,
+            "leisetreter": self.over == "victory",
             base + "_b": self.sector_index >= 6 and not self.ship.definition.id.endswith("_b"),
         }
         for ship_id, done in earned.items():
@@ -1136,6 +1407,9 @@ class Run:
             data["path"],
         )
         run.star_map = StarMap.from_dict(data["map"])
+        way_out = data["map"]["beacons"][run.star_map.exit]
+        if "guard" not in way_out and not way_out["visited"]:  # save from before the guardians
+            run._post_guard()
         run.tally = Tally(**data["tally"])
         run.awards = data.get("awards", [])
         run.seen, run.cargo = set(data["seen"]), data["cargo"]

@@ -97,7 +97,7 @@ _TOASTMASTER = ShipDef(
         "Bergungsschiff der Schrottlinge. Legt Schilde mit Ionen lahm und lässt Drohnen die "
         "Arbeit machen. Verletzte werden repariert, ob sie wollen oder nicht."
     ),
-    unlock="Erreiche Sektor 3.",
+    unlock="Besiege den ersten Zwischenboss und erreiche Sektor 3.",
 )
 _ZWICKMUEHLE = ShipDef(
     "zwickmuehle",
@@ -139,7 +139,7 @@ _ZWICKMUEHLE = ShipDef(
         "Enterschiff der Krabblonier mit Teleporter. Ideal für alle, die ihren Feinden gern in "
         "die Augen sehen, bevor sie sie essen."
     ),
-    unlock="Besiege 3 Schiffe, indem du die gesamte Besatzung ausschaltest.",
+    unlock="Schalte in einer Reise auf 3 Schiffen die gesamte Besatzung aus.",
 )
 _KLOSSBRUEHE = ShipDef(
     "klossbruehe",
@@ -181,7 +181,7 @@ _KLOSSBRUEHE = ShipDef(
         "Ein bewaffneter Felsbrocken voller Raketen. Weicht selten aus, verzeiht aber viel. Wenn "
         "es brennt, wird es drinnen erst gemütlich."
     ),
-    unlock="Gewinne einen Kampf, während auf deinem Schiff Feuer brennt.",
+    unlock="Gewinne in einer Reise 2 Kämpfe, während auf deinem Schiff Feuer brennt.",
 )
 _LICHTBLICK = ShipDef(
     "lichtblick",
@@ -306,7 +306,7 @@ _STAUBWOLKE = ShipDef(
         "Die Leerlinge brauchen keine Luft und bringen auch anderen bei, darauf zu verzichten. "
         "Öffne großzügig die Türen."
     ),
-    unlock="Ersticke 5 Gegner im Vakuum.",
+    unlock="Ersticke in einer Reise 8 Gegner im Vakuum.",
 )
 _AMTSSCHIMMEL = ShipDef(
     "amtsschimmel",
@@ -348,7 +348,7 @@ _AMTSSCHIMMEL = ShipDef(
         "Mobiles Nachlassgericht der Paragrafianer. Wer hier entert, hinterlässt vorher bitte "
         "eine Unterschrift."
     ),
-    unlock="Besiege die Endabrechnung mit einem beliebigen Schiff.",
+    unlock="Besiege die Endabrechnung mit 3 verschiedenen Schiffen.",
 )
 _LEISETRETER = ShipDef(
     "leisetreter",
@@ -388,7 +388,7 @@ _LEISETRETER = ShipDef(
         "Gestohlenes ZOB-Tarnschiff mit drei Deserteuren. Weicht aus, versteckt sich und schläft "
         "mit offenen Augen."
     ),
-    unlock="Springe 5-mal aus einem laufenden Kampf in einem Durchlauf.",
+    unlock="Besiege die Endabrechnung mit einem beliebigen Schiff.",
 )
 
 _VARIANT_B = [
@@ -885,6 +885,162 @@ _ENEMIES = [
     ),
 ]
 ENEMIES: dict[str, ShipDef] = {e.id: e for e in _ENEMIES}
+
+# ------------------------------------------------------------ guardians of sector exits
+_JAWS = (
+    "..AABBCC..",
+    "..AABBCC..",
+    "DDEE......",
+    "DDEEFFGGQ.",
+    "HHIIFFGGQ.",
+    "HHII......",
+    "..JJKKLL..",
+    "..JJKKLL..",
+)
+_BLOCK = (
+    "AABBCCDD..",
+    "AABBCCDD..",
+    "EEFFGGHHQ.",
+    "EEFFGGHHQ.",
+    "IIJJKKLL..",
+    "IIJJKKLL..",
+)
+_SPINE = (
+    "..AABB..CC..",
+    "..AABB..CC..",
+    "DDEEFFGGHHQ.",
+    "DDEEFFGGHHQ.",
+    "..IIJJ..KK..",
+    "..IIJJ..KK..",
+)
+_MAP_JAWS = (
+    "A:oxygen B:sensors C:weapons D:engines E:shields F:medbay G:doors H:teleporter I:hacking "
+    "J:drones K:mind L:cloaking Q:pilot"
+)
+_MAP_BLOCK = (
+    "A:engines B:oxygen C:sensors D:weapons E:hacking F:shields G:medbay H:doors I:drones "
+    "J:teleporter K:mind L:cloaking Q:pilot"
+)
+_MAP_SPINE = (
+    "A:sensors B:oxygen C:weapons D:engines E:hacking F:shields G:medbay H:doors I:drones "
+    "J:teleporter K:mind Q:pilot"
+)
+
+
+def _guard(
+    id_: str,
+    name: str,
+    faction: str,
+    plan: tuple[tuple[str, ...], str],
+    systems: dict[str, int],
+    crew: tuple[str, ...],
+    weapons: tuple[str, ...],
+    sector: int,
+    hull: int,
+    **extra: object,
+) -> ShipDef:
+    return _enemy(
+        id_,
+        name,
+        faction,
+        *plan,
+        {"sensors": 2, "doors": 2, "medbay": 1, **systems},
+        crew,
+        (),
+        (sector, sector),
+        hull,
+        weapons=weapons,
+        **extra,
+    )
+
+
+_GUARDS = [
+    _guard(
+        "guard_pirate",
+        "Die Letzte Mahnung",
+        "pirate",
+        (_JAWS, _MAP_JAWS),
+        {"shields": 3, "engines": 3, "weapons": 4, "teleporter": 1},
+        ("human", "crab", "human", "crab", "human"),
+        ("laser_2", "e_missile"),
+        2,
+        16,
+        boards=True,
+    ),
+    _guard(
+        "guard_zob",
+        "ZOB-Pfandsiegel",
+        "zob",
+        (_BLOCK, _MAP_BLOCK),
+        {"shields": 3, "engines": 2, "weapons": 4, "drones": 2},
+        ("human", "human", "clerk", "human"),
+        ("e_burst", "ion_1", "beam_mini"),
+        2,
+        16,
+        drones=("combat_1",),
+    ),
+    _guard(
+        "guard_toast",
+        "Der Schrottpapst",
+        "toast",
+        (_SPINE, _MAP_SPINE),
+        {"shields": 3, "engines": 2, "weapons": 4, "medbay": 2},
+        ("toast",) * 5,
+        ("ion_1", "laser_2", "heavy_1"),
+        2,
+        18,
+    ),
+    _guard(
+        "guard_dumpling",
+        "Großmutter Gebirge",
+        "dumpling",
+        (_BLOCK, _MAP_BLOCK),
+        {"shields": 5, "engines": 3, "weapons": 6, "medbay": 2},
+        ("dumpling",) * 5,
+        ("missile_2", "heavy_1", "e_burst", "laser_1"),
+        5,
+        27,
+    ),
+    _guard(
+        "guard_lumen",
+        "Die Totensonne",
+        "lumen",
+        (_SPINE, _MAP_SPINE),
+        {"shields": 6, "engines": 4, "weapons": 6, "hacking": 1},
+        ("lumen",) * 5,
+        ("laser_2", "ion_1", "beam_pike", "e_laser"),
+        5,
+        21,
+        augments=("shield_bubble",),
+    ),
+    _guard(
+        "guard_clerk",
+        "Das Jüngste Gericht",
+        "clerk",
+        (_JAWS, _MAP_JAWS),
+        {"shields": 5, "engines": 4, "weapons": 6, "drones": 2, "mind": 1},
+        ("clerk",) * 5,
+        ("flak_1", "burst_2", "e_missile", "laser_1"),
+        5,
+        23,
+        drones=("combat_1",),
+    ),
+]
+GUARDS: dict[str, ShipDef] = {g.id: g for g in _GUARDS}
+# Ships that only appear in events
+SLAVER = _enemy(
+    "slaver",
+    "Sklavenschiff »Humankapital«",
+    "slaver",
+    _CRUISER,
+    _MAP_CRUISER,
+    {"teleporter": 1, "medbay": 1},
+    ("human", "crab", "human", "slime"),
+    _MIXED + ("bomb_stun", "heavy_1"),
+    (1, 8),
+    12,
+    boards=True,
+)
 
 BOSS = ShipDef(
     "boss",

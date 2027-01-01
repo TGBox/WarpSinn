@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage as ndi
 
 from src.core.layout import Layout
-from src.data.ships import BOSS, ENEMIES, PLAYER_SHIPS
+from src.data.ships import BOSS, ENEMIES, GUARDS, PLAYER_SHIPS, SLAVER
 
 CELL = 56  # final pixels per cell
 SS = 2  # supersampling
@@ -37,6 +37,7 @@ STYLES: dict[str, tuple[Color, Color, Color, float, float]] = {
     "stealth": ((58, 66, 84), (38, 44, 60), (84, 200, 255), 0.6, 0.6),
     "zob": ((122, 136, 158), (84, 96, 118), (244, 200, 60), 0.5, 0.4),
     "pirate": ((142, 104, 76), (100, 70, 54), (222, 70, 60), 0.6, 0.35),
+    "slaver": ((96, 84, 92), (66, 56, 66), (196, 150, 60), 0.55, 0.35),
     "auto": ((92, 96, 112), (58, 60, 74), (255, 70, 70), 0.45, 0.8),
     "boss": ((104, 112, 134), (66, 72, 92), (226, 58, 66), 0.6, 0.5),
 }
@@ -204,7 +205,7 @@ def extras(style: str, w: float, h: float, rng: np.random.Generator) -> list[tup
         if style == "boss":
             both([(w * 0.55, 0.5), (w * 0.6, -2.0), (w * 0.72, -2.0), (w * 0.86, 0.8)])
             items.append(("rect", [(w - 1, c - 0.5), (w + 2.2, c + 0.5)], 255))
-    elif style == "pirate":
+    elif style in ("pirate", "slaver"):
         both([(w * 0.5, 0.8), (w * 0.35, -1.6), (w * 0.62, -1.2), (w * 0.8, 0.6)])
         items.append(
             (
@@ -348,7 +349,7 @@ def render(ship_id: str, style: str, plan: tuple[str, ...]) -> Image.Image:
         m = (mask.astype(np.float32) * strength)[..., None]
         color[:] = color * (1 - m) + np.array(tint, np.float32) * m
 
-    if style == "pirate":  # patchwork plates
+    if style in ("pirate", "slaver"):  # patchwork plates
         paint((tones > 0.08), (120, 124, 118), 0.75)
         paint((tones < -0.12), (164, 84, 50), 0.7)
     elif style in ("zob", "boss", "auto", "stealth", "feierabend", "vacuum"):
@@ -448,6 +449,7 @@ def decorate(
         "clerk": "R.I.P. § 1",
         "toast": "TEILE",
         "pirate": "HARR",
+        "slaver": "WARE",
         "vacuum": "LEER",
         "auto": "KILL 04",
     }.get(style)
@@ -573,7 +575,9 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     wanted = set(sys.argv[1:])
     ships = [
-        s for s in [*PLAYER_SHIPS.values(), *ENEMIES.values(), BOSS] if not s.id.endswith("_b")
+        s
+        for s in [*PLAYER_SHIPS.values(), *ENEMIES.values(), BOSS, *GUARDS.values(), SLAVER]
+        if not s.id.endswith("_b")
     ]
     jobs = [(s.id, s.style, s.layout) for s in ships if not wanted or s.id in wanted]
     with ProcessPoolExecutor(4) as pool:

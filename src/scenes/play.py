@@ -254,7 +254,7 @@ class PlayScene(Scene):
 
     def _music(self) -> None:
         run = self.run
-        if run.boss_active and run.in_fight:
+        if (run.boss_active or run.guard) and run.in_fight:
             self.app.audio.music("boss", 1.0)
         else:
             self.app.audio.music(self.theme_name, 1.0 if run.in_fight else 0.0)
@@ -847,6 +847,10 @@ class PlayScene(Scene):
             target.blit(surface, rect)
             y += 44
         sector = f"Sektor {run.sector_index}: {run.sector.name}"
+        if run.sector.kind == "final" and not run.boss_active:
+            jumps = run.boss_distance
+            where = f"Endboss: noch {jumps} {'Sprung' if jumps == 1 else 'Sprünge'} entfernt"
+            theme.text(target, where, (690, 94), 20, theme.RED, "head", "center", True)
         theme.text(target, sector, (690, 70), 20, theme.MUTED, "head", "center", True)
         if (
             self.paused
