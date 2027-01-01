@@ -257,3 +257,50 @@ def test_continue_saved_campaign(driver: Driver) -> None:
     driver.click((300, 410))
     assert isinstance(driver.game.scene, PlayScene)
     assert driver.game.scene.run.ship.res.scrap == 77
+
+
+def test_resting_on_nested_elements_ticks_once(driver: Driver) -> None:
+    ui = driver.game.ui
+    played = []
+    ui.audio.play = lambda name, *args: played.append(name)
+    card, button = pygame.Rect(0, 0, 200, 200), pygame.Rect(20, 20, 100, 40)
+    for _ in range(30):
+        ui.begin(ui.surface, [], (40, 40), 1 / 60)
+        ui.hot(card, "card")
+        ui.hot(button, "button")
+    assert played == ["hover", "hover"]
+
+
+def test_crew_can_be_renamed_in_the_ship_window(driver: Driver) -> None:
+    scene = start(driver)
+    scene.run.view = None
+    driver.key(pygame.K_TAB)
+    scene.window.tab = 1
+    driver.frame()
+    member = scene.player_crew()[0]
+    driver.click((858, 305))
+    assert scene.window.renamed is member
+    for _ in range(25):
+        driver.key(pygame.K_BACKSPACE)
+    for letter in "Zoe":
+        driver.key(pygame.K_z, letter)
+    driver.key(pygame.K_RETURN)
+    assert member.name == "Zoe"
+
+
+def test_aiming_out_of_reach_is_refused(driver: Driver) -> None:
+    scene = start(driver)
+    scene.run.view = None
+    scene.run._start_fight("zob_cruiser")
+    driver.wait(1)
+    enemy = scene.run.battle.enemy
+    scene.aim(0)
+    driver.click(
+        tuple(map(int, scene.enemy_view.room_rect(enemy.layout.room_of("engines")).center))
+    )
+    assert scene.mode == "weapon"
+    assert scene.run.ship.weapons[0].target_room is None
+    driver.click(
+        tuple(map(int, scene.enemy_view.room_rect(enemy.layout.room_of("weapons")).center))
+    )
+    assert scene.run.ship.weapons[0].target_room is not None

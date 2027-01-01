@@ -242,7 +242,9 @@ class ShipWindow:
                 name = theme.text(
                     target, member.name, (rect.x + 168, rect.y + 12), 26, theme.TEXT, "head"
                 )
-                if ui.click(name.inflate(20, 12)):
+                if ui.click(name.inflate(20, 12)) or ui.button(
+                    pygame.Rect(rect.right - 172, rect.y + 46, 160, 30), "Umbenennen", size=17
+                ):
                     self.renamed, self.field = member, TextField(member.name)
                 if ui.over(name.inflate(20, 12)):
                     ui.tooltip(member.name, ["Klicken zum Umbenennen", member.species.desc])
@@ -269,7 +271,7 @@ class ShipWindow:
             if len(members) > 1 and not run.in_fight:
                 sure = self.fired is member
                 if ui.button(
-                    pygame.Rect(rect.right - 172, rect.y + 10, 160, 34),
+                    pygame.Rect(rect.right - 172, rect.y + 10, 160, 32),
                     "Wirklich?" if sure else "Entlassen",
                     size=18,
                     color=theme.RED,
