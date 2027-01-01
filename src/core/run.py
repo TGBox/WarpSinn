@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+import re
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -18,9 +19,10 @@ from src.data import events_fights as fights
 from src.data.events_general import EVENTS as GENERAL
 from src.data.events_species import EVENTS as SPECIAL
 from src.data.gear import AUGMENTS, DRONES
+from src.data.lexicon import CONTEXT, FACTION_LORE, POD_SURVIVAL, faction_context
 from src.data.sectors import DEFEATS, FINAL_SECTOR, SECTORS, VICTORY, SectorDef
 from src.data.ships import BOSS, ENEMIES, PLAYER_SHIPS
-from src.data.species import PLAYABLE, SPECIES
+from src.data.species import FEMININE_NAMES, PLAYABLE, SPECIES
 from src.data.systems import SYSTEMS
 from src.data.weapons import WEAPONS
 
@@ -46,6 +48,14 @@ class View:
     title: str = ""
     portrait: str = ""
     results: list[str] = field(default_factory=list)
+    context: str = ""  # plain explanation of the situation
+    newcomer: Crew | None = None  # introduced with species and abilities
+
+
+def by_gender(text: str, member: Crew | None) -> str:
+    """Resolves '{er|sie}' to the form that suits the new crew member."""
+    feminine = member is not None and member.name in FEMININE_NAMES
+    return re.sub(r"\{([^|{}]*)\|([^|{}]*)\}", lambda m: m[2 if feminine else 1], text)
 
 
 class Run:
@@ -71,6 +81,8 @@ class Run:
         self.boss_at: int | None = None
         self.boss_siege = 0
         self.boss_clock = 0
+        self._newcomer: Crew | None = None
+        self._event_id = ""
         self.view: View | None = None
         self.battle = Battle(self.ship, None, self.rng)
         self.ai: EnemyAI | None = None
@@ -258,7 +270,14 @@ class Run:
         event = EVENTS[event_id]
         self.seen.add(event_id)
         self.tally.events += 1
-        self.view = View(event.text, self.visible(event.choices), event.title, event.portrait)
+        self._event_id = event_id
+        self.view = View(
+            event.text,
+            self.visible(event.choices),
+            event.title,
+            event.portrait,
+            context=CONTEXT.get(event_id, ""),
+        )
 
     # ------------------------------------------------------------------- choices
     def visible(self, choices: tuple[Choice, ...] | list[Choice]) -> list[Choice]:
@@ -324,6 +343,7 @@ class Run:
 
     def resolve(self, outcome: Outcome, title: str = "", portrait: str = "") -> None:
         """Applies an outcome and shows its text."""
+        self._newcomer = None
         results = self.apply(outcome.effects)
         if self.over:
             return
@@ -331,11 +351,17 @@ class Run:
             queued, self._queued = self._queued, None
             self._start_fight(**queued)
             return
+        text, context = by_gender(outcome.text, self._newcomer), ""
+        if self._newcomer and self._event_id == "escape_pod":
+            context = POD_SURVIVAL[self._newcomer.species_id]
         if outcome.choices:
-            self.view = View(outcome.text, self.visible(outcome.choices), title, portrait, results)
-        elif outcome.text or results:
+            choices = self.visible(outcome.choices)
+        elif text or results:
             label = "Zu den Waffen!" if self._queued is not None else "Weiter."
-            self.view = View(outcome.text, [opt(label, out(""))], title, portrait, results)
+            choices = [opt(label, out(""))]
+        else:
+            return
+        self.view = View(text, choices, title, portrait, results, context, self._newcomer)
 
     def apply(self, effects: dict[str, Any]) -> list[str]:
         """Interprets effect data. Returns human readable result lines."""
@@ -408,9 +434,12 @@ class Run:
         return f"{member.name} wurde verletzt"
 
     def _fx_crew(self, species: str) -> str:
+        """``species`` may end in ':m' when the event text speaks of a man."""
+        species, _, form = species.partition(":")
         if species == "random":
             species = self.rng.choice(PLAYABLE)
-        member = hire(species, self.rng, {c.name for c in self.ship.crew})
+        member = hire(species, self.rng, {c.name for c in self.ship.crew}, masculine=form == "m")
+        self._newcomer = member
         if not add_crew(self.ship, member):
             amount = self.gain_scrap(15)
             return f"Kein Bett frei. {member.name} zieht weiter und lässt {amount} Schrott da"
@@ -516,7 +545,8 @@ class Run:
             for room in rooms:
                 if self.ship.place(foe, room.id):
                     break
-        return "Eindringlinge an Bord!"
+        kind = SPECIES[species]
+        return f"Eindringlinge an Bord: {number} {kind.name if number == 1 else kind.plural}!"
 
     def _fx_store(self, value: bool) -> str:
         return ""
@@ -550,11 +580,11 @@ class Run:
         definition = pick_enemy((faction,), self.sector_index, self.rng)
         text = self.rng.choice(fights.FIGHT_INTROS[definition.faction])
         self._queued = None
+        portrait = definition.crew[0] if definition.crew else ""
+        context = faction_context(definition.faction)
         choices = [Choice("Kampfstationen!", (out("", fight=definition.id),))]
         if self.tally.jumps <= 1:  # the campaign opens with a fight, no way around it
-            self.view = View(
-                text, choices, definition.name, definition.crew[0] if definition.crew else ""
-            )
+            self.view = View(text, choices, definition.name, portrait, context=context)
             return
         if self.ship.level("cloaking"):
             choices.append(
@@ -619,9 +649,7 @@ class Run:
                     f"crew:{definition.faction}",
                 )
             )
-        self.view = View(
-            text, choices, definition.name, definition.crew[0] if definition.crew else ""
-        )
+        self.view = View(text, choices, definition.name, portrait, context=context)
 
     def _ambush(self) -> None:
         self._start_fight(self.rng.choice(self.sector.factions))
@@ -629,7 +657,13 @@ class Run:
     def _fleet_fight(self) -> None:
         self._reward_factor = 0.0
         self._queued = {"faction": "zob", "hazard": None, "win": None, "elite": True}
-        self.view = View(fights.FLEET_INTRO, [opt("Durchhalten!", out(""))], "Eingeholt!", "human")
+        self.view = View(
+            fights.FLEET_INTRO,
+            [opt("Durchhalten!", out(""))],
+            "Eingeholt!",
+            "human",
+            context=FACTION_LORE["fleet"],
+        )
 
     def _start_fight(
         self,
@@ -801,17 +835,21 @@ class Run:
             self._game_over()
             return
         if self._win_outcome:
+            self._event_id = ""
             self.resolve(self._win_outcome)
             self._win_outcome = None
             if self.view:
                 self.view.results = self._loot(result == "crew_dead") + self.view.results
+                self.view.newcomer = self._newcomer
             return
         lines = fights.CREW_KILL_LINES if result == "crew_dead" else fights.VICTORY_LINES
         text = self.rng.choice(lines)
         if self._reward_factor == 0.0:
             text += " Aber hier wimmelt es von ZOB-Schiffen, zum Plündern bleibt keine Zeit. Nichts wie weg!"
+        self._newcomer = None
+        loot = self._loot(result == "crew_dead")
         self.view = View(
-            text, [opt("Weiter.", out(""))], "Gewonnen!", results=self._loot(result == "crew_dead")
+            text, [opt("Weiter.", out(""))], "Gewonnen!", results=loot, newcomer=self._newcomer
         )
 
     def _loot(self, captured: bool) -> list[str]:

@@ -7,14 +7,17 @@ from typing import TYPE_CHECKING
 import pygame
 
 from src.core.event_defs import Choice
+from src.data.lexicon import SPECIES_LORE, TERMS, terms_in
 from src.ui import theme
 from src.ui.assets import scaled
 from src.ui.widgets import UI
 
 if TYPE_CHECKING:
+    from src.core.run import View
     from src.scenes.play import PlayScene
 
 WIDTH = 940
+NOTE = 20  # text size of explanations
 COSTS = {"scrap": "Schrott", "fuel": "Treibstoff", "missiles": "Raketen", "parts": "Drohnenteile"}
 
 
@@ -45,18 +48,26 @@ class EventWindow:
             return
         if view is not self._view:
             self._view, self._age = view, ui.time
-        portrait = 196 if view.portrait else 0
+        newcomer = view.newcomer
+        face = newcomer.look if newcomer else view.portrait
+        portrait = 196 if face else 0
         text_width = WIDTH - 64 - (portrait + 24 if portrait else 0)
         lines = theme.wrap(view.text, 25, text_width) if view.text else ()
         step = theme.line_height(25)
         body = sum(step if line else step // 2 for line in lines)
+        notes = self._notes(view, text_width - 30)
+        note_step = theme.line_height(NOTE)
+        mentioned = " ".join([view.text, view.context, *(c.text for c in view.choices)])
+        terms = [] if newcomer else terms_in(mentioned)
+        terms = [t for t in terms if TERMS[t][2] != view.context]
+        extra = (len(notes) * note_step + 26 if notes else 0) + (40 if terms else 0)
         labels = [theme.wrap(self.label(c), 23, WIDTH - 130, "bold") for c in view.choices]
         rows = [len(label) * 28 + 20 for label in labels]
         head = 58 if view.title else 18
         result_height = 38 * len(view.results) + (12 if view.results else 0)
         height = (
             head
-            + max(body + 14 + result_height, portrait + 14 if portrait else 0)
+            + max(body + 14 + extra + result_height, portrait + 14 if portrait else 0)
             + sum(r + 8 for r in rows)
             + 34
         )
@@ -71,7 +82,7 @@ class EventWindow:
             frame = pygame.Rect(x, y + 4, portrait, portrait)
             theme.panel(target, frame, theme.PANEL_LIGHT, theme.LINE, 255, 12)
             target.blit(
-                scaled(f"crew/{view.portrait}_portrait.png", portrait - 12, portrait - 12),
+                scaled(f"crew/{face}_portrait.png", portrait - 12, portrait - 12),
                 (x + 6, y + 10),
             )
             x += portrait + 24
@@ -79,6 +90,7 @@ class EventWindow:
         for line in lines:
             theme.text(target, line, (x, cursor), 25)
             cursor += step if line else step // 2
+        cursor = self._explain(target, ui, (x, cursor, text_width), notes, terms)
         cursor += 10 if view.results else 0
         for result in view.results:
             bad = result.startswith("-") or any(
@@ -144,6 +156,55 @@ class EventWindow:
             if chosen and ready:
                 self._choose(i, choice, allowed, ui)
                 return
+
+    @staticmethod
+    def _notes(view: View, width: int) -> list[tuple[str, tuple[int, int, int], str]]:
+        """Explanation lines as (text, color, style): the situation or the new crew member."""
+        lines = [(line, theme.MUTED, "body") for line in theme.wrap(view.context, NOTE, width)]
+        lines = lines if view.context else []
+        member = view.newcomer
+        if member:
+            title = f"{member.name}, {member.species.name}"
+            lines.append((title, theme.ACCENT, "head"))
+            lore = theme.wrap(SPECIES_LORE[member.species_id], NOTE, width)
+            lines += [(line, theme.MUTED, "body") for line in lore]
+            lines += [("+ " + perk, theme.GREEN, "body") for perk in member.species.perks]
+        return lines
+
+    @staticmethod
+    def _explain(
+        target: pygame.Surface,
+        ui: UI,
+        area: tuple[int, int, int],
+        notes: list[tuple[str, tuple[int, int, int], str]],
+        terms: list[str],
+    ) -> int:
+        """Draws the explanation with its glossary and returns the next free line."""
+        x, y, width = area
+        if notes:
+            step = theme.line_height(NOTE)
+            box = pygame.Rect(x, y + 10, width, len(notes) * step + 12)
+            pygame.draw.rect(target, theme.PANEL, box, border_radius=6)
+            pygame.draw.rect(target, theme.CYAN, (x, box.y, 4, box.h), border_radius=2)
+            for i, (line, color, style) in enumerate(notes):
+                theme.text(target, line, (x + 18, box.y + 6 + i * step), NOTE, color, style)
+            y = box.bottom + 4
+        if terms:
+            left = x + theme.text(target, "Nachschlagen:", (x, y + 8), 18, theme.DIM).width + 12
+            for key in terms:
+                title, _, lore = TERMS[key]
+                chip = theme.render(title, 18, theme.CYAN, "head")
+                rect = pygame.Rect(left, y + 6, chip.get_width() + 20, 28)
+                hovered = ui.over(rect)
+                theme.panel(
+                    target, rect, theme.PANEL, theme.CYAN if hovered else theme.LINE, 240, 6
+                )
+                target.blit(chip, (rect.x + 10, rect.centery - chip.get_height() // 2))
+                if hovered:
+                    ui.tooltip(title, [lore], theme.CYAN)
+                left = rect.right + 8
+            y += 40
+        return y
 
     def _choose(self, index: int, choice: Choice, allowed: bool, ui: UI) -> None:
         if not allowed:

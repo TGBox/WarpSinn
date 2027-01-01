@@ -333,6 +333,25 @@ HUMAN_FACES = {  # sprite that fits the name
     "Malte": "human_12",
 }
 FACES = sorted(set(HUMAN_FACES.values()), key=lambda f: int(f.partition("_")[2] or 1))
+FEMININE_FACES = ("human_2", "human_3", "human_5", "human_7", "human_9", "human_11")
+FEMININE_NAMES = {name for name, face in HUMAN_FACES.items() if face in FEMININE_FACES} | {
+    "Rostina",
+    "Zerlegina",
+    "Panzerine",
+    "Großmutter Granit",
+    "Basalte",
+    "Korona",
+    "Nova",
+    "Ultima",
+    "Schlabberin",
+    "Schleimhild",
+    "Qualle",
+    "Vakuola",
+    "Stille",
+    "Frau Nachlass",
+    "Frau Kondolenz",
+    "Paragraphia",
+}
 PLAYABLE = [s.id for s in _ALL if not s.id.startswith("bot_")]
 
 SKILLS = {

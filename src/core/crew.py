@@ -8,9 +8,17 @@ from typing import Any
 
 from src.core.defs import SpeciesDef
 from src.core.layout import Cell
-from src.data.species import FACES, HUMAN_FACES, SKILL_XP, SKILLS, SPECIES
+from src.data.species import FACES, FEMININE_NAMES, HUMAN_FACES, SKILL_XP, SKILLS, SPECIES
 
 BASE_SPEED = 1.9  # cells per second
+
+
+def matching_look(species_id: str, name: str) -> str:
+    """Sprite name. Humans come in several looks, known names have one that suits them."""
+    if species_id != "human":
+        return species_id
+    fallback = FACES[sum(map(ord, name)) % len(FACES)]
+    return HUMAN_FACES.get(name.split(" ")[0], fallback)
 
 
 @dataclass(eq=False)
@@ -46,18 +54,11 @@ class Crew:
         if self.hp <= 0:
             self.hp = float(self.species.hp)
         if not self.look:
-            self.look = self._matching_look()
+            self.look = matching_look(self.species_id, self.name)
 
     @property
     def species(self) -> SpeciesDef:
         return SPECIES[self.species_id]
-
-    def _matching_look(self) -> str:
-        """Humans come in several looks. Known names have a fixed one that suits them."""
-        if self.species_id != "human":
-            return self.species_id
-        fallback = FACES[sum(map(ord, self.name)) % len(FACES)]
-        return HUMAN_FACES.get(self.name.split(" ")[0], fallback)
 
     def next_look(self) -> None:
         """Switches a human to the next face."""
@@ -123,18 +124,28 @@ class Crew:
         return crew
 
 
-def random_name(species_id: str, rng: random.Random, taken: set[str] | None = None) -> str:
+def random_name(
+    species_id: str, rng: random.Random, taken: set[str] | None = None, masculine: bool = False
+) -> str:
     """Picks an unused name, falling back to numbered names."""
-    names = [n for n in SPECIES[species_id].names if n not in (taken or set())]
+    names = [
+        n
+        for n in SPECIES[species_id].names
+        if n not in (taken or set()) and not (masculine and n in FEMININE_NAMES)
+    ]
     if names:
         return rng.choice(names)
     return f"{rng.choice(SPECIES[species_id].names)} {rng.randint(2, 99)}"
 
 
 def hire(
-    species_id: str, rng: random.Random, taken: set[str] | None = None, side: str = "player"
+    species_id: str,
+    rng: random.Random,
+    taken: set[str] | None = None,
+    side: str = "player",
+    masculine: bool = False,
 ) -> Crew:
     """Creates a fresh crew member."""
-    crew = Crew(random_name(species_id, rng, taken), species_id, side)
+    crew = Crew(random_name(species_id, rng, taken, masculine), species_id, side)
     crew.aboard = side
     return crew

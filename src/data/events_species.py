@@ -46,10 +46,10 @@ EVENTS = [
             opt(
                 "Jemanden zusammenbauen lassen (30 Schrott).",
                 out(
-                    "Er besteht aus vier Leuten und kommt trotzdem gut mit sich aus.",
+                    "{Er|Sie} besteht aus vier Leuten und kommt trotzdem gut mit sich aus.",
                     3,
                     scrap=-30,
-                    crew="random",
+                    crew="toast",
                 ),
                 out(
                     "Er besteht aus vier Leuten, und die hassen sich.",
@@ -200,7 +200,7 @@ EVENTS = [
                 out(
                     "»Der ist aber schon mariniert.« Er riecht noch wochenlang gut.",
                     scrap=-25,
-                    crew="human",
+                    crew="human:m",
                 ),
                 req="scrap:25",
             ),
@@ -233,7 +233,7 @@ EVENTS = [
                 "Ihren Enkel mitnehmen.",
                 out(
                     "»Bring ihn zurück, bevor die Sonne ausgeht.« Er ist 3000 und fragt alle zwei Minuten, ob ihr schon tot seid.",
-                    crew="dumpling",
+                    crew="dumpling:m",
                     scrap=-20,
                 ),
                 req="scrap:20",
@@ -269,7 +269,7 @@ EVENTS = [
                     2,
                     scrap="high",
                 ),
-                out("Einer will bleiben, bei dir.", 1, crew="human", scrap="low"),
+                out("Einer will bleiben, bei dir.", 1, crew="human:m", scrap="low"),
             ),
             leave("Auf Zehenspitzen vorbei."),
         ),
@@ -313,7 +313,7 @@ EVENTS = [
             opt(
                 "Zwei Brennzellen spenden.",
                 out(
-                    "Sie leuchten auf wie am ersten Tag. Einer kommt mit, um in der kurzen Zeit noch etwas zu sehen.",
+                    "Sie leuchten auf wie am ersten Tag. Jemand kommt mit, um in der kurzen Zeit noch etwas zu sehen.",
                     2,
                     fuel=-2,
                     crew="lumen",
@@ -469,7 +469,7 @@ EVENTS = [
                 out(
                     "Ein junger Glibberaner, allein, hat nach etwas Vertrautem gesucht und sich vertan. Er kommt mit.",
                     1,
-                    crew="slime",
+                    crew="slime:m",
                 ),
                 out(
                     "Sie hat zwei Freundinnen mitgebracht.",
@@ -504,7 +504,7 @@ EVENTS = [
                 out(
                     "Nach einer Stunde nickt einer und steigt ein. Er ist angenehm still und unangenehm leer.",
                     2,
-                    crew="vacuum",
+                    crew="vacuum:m",
                 ),
                 out("Du blinzelst zuerst.", 1, boarders=("vacuum", 2), scrap="med"),
             ),
@@ -537,7 +537,7 @@ EVENTS = [
                 out(
                     "Einer steigt hinunter. Zwei steigen herauf. Beide sind überzeugt, der Richtige zu sein, und einer hat recht.",
                     1,
-                    crew="human",
+                    crew="human:m",
                     hurt=25,
                 ),
                 out("Die Leiter war ein Köder.", 1, lose_crew=1, scrap="huge"),
@@ -620,7 +620,7 @@ EVENTS = [
                 "Annahme verweigern.",
                 out(
                     "»Oh. Dann muss ich das zurückgeben. Dann muss ich zurück.« Er weint Tinte. Er bleibt lieber bei dir.",
-                    crew="clerk",
+                    crew="clerk:m",
                 ),
             ),
             opt(
@@ -675,7 +675,7 @@ EVENTS = [
                 out(
                     "Zwei Durchgefallene bewerben sich bei dir. Einer überlebt das Gespräch.",
                     1,
-                    crew="human",
+                    crew="human:m",
                 ),
             ),
             opt(
@@ -799,7 +799,7 @@ EVENTS = [
                 out(
                     "Er schläft schlecht, schießt gut und kennt alle Patrouillen.",
                     2,
-                    crew="human",
+                    crew="human:m",
                     reveal=True,
                 ),
                 out("Es war ein Test. Seine Tränen sind genormt.", 1, fight="zob"),
