@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import pygame
 
 from src import __version__
+from src.core.ship import Ship
 from src.data.awards import AWARDS
 from src.data.ships import PLAYER_SHIPS
 from src.scenes.base import Scene
@@ -16,7 +17,8 @@ from src.scenes.hangar import HangarScene
 from src.scenes.panels import FRAME, Handbook, close_button, draw_settings, frame
 from src.scenes.play import PlayScene
 from src.ui import theme
-from src.ui.assets import add_glow, image, scaled
+from src.ui.assets import add_glow, image
+from src.ui.ship_view import ShipView
 from src.ui.widgets import UI
 
 if TYPE_CHECKING:
@@ -48,6 +50,8 @@ class MenuScene(Scene):
         super().__init__(app)
         self.splash = random.choice(SPLASHES)
         self.ship = PLAYER_SHIPS[random.choice(sorted(app.profile.unlocked))]
+        ship = Ship(self.ship, "player", random.Random(4))
+        self.view = ShipView(ship, (1330, 560), 56)
         self.page = ""
         self.handbook = Handbook()
         self.time = 0.0
@@ -56,6 +60,9 @@ class MenuScene(Scene):
 
     def update(self, dt: float) -> None:
         self.time += dt
+        self.view.update(dt)
+        for member in self.view.ship.crew:
+            member.anim += dt
 
     def draw(self, target: pygame.Surface, ui: UI) -> None:
         target.blit(image("backgrounds/menu.jpg"), (0, 0))
@@ -100,7 +107,10 @@ class MenuScene(Scene):
                 (62 - i * 6) * flicker,
                 theme.mix((70, 150, 220), (30, 30, 120), i / 8),
             )
-        target.blit(scaled(f"ships/{self.ship.sprite}.png", 900, 620), (x - 450, y - 310))
+        self.view.offset = (x - self.view.center[0], y - self.view.center[1])
+        self.view.draw_hull(target)
+        self.view.draw_interior(target, {room.id for room in self.view.ship.layout.rooms})
+        self.view.draw_crew(target, {room.id for room in self.view.ship.layout.rooms}, [])
 
     def _title(self, target: pygame.Surface) -> None:
         theme.text(target, "WARPSINN", (124, 104), 150, (20, 12, 8), "title")

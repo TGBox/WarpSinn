@@ -15,7 +15,7 @@ from src.core.run import Run
 from src.core.ship import Notice
 from src.data.sectors import HAZARD_TEXT
 from src.data.ships import PLAYER_SHIPS
-from src.data.systems import SHIELD_HINT
+from src.data.systems import GUN_CREW_HINT, ODD_BAR_HINT, SHIELD_HINT
 from src.scenes.base import Scene
 from src.scenes.event_window import EventWindow
 from src.scenes.hud import Hud
@@ -455,9 +455,9 @@ class PlayScene(Scene):
             self._ships(target, ui)
             self._shots(target)
             self.effects.draw(target)
-            self.player_view.draw_barks(target, self.visible_rooms("player"))
-            if self.enemy_view and self.enemy_view.fade > 0.5:
-                self.enemy_view.draw_barks(target, self.visible_rooms("enemy"))
+            # banter is for the quiet moments, in a fight it would cover the ships
+            if not self.run.in_fight:
+                self.player_view.draw_barks(target, self.visible_rooms("player"))
             self.hud.draw_top(target, ui)
             self.hud.draw_crew(target, ui)
             self.hud.draw_power(target, ui)
@@ -583,15 +583,12 @@ class PlayScene(Scene):
         for slot, weapon in enumerate(self.run.ship.weapons):
             color = weapon.definition.color
             if weapon.target_room is not None:
-                room = enemy.ship.layout.rooms[weapon.target_room]
-                x, y = enemy.to_screen(room.center)
-                x += (slot - 1.5) * 13
-                size = 30
-                picture = icon("weapons", size, color)
-                target.blit(picture, (x - size / 2, y - size / 2))
-                theme.text(
-                    target, str(slot + 1), (x, y + size * 0.72), 18, color, "title", "center", True
-                )
+                spot = weapon.target_point or enemy.ship.layout.rooms[weapon.target_room].center
+                self._crosshair(target, enemy, weapon.definition, enemy.to_screen(spot))
+                x, y = enemy.to_screen(spot)
+                angle = math.radians(-45 + slot * 90)  # numbers stay apart on a shared spot
+                label = (x + math.cos(angle) * 20, y + math.sin(angle) * 20)
+                theme.text(target, str(slot + 1), label, 18, color, "title", "center", True)
             elif weapon.beam:
                 a, b = (
                     enemy.to_screen(p)
@@ -603,20 +600,45 @@ class PlayScene(Scene):
                     target, str(slot + 1), (a[0], a[1] - 16), 18, color, "title", "center", True
                 )
 
+    @staticmethod
+    def _crosshair(
+        target: pygame.Surface,
+        enemy: ShipView,
+        definition: WeaponDef,
+        spot: tuple[float, float],
+    ) -> None:
+        """Exact aim point, with a ring for the spread or the blast of the weapon."""
+        color = definition.color
+        x, y = spot
+        radius = (definition.spread or definition.blast) * enemy.cell
+        if radius:
+            disc = pygame.Surface((radius * 2 + 4, radius * 2 + 4), pygame.SRCALPHA)
+            middle = (radius + 2, radius + 2)
+            pygame.draw.circle(disc, (*color, 46), middle, radius)
+            pygame.draw.circle(disc, (*color, 170), middle, radius, 2)
+            target.blit(disc, (x - radius - 2, y - radius - 2))
+        for width, shade in ((5, (10, 8, 16)), (2, color)):
+            pygame.draw.circle(target, shade, (x, y), 9, width)
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                pygame.draw.line(
+                    target, shade, (x + dx * 6, y + dy * 6), (x + dx * 14, y + dy * 14), width
+                )
+        pygame.draw.circle(target, (255, 255, 255), (x, y), 2)
+
     def _reach(self, target: pygame.Surface, enemy: ShipView, definition: WeaponDef) -> None:
-        """Darkens rooms the chosen weapon cannot aim at and draws the limit."""
+        """Darkens everything the chosen weapon cannot aim at and draws the limit."""
         if not definition.reach:
             return
-        for room in enemy.ship.layout.rooms:
-            if not self.run.battle.in_reach(definition, enemy.ship, room.center):
-                rect = enemy.room_rect(room)
-                shade = pygame.Surface(rect.size, pygame.SRCALPHA)
-                shade.fill((8, 6, 14, 190))
-                target.blit(shade, rect)
-                pygame.draw.rect(target, theme.DIM, rect.inflate(-6, -6), 2, border_radius=6)
-                pygame.draw.line(target, theme.DIM, rect.topleft, rect.bottomright, 2)
         x, y = enemy.to_screen((enemy.width, enemy.height / 2))
         radius = definition.reach * enemy.width * enemy.cell
+        for room in enemy.ship.layout.rooms:
+            rect = enemy.room_rect(room)
+            shade = pygame.Surface(rect.size, pygame.SRCALPHA)
+            shade.fill((8, 6, 14, 190))
+            for i in range(0, rect.w + rect.h, 18):
+                pygame.draw.line(shade, (*theme.DIM, 150), (i, 0), (i - rect.h, rect.h), 2)
+            pygame.draw.circle(shade, (0, 0, 0, 0), (x - rect.x, y - rect.y), radius)
+            target.blit(shade, rect)
         for i in range(-30, 31):  # dashed arc, the bow of the enemy points left
             angle = i * 0.045
             spot = (x + math.cos(angle) * radius, y + math.sin(angle) * radius)
@@ -904,10 +926,20 @@ class PlayScene(Scene):
                     hint = f"Trifft {len(crossed)} {'Raum' if len(crossed) == 1 else 'Räume'}"
                     pygame.draw.line(target, color, a, b, 4)
                     pygame.draw.circle(target, color, a, 8, 3)
+            elif room:
+                self._crosshair(target, enemy, weapon.definition, ui.mouse)
+                point = enemy.to_cell(ui.mouse)
+                near = run.battle.blast_rooms(weapon.definition, enemy.ship, point)
+                for room_id in near:
+                    rect = enemy.room_rect(enemy.ship.layout.rooms[room_id])
+                    pygame.draw.rect(target, color, rect.inflate(-4, -4), 3, border_radius=6)
+                if near:
+                    hint = f"Druckwelle trifft {len(near) + 1} Räume"
             if own:
                 hint = "Ziel wählen (dort, wo deine Leute stehen)"
-        picture = icon("weapons" if self.mode == "weapon" else self.mode, 34, color)
-        target.blit(picture, (ui.mouse[0] - 17, ui.mouse[1] - 17))
+        if self.mode != "weapon" or room is None:
+            picture = icon("weapons" if self.mode == "weapon" else self.mode, 34, color)
+            target.blit(picture, (ui.mouse[0] - 17, ui.mouse[1] - 17))
         theme.text(
             target, hint, (ui.mouse[0] + 24, ui.mouse[1] - 30), 20, color, "head", "topleft", True
         )
@@ -977,7 +1009,7 @@ class PlayScene(Scene):
                 ui.audio.play("click", 0.6)
             return
         if room:
-            problem = battle.aim("player", self.weapon_slot, room)
+            problem = battle.aim("player", self.weapon_slot, spot=enemy.to_cell(ui.mouse))
             if problem:
                 self.toast(problem)
                 ui.audio.play("error", 0.6)
@@ -1057,7 +1089,13 @@ class PlayScene(Scene):
                 else [f"Stufe {system.level}"]
             )
             if system.id == "shields" and ship.side == "player":
-                lines.append("+" + SHIELD_HINT)
+                lines += ["+" + SHIELD_HINT, "+" + ODD_BAR_HINT]
+            if system.id == "weapons" and ship.side == "player":
+                lines.append("+" + GUN_CREW_HINT)
+                if ship.gun_crew_bonus:
+                    lines.append(
+                        f"+Helfer laden gerade {ship.gun_crew_bonus * 100:.0f} % schneller"
+                    )
         if ship.side == "player":
             lines.append(f"Sauerstoff: {room.oxygen:.0f} %")
         if room.fires:

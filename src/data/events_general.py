@@ -687,7 +687,7 @@ EVENTS = [
                 out(
                     "Er bleibt, sieht dich manchmal seltsam an und ist erstaunlich gut an den Geschützen.",
                     2,
-                    crew="random",
+                    crew="random:m",
                     xp=("weapons", 8),
                 ),
                 out(
@@ -773,7 +773,7 @@ EVENTS = [
                 out(
                     "Ein blinder Passagier, gut durchgebraten, aber lebendig. Er möchte jetzt lieber offiziell mitfliegen.",
                     1,
-                    crew="random",
+                    crew="random:m",
                 ),
                 out(
                     "Nur eine lose Platte. Sie konnte zufällig Morse. Das Triebwerk läuft jetzt besser.",
@@ -878,25 +878,29 @@ EVENTS = [
     # ----------------------------------------------------------------- distress
     Event(
         "escape_pod",
-        "Eine Rettungskapsel. Der Insasse winkt durchs Fenster. Die Kapsel ist laut Aufdruck vor 90 Jahren gestartet, mit "
+        "Eine Rettungskapsel. Jemand winkt durchs Fenster. Die Kapsel ist laut Aufdruck vor 90 Jahren gestartet, mit "
         "Luft für drei Tage.",
         (
             opt(
                 "Öffnen.",
-                out("»Man gewöhnt sich daran«, sagt er und fragt nach Arbeit.", 3, crew="random"),
+                out(
+                    "»Man gewöhnt sich daran«, sagt {er|sie} und fragt nach Arbeit.",
+                    3,
+                    crew="random",
+                ),
                 out("Das war kein Winken. Das war Anlauf.", 1, boarders=("slime", 1), scrap="low"),
-                out("Er zerfällt höflich zu Staub. Sein Gepäck nicht.", 2, scrap="med"),
+                out("Die Gestalt zerfällt höflich zu Staub. Ihr Gepäck nicht.", 2, scrap="med"),
             ),
             opt(
-                "Seine Gedanken abtasten.",
+                "Die Gedanken darin abtasten.",
                 out(
-                    "»Friedlich, hungrig, spielt gern Karten mit sich selbst«, meldet dein Glibberaner. Er passt hierher.",
+                    "»Friedlich, hungrig, spielt gern Karten mit sich selbst«, meldet dein Glibberaner. {Er|Sie} passt hierher.",
                     crew="random",
                     scrap="low",
                 ),
                 req="crew:slime",
             ),
-            leave("Er winkt weiter. Er hat Zeit."),
+            leave("Die Hand winkt weiter. Sie hat Zeit."),
         ),
         kind="distress",
     ),
@@ -935,7 +939,7 @@ EVENTS = [
             opt(
                 "Die Gesunden holen.",
                 out(
-                    "Ihr rettet elf Leute und zählt zwölf. Einer bleibt freiwillig an Bord und summt.",
+                    "Ihr rettet elf Leute und zählt zwölf. Jemand bleibt freiwillig an Bord und summt.",
                     2,
                     crew="random",
                     scrap="low",
@@ -1081,7 +1085,7 @@ EVENTS = [
                 out(
                     "Gerettet! Ohne Ärmel und ohne Arm, aber der war ohnehin geleast. Er heuert an.",
                     2,
-                    crew="random",
+                    crew="human:m",
                 ),
                 out(
                     "Er wählt den langen Satz. Es war eine Wegbeschreibung zu seinem Versteck.",
@@ -1093,7 +1097,7 @@ EVENTS = [
                 "Hinüberbeamen.",
                 out(
                     "Komplett angekommen, nur seitenverkehrt. Er nimmt es sportlich.",
-                    crew="random",
+                    crew="human:m",
                     scrap="low",
                 ),
                 req="system:teleporter",
@@ -1203,7 +1207,7 @@ EVENTS = [
                 out(
                     "Einer der Anzüge ist nicht leer. Er war es nur leid, allein zu sein.",
                     1,
-                    crew="vacuum",
+                    crew="vacuum:m",
                 ),
                 out(
                     "Einer der Anzüge ist leer und schließt trotzdem die Tür hinter euch.",
@@ -1413,7 +1417,7 @@ EVENTS = [
             opt(
                 "Eine Runde ausgeben und jemanden anheuern (20 Schrott).",
                 out(
-                    "Sie fragt nicht nach dem Sold, nur nach den Rettungskapseln. Ihr lacht beide, aus verschiedenen Gründen.",
+                    "{Er|Sie} fragt nicht nach dem Sold, nur nach den Rettungskapseln. Ihr lacht beide, aus verschiedenen Gründen.",
                     3,
                     scrap=-20,
                     crew="random",
@@ -1422,7 +1426,7 @@ EVENTS = [
                     "Er war Kanonier auf drei Schiffen. Keines davon hat er selbst versenkt, sagt er.",
                     1,
                     scrap=-20,
-                    crew="human",
+                    crew="human:m",
                     xp=("weapons", 15),
                 ),
                 req="scrap:20",
@@ -1480,7 +1484,7 @@ EVENTS = [
                 "Den, der atmet.",
                 out(
                     "Er unterschreibt, ohne zu lesen. Das spricht für ihn oder gegen den Vertrag.",
-                    crew="random",
+                    crew="human:m",
                 ),
             ),
             opt(
@@ -1535,7 +1539,7 @@ EVENTS = [
                 out(
                     "Fachgebiet: Triebwerke. Die Freude ist groß, bei ihm etwas weniger. Er hat 200 Jahre und alle Bekannten verpasst.",
                     2,
-                    crew="human",
+                    crew="human:m",
                     xp=("engines", 15),
                 ),
                 out("Fachgebiet: Nahkampf. Das merkt ihr beim Wecken.", 1, crew="crab", hurt=20),

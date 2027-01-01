@@ -1,6 +1,6 @@
 # WarpSinn
 
-![Version](https://img.shields.io/badge/version-1.3.0-blue?style=flat)
+![Version](https://img.shields.io/badge/version-1.4.0-blue?style=flat)
 
 Ein Weltraum-Roguelike im Geist von FTL, mit viel Galgenhumor. Die Galaxis ist pleite, und die Zentrale Ordnungsbehörde (ZOB)
 wickelt sie Stern für Stern ab. Du hast den Löschbefehl, der beweist: Gemeint war eine andere Galaxis. Billionen Leben, ein Tippfehler.

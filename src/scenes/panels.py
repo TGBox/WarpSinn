@@ -55,7 +55,7 @@ PAGES = (
             (
                 "Zielen",
                 (
-                    "Waffe anklicken (oder 1 bis 4), dann einen gegnerischen Raum. Getroffene Systeme fallen aus. Strahlen brauchen zwei Klicks: "
+                    "Waffe anklicken (oder 1 bis 4), dann den genauen Punkt auf dem Gegner. Der Kreis zeigt Streuung oder Druckwelle, an einer Kreuzung trifft das mehrere Räume. Strahlen brauchen zwei Klicks: "
                     "Start und Richtung. Die meisten Waffen reichen vom Bug aus nur ein Stück weit, Raketen und Bomben überall hin. V schaltet Dauerfeuer für alle Waffen, Strg+Klick für eine."
                 ),
             ),
@@ -64,7 +64,7 @@ PAGES = (
                 (
                     "Jede Schicht schluckt einen Schuss. Erst mit vielen kleinen Schüssen die Schilde leeren, dann mit Strahl oder Laser "
                     "nachlegen. Raketen und Bomben gehen durch, kosten aber Munition. Ionen legen Systeme vorübergehend lahm. "
-                    "Jede weitere Person an deinen Schilden gibt eine Schicht dazu, höchstens eine pro Energie."
+                    "Jede weitere Person an deinen Schilden gibt eine Schicht dazu, höchstens eine pro Energie. Eine einzelne überzählige Energie lädt schneller."
                 ),
             ),
             ("Pause", "Leertaste. Du kannst in der Pause alles befehlen. Nutze sie schamlos."),

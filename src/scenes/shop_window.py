@@ -7,7 +7,9 @@ from typing import TYPE_CHECKING, Any
 import pygame
 
 from src.core import shop as trade
+from src.core.crew import matching_look
 from src.data.gear import AUGMENTS, DRONES
+from src.data.lexicon import SPECIES_LORE
 from src.data.species import SPECIES
 from src.data.systems import SYSTEMS
 from src.data.weapons import WEAPONS, stats_text
@@ -250,9 +252,9 @@ class ShopWindow:
             ]
         else:
             species = SPECIES[item_id]
-            picture = scaled(f"crew/{item_id}_portrait.png", 72, 72)
+            picture = scaled(f"crew/{matching_look(item_id, item['name'])}_portrait.png", 72, 72)
             name, desc, sub = item["name"], species.desc, species.name
-            details = ["+" + p for p in species.perks]
+            desc, details = SPECIES_LORE[item_id], ["+" + p for p in species.perks]
         target.blit(picture, (rect.x + 12, rect.y + 12))
         left = rect.x + picture.get_width() + 24
         y = rect.y + 10

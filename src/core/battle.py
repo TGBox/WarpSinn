@@ -33,7 +33,7 @@ class Projectile:
     definition: WeaponDef
     side: str  # side that fired
     target: Point  # in cell units of the target ship
-    room: int
+    room: int | None  # None lands outside the hull
     travel: float
     delay: float = 0.0
     progress: float = 0.0
@@ -164,7 +164,7 @@ class Battle:
     def _prepare(self, ship: Ship) -> None:
         for weapon in ship.weapons:
             weapon.charge, weapon.stored, weapon.chain = 0.0, 0, 0
-            weapon.target_room, weapon.beam = None, None
+            weapon.clear_aim()
             if self.hostile and ship.augment("preload") and weapon.powered:
                 weapon.stored = weapon.definition.charges
         for system in ship.systems.values():
@@ -257,7 +257,7 @@ class Battle:
             ship = self.rng.choice(ships)
             room = self.rng.choice(ship.layout.rooms)
             attacker = "enemy" if ship is self.player else "player"
-            self._launch(HAZARD_ROCK, attacker, room, 2.4, 0.0, 0, "hazard")
+            self._launch(HAZARD_ROCK, attacker, room.center, 2.4, 0.0, 0, "hazard")
         elif self.hazard == "sun":
             self.hazard_timer = self.rng.uniform(22, 30)
             for ship in ships:
@@ -277,7 +277,7 @@ class Battle:
     def _tick_weapons(self, ship: Ship, dt: float) -> None:
         system = ship.systems.get("weapons")
         hacked = system is not None and system.hacked > 0
-        speed = 1 + ship.skill_bonus("weapons") + ship.augment("reload")
+        speed = 1 + ship.skill_bonus("weapons") + ship.gun_crew_bonus + ship.augment("reload")
         for slot, weapon in enumerate(ship.weapons):
             weapon.recoil = max(0.0, weapon.recoil - dt * 4)
             if weapon.room:  # boss artillery works as long as its room does
@@ -338,16 +338,48 @@ class Battle:
         slot: int,
         room: Room | None = None,
         beam: tuple[Point, Point] | None = None,
+        spot: Point | None = None,
     ) -> str | None:
-        """Sets the target of a weapon. Returns an error text when it is out of reach."""
+        """Aims at a room, at an exact spot or along a beam. Returns an error when out of reach."""
         weapon, target = self.ship(side).weapons[slot], self.other(side)
-        point = beam[0] if beam else room.center if room else None
+        if target and spot:
+            room_id = self.room_id_at(target, spot)
+            room = None if room_id is None else target.layout.rooms[room_id]
+        point = beam[0] if beam else spot if room and spot else room.center if room else None
         if target is None or point is None:
             return "Kein Gegner in Reichweite"
         if not self.in_reach(weapon.definition, target, point):
             return "Außer Reichweite. Raketen und Bomben kommen überall hin."
-        weapon.target_room, weapon.beam = (None if beam or room is None else room.id), beam
+        weapon.clear_aim()
+        if beam:
+            weapon.beam = beam
+        elif room:
+            weapon.target_room, weapon.target_point = room.id, point
         return None
+
+    @staticmethod
+    def room_id_at(target: Ship, point: Point) -> int | None:
+        return target.layout.cell_room.get((math.floor(point[0]), math.floor(point[1])))
+
+    @classmethod
+    def blast_rooms(cls, definition: WeaponDef, target: Ship, point: Point) -> list[int]:
+        """Neighbouring rooms an explosion at this point also reaches."""
+        if not definition.blast:
+            return []
+        own = cls.room_id_at(target, point)
+        return [
+            room.id
+            for room in target.layout.rooms
+            if room.id != own
+            and math.dist(
+                point,
+                (
+                    min(max(point[0], room.x), room.x + room.w),
+                    min(max(point[1], room.y), room.y + room.h),
+                ),
+            )
+            < definition.blast
+        ]
 
     @staticmethod
     def has_target(weapon: Weapon) -> bool:
@@ -368,7 +400,7 @@ class Battle:
         if definition.ammo:
             if ship.res.missiles < definition.ammo:
                 self.emit("no_ammo", side, value=slot)
-                weapon.target_room = None
+                weapon.clear_aim()
                 return False
             if self.rng.random() >= ship.augment("missile_save"):
                 ship.res.missiles -= definition.ammo
@@ -386,38 +418,32 @@ class Battle:
             self._launch_beam(definition, side, *weapon.beam, slot, "weapon")
         else:
             assert weapon.target_room is not None
-            room = target.layout.rooms[weapon.target_room]
+            spot = weapon.target_point or target.layout.rooms[weapon.target_room].center
             travel = {"laser": 1.25, "ion": 1.5, "missile": 1.7, "bomb": 0.7, "flak": 1.5}[
                 definition.kind
             ]
             for i in range(definition.shots * volleys):
-                self._launch(definition, side, room, travel, i * 0.22, slot, "weapon")
+                self._launch(definition, side, spot, travel, i * 0.22, slot, "weapon")
         if not weapon.autofire:
-            weapon.target_room, weapon.beam = None, None
+            weapon.clear_aim()
         return True
 
     def _launch(
         self,
         definition: WeaponDef,
         side: str,
-        room: Room,
+        spot: Point,
         travel: float,
         delay: float,
         slot: int,
         source: str,
     ) -> None:
-        x, y = room.center
-        target_ship = self.other(side)
-        spread = 1.7 if definition.kind == "flak" else 0.25
-        x += self.rng.uniform(-spread, spread)
-        y += self.rng.uniform(-spread, spread)
-        room_id = room.id
-        if definition.kind == "flak" and target_ship:
-            hit = target_ship.layout.cell_room.get((math.floor(x), math.floor(y)))
-            if hit is None:
-                x, y = room.center
-            else:
-                room_id = hit
+        """Sends a shot to the spot. Scattering weapons land evenly in a circle around it."""
+        angle = self.rng.uniform(0, math.tau)
+        radius = definition.spread * math.sqrt(self.rng.random())
+        x, y = spot[0] + math.cos(angle) * radius, spot[1] + math.sin(angle) * radius
+        target = self.other(side)
+        room_id = self.room_id_at(target, (x, y)) if target else None
         self.projectiles.append(
             Projectile(
                 definition,
@@ -470,9 +496,15 @@ class Battle:
             if shot.done:
                 continue
             if shot.missed is False and shot.progress >= 1.0:
+                if shot.room is None:  # scattered past the hull
+                    shot.missed = True
+                    self.emit("miss", target.side, shot.target, "Daneben!")
+                    continue
                 shot.done = True
                 if self.result is None or shot.side == "enemy":
                     self.hit_room(target, shot.room, shot.definition, shot.target, shot.source)
+                    for room_id in self.blast_rooms(shot.definition, target, shot.target):
+                        self._shake(target, room_id, shot.definition)
             elif shot.progress >= 1.7:
                 shot.done = True
         self.projectiles = [p for p in self.projectiles if not p.done]
@@ -506,6 +538,23 @@ class Battle:
                 room = target.layout.room_of("shields")
                 if room:
                     target.ion_system(room, definition.ion)
+
+    def _shake(self, target: Ship, room_id: int, definition: WeaponDef) -> None:
+        """Half the effect of an explosion for a neighbouring room, without extra hull damage."""
+        room = target.layout.rooms[room_id]
+
+        def half(value: float) -> int:
+            return max(1, int(value) // 2) if value > 0 else 0
+
+        target.damage_system(room, half(definition.damage + definition.system_damage))
+        target.ion_system(room, half(definition.ion))
+        hurt = definition.crew_damage
+        hurt = definition.damage * 15 if hurt is None else hurt
+        for member in list(target.crew_in(room_id)):
+            if hurt > 0:
+                target.hurt(member, hurt / 2)
+            if definition.stun and not member.dead:
+                member.stun = max(member.stun, definition.stun / 2)
 
     def hit_room(
         self,
@@ -661,7 +710,7 @@ class Battle:
                 other = target.layout.rooms[self.rng.choice(target.layout.neighbours(room.id))]
                 self._launch_beam(shot, ship.side, room.center, other.center, slot, "drone")
             else:
-                self._launch(shot, ship.side, room, 0.9, 0.0, slot, "drone")
+                self._launch(shot, ship.side, room.center, 0.9, 0.0, slot, "drone")
             self.emit("fire_" + shot.kind, ship.side, value=slot, color=shot.color)
         elif definition.kind == "defense" and drone.charge >= definition.cooldown:
             kinds = (
@@ -949,7 +998,7 @@ class Battle:
         for system in player.systems.values():
             system.hacked, system.probe = 0.0, False
         for weapon in player.weapons:
-            weapon.target_room, weapon.beam = None, None
+            weapon.clear_aim()
         player.jump_charge = 1.0
         player.supershield = 0
         self.projectiles = [p for p in self.projectiles if p.side == "enemy" and p.launched]

@@ -310,6 +310,48 @@ _ALL = [
     ),
 ]
 SPECIES: dict[str, SpeciesDef] = {s.id: s for s in _ALL}
+HUMAN_FACES = {  # sprite that fits the name
+    "Uwe": "human",
+    "Jürgen": "human",
+    "Chantal": "human_2",
+    "Beate": "human_2",
+    "Yvonne": "human_3",
+    "Roswitha": "human_3",
+    "Heinz": "human_4",
+    "Klaus-Dieter": "human_4",
+    "Ulrike": "human_5",
+    "Annegret": "human_5",
+    "Kevin": "human_6",
+    "Sabine": "human_7",
+    "Horst": "human_8",
+    "Detlef": "human_8",
+    "Mandy": "human_9",
+    "Torben": "human_10",
+    "Ronny": "human_10",
+    "Gisela": "human_11",
+    "Hannelore": "human_11",
+    "Malte": "human_12",
+}
+FACES = sorted(set(HUMAN_FACES.values()), key=lambda f: int(f.partition("_")[2] or 1))
+FEMININE_FACES = ("human_2", "human_3", "human_5", "human_7", "human_9", "human_11")
+FEMININE_NAMES = {name for name, face in HUMAN_FACES.items() if face in FEMININE_FACES} | {
+    "Rostina",
+    "Zerlegina",
+    "Panzerine",
+    "Großmutter Granit",
+    "Basalte",
+    "Korona",
+    "Nova",
+    "Ultima",
+    "Schlabberin",
+    "Schleimhild",
+    "Qualle",
+    "Vakuola",
+    "Stille",
+    "Frau Nachlass",
+    "Frau Kondolenz",
+    "Paragraphia",
+}
 PLAYABLE = [s.id for s in _ALL if not s.id.startswith("bot_")]
 
 SKILLS = {

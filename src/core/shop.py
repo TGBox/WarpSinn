@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from src.core.crew import hire
+from src.core.crew import Crew, hire
 from src.core.ship import Drone, Ship, System, Weapon
 from src.data.gear import AUGMENTS, DRONES, MAX_AUGMENTS
 from src.data.species import PLAYABLE, SPECIES
@@ -189,9 +189,7 @@ def buy_item(
     elif kind == "crew":
         if len(ship.own_crew) >= MAX_CREW:
             return "Kein Bett mehr frei"
-        member = hire(item["id"], rng)
-        member.name = item["name"]
-        add_crew(ship, member)
+        add_crew(ship, Crew(item["name"], item["id"], "player"))
     else:
         added = (
             add_weapon(ship, cargo, item["id"])

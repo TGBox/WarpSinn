@@ -304,3 +304,31 @@ def test_aiming_out_of_reach_is_refused(driver: Driver) -> None:
         tuple(map(int, scene.enemy_view.room_rect(enemy.layout.room_of("weapons")).center))
     )
     assert scene.run.ship.weapons[0].target_room is not None
+
+
+def test_speech_bubbles_stay_away_in_fights(
+    driver: Driver, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scene = start(driver)
+    scene.run.view = None
+    shown: list[bool] = []
+    monkeypatch.setattr(
+        type(scene.player_view), "draw_barks", lambda *_: shown.append(scene.run.in_fight)
+    )
+    driver.frame()
+    assert shown == [False]
+    scene.run._start_fight("pirate_scout")
+    driver.frame()
+    assert shown == [False]
+
+
+def test_aiming_uses_the_clicked_point(driver: Driver) -> None:
+    scene = start(driver)
+    scene.run._start_fight("pirate_scout")
+    driver.frame()
+    driver.key(pygame.K_1)
+    rect = scene.enemy_view.room_rect(scene.enemy_view.ship.layout.room_of("weapons"))
+    click = (rect.x + 5, rect.y + 7)
+    driver.click(click)
+    weapon = scene.run.ship.weapons[0]
+    assert scene.enemy_view.to_screen(weapon.target_point) == pytest.approx(click, abs=1)

@@ -206,7 +206,7 @@ QUESTS = [
                 out(
                     "Der Körper will nicht. Der Kopf bleibt bei euch, bekommt einen Roboterrumpf und schießt aus Kummer sehr genau.",
                     1,
-                    crew="human",
+                    crew="human:m",
                     xp=("weapons", 20),
                 ),
             ),
@@ -365,7 +365,7 @@ QUESTS = [
                 out(
                     "Er salutiert den elf und steigt bei dir ein. Der Geschwaderführer überlässt euch die Munition. Woher auch immer.",
                     2,
-                    crew="human",
+                    crew="human:m",
                     missiles=5,
                     scrap="high",
                 ),
@@ -375,7 +375,7 @@ QUESTS = [
                     fight="pirate",
                     win=out(
                         "Elf tote Jäger haben mitgeschossen. Ihr redet nicht darüber.",
-                        crew="human",
+                        crew="human:m",
                         scrap="huge",
                     ),
                 ),

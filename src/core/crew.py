@@ -8,10 +8,17 @@ from typing import Any
 
 from src.core.defs import SpeciesDef
 from src.core.layout import Cell
-from src.data.species import SKILL_XP, SKILLS, SPECIES
+from src.data.species import FACES, FEMININE_NAMES, HUMAN_FACES, SKILL_XP, SKILLS, SPECIES
 
-HUMAN_LOOKS = 6
 BASE_SPEED = 1.9  # cells per second
+
+
+def matching_look(species_id: str, name: str) -> str:
+    """Sprite name. Humans come in several looks, known names have one that suits them."""
+    if species_id != "human":
+        return species_id
+    fallback = FACES[sum(map(ord, name)) % len(FACES)]
+    return HUMAN_FACES.get(name.split(" ")[0], fallback)
 
 
 @dataclass(eq=False)
@@ -41,22 +48,22 @@ class Crew:
     from_drone: bool = False
     dead: bool = False
     hurt_flash: float = 0.0
+    look: str = ""  # sprite name, stays the same when the member gets a new name
 
     def __post_init__(self) -> None:
         if self.hp <= 0:
             self.hp = float(self.species.hp)
+        if not self.look:
+            self.look = matching_look(self.species_id, self.name)
 
     @property
     def species(self) -> SpeciesDef:
         return SPECIES[self.species_id]
 
-    @property
-    def look(self) -> str:
-        """Sprite name. Humans come in several looks that stay with the name."""
-        if self.species_id != "human" or self.from_drone:
-            return self.species_id
-        variant = sum(map(ord, self.name)) % HUMAN_LOOKS
-        return f"human_{variant + 1}" if variant else "human"
+    def next_look(self) -> None:
+        """Switches a human to the next face."""
+        if self.look in FACES:
+            self.look = FACES[(FACES.index(self.look) + 1) % len(FACES)]
 
     @property
     def max_hp(self) -> float:
@@ -99,6 +106,7 @@ class Crew:
     def to_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,
+            "look": self.look,
             "species": self.species_id,
             "hp": self.hp,
             "xp": self.xp,
@@ -109,24 +117,35 @@ class Crew:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Crew:
         crew = cls(data["name"], data["species"], "player", data["hp"], dict(data["xp"]))
+        crew.look = data.get("look") or crew.look
         crew.cell = tuple(data["cell"])
         crew.pos = (float(crew.cell[0]), float(crew.cell[1]))
         crew.station = tuple(data["station"]) if data.get("station") else None
         return crew
 
 
-def random_name(species_id: str, rng: random.Random, taken: set[str] | None = None) -> str:
+def random_name(
+    species_id: str, rng: random.Random, taken: set[str] | None = None, masculine: bool = False
+) -> str:
     """Picks an unused name, falling back to numbered names."""
-    names = [n for n in SPECIES[species_id].names if n not in (taken or set())]
+    names = [
+        n
+        for n in SPECIES[species_id].names
+        if n not in (taken or set()) and not (masculine and n in FEMININE_NAMES)
+    ]
     if names:
         return rng.choice(names)
     return f"{rng.choice(SPECIES[species_id].names)} {rng.randint(2, 99)}"
 
 
 def hire(
-    species_id: str, rng: random.Random, taken: set[str] | None = None, side: str = "player"
+    species_id: str,
+    rng: random.Random,
+    taken: set[str] | None = None,
+    side: str = "player",
+    masculine: bool = False,
 ) -> Crew:
     """Creates a fresh crew member."""
-    crew = Crew(random_name(species_id, rng, taken), species_id, side)
+    crew = Crew(random_name(species_id, rng, taken, masculine), species_id, side)
     crew.aboard = side
     return crew

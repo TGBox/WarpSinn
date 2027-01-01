@@ -15,11 +15,11 @@ _ALL = [
         levels=(
             "Halbe Schicht (schützt höchstens das Gewissen)",
             "1 Schildschicht",
-            "Halbe Schicht (Vorstufe)",
+            "Halbe Schicht (Schilde laden 20 % schneller)",
             "2 Schichten",
-            "Halbe Schicht (Vorstufe)",
+            "Halbe Schicht (Schilde laden 20 % schneller)",
             "3 Schichten",
-            "Halbe Schicht (Vorstufe)",
+            "Halbe Schicht (Schilde laden 20 % schneller)",
             "4 Schichten",
         ),
     ),
@@ -193,3 +193,5 @@ def reactor_cost(level: int) -> int | None:
 SHIELD_HINT = (
     "Jede weitere Person an der Konsole gibt eine Schicht dazu, höchstens eine pro Energie."
 )
+ODD_BAR_HINT = "Eine einzelne Energie ohne Partner lädt die Schilde 20 % schneller."
+GUN_CREW_HINT = "Jede weitere Person im Raum lädt die Waffen 10 % schneller (bis zu drei Helfer)."

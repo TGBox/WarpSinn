@@ -53,6 +53,20 @@ class WeaponDef:
             return 0.0
         return 0.75 if self.kind == "flak" or self.damage >= 2 else 0.85
 
+    @property
+    def spread(self) -> float:
+        """Radius in cells around the aimed point in which the shots land. 0 hits the spot."""
+        if self.kind == "flak":
+            return 1.6
+        scatters = self.kind in ("laser", "ion", "missile") and self.shots * self.charges > 1
+        return 0.45 if scatters else 0.0
+
+    @property
+    def blast(self) -> float:
+        """Radius in cells in which an explosion also shakes the neighbouring rooms."""
+        harm = (self.damage, self.system_damage, self.ion, self.stun, self.crew_damage or 0)
+        return 0.45 if self.kind in ("missile", "bomb") and max(harm) > 0 else 0.0
+
 
 @dataclass(frozen=True)
 class DroneDef:

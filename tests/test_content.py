@@ -1,14 +1,20 @@
 """Validates that the content tables fit together."""
 
+from pathlib import Path
+
 import pytest
 
+from src.core.crew import matching_look
 from src.core.layout import Layout
+from src.core.run import EVENTS
 from src.data.gear import AUGMENTS, DRONES
+from src.data.lexicon import CONTEXT, POD_SURVIVAL, SPECIES_LORE, terms_in
 from src.data.ships import BOSS, ENEMIES, PLAYER_SHIPS
-from src.data.species import SPECIES
+from src.data.species import FEMININE_FACES, HUMAN_FACES, PLAYABLE, SPECIES
 from src.data.systems import MAIN_SYSTEMS, SUBSYSTEMS, SYSTEMS
 from src.data.weapons import WEAPONS
 
+ASSETS = Path(__file__).parents[1] / "assets/sprites/crew"
 ALL_SHIPS = [*PLAYER_SHIPS.values(), *ENEMIES.values(), BOSS]
 
 
@@ -39,3 +45,23 @@ def test_upgrade_costs_match_levels() -> None:
     for system in SYSTEMS.values():
         assert len(system.upgrade_costs) == system.max_level - 1
         assert len(system.levels) == system.max_level
+
+
+def test_every_event_explains_itself() -> None:
+    assert set(CONTEXT) == set(EVENTS)
+    assert all(len(text) > 30 for text in CONTEXT.values())
+    for lore in (SPECIES_LORE, POD_SURVIVAL):
+        assert set(lore) == set(PLAYABLE)
+
+
+def test_glossary_finds_species_and_factions() -> None:
+    assert terms_in("Die ZOB jagt zwei Schrottlinge.") == ["toast", "zob"]
+
+
+def test_every_human_name_has_a_fitting_face() -> None:
+    assert set(HUMAN_FACES) == set(SPECIES["human"].names)
+    assert matching_look("human", "Chantal") in FEMININE_FACES
+    assert matching_look("human", "Uwe") not in FEMININE_FACES
+    for face in HUMAN_FACES.values():
+        assert (ASSETS / f"{face}.png").exists()
+        assert (ASSETS / f"{face}_portrait.png").exists()
