@@ -455,9 +455,9 @@ class PlayScene(Scene):
             self._ships(target, ui)
             self._shots(target)
             self.effects.draw(target)
-            self.player_view.draw_barks(target, self.visible_rooms("player"))
-            if self.enemy_view and self.enemy_view.fade > 0.5:
-                self.enemy_view.draw_barks(target, self.visible_rooms("enemy"))
+            # banter is for the quiet moments, in a fight it would cover the ships
+            if not self.run.in_fight:
+                self.player_view.draw_barks(target, self.visible_rooms("player"))
             self.hud.draw_top(target, ui)
             self.hud.draw_crew(target, ui)
             self.hud.draw_power(target, ui)
