@@ -130,6 +130,11 @@ class MapWindow:
                         self.position(star_map.beacons[other]),
                         3 if near else 1,
                     )
+        if run.boss_at is not None and run.sector.kind == "final":
+            way = [here.id, *star_map.route(here.id, run.boss_at)]
+            if len(way) > 1:
+                spots = [self.position(star_map.beacons[i]) for i in way]
+                pygame.draw.lines(target, theme.mix(theme.RED, theme.INK, 0.35), False, spots, 5)
         hovered = next(
             (b for b in star_map.beacons if math.dist(self.position(b), ui.mouse) < 28), None
         )
@@ -239,11 +244,26 @@ class MapWindow:
         x, y = self.position(run.star_map.beacons[run.boss_at])
         add_glow(target, (x, y), 70 + 8 * math.sin(ui.time * 5), (130, 24, 24))
         target.blit(scaled("ships/boss.png", 150, 110, True), (x - 75, y - 96))
-        theme.text(target, "Flaggschiff", (x, y + 24), 24, theme.RED, "title", "midtop", True)
+        theme.text(
+            target,
+            f"ENDBOSS · Phase {run.boss_phase + 1}/3",
+            (x, y + 24),
+            24,
+            theme.RED,
+            "title",
+            "midtop",
+            True,
+        )
         route = run.star_map.route(run.boss_at, run.star_map.exit)
         if route:
             goal = self.position(run.star_map.beacons[route[0]])
-            pygame.draw.line(target, theme.RED, (x, y), goal, 2)
+            pygame.draw.line(target, theme.RED, (x, y), goal, 3)
+            pygame.draw.circle(target, theme.RED, goal, 26, 2)
+            jumps = run.boss_countdown()
+            label = f"zieht in {jumps} {'Sprung' if jumps == 1 else 'Sprüngen'} hierher"
+            theme.text(
+                target, label, (goal[0], goal[1] + 28), 17, theme.RED, "head", "midtop", True
+            )
 
     def _describe(self, ui: UI, beacon: Beacon) -> None:
         run = self.scene.run
@@ -267,7 +287,7 @@ class MapWindow:
         if run.sector.kind != "final" and star_map.overrun(beacon):
             lines.append("!Von der ZOB besetzt. Hier wartet ein Elitekreuzer.")
         if run.boss_at == beacon.id and run.sector.kind == "final":
-            title = "Die Endabrechnung"
+            title = f"Endboss: Die Endabrechnung (Phase {run.boss_phase + 1} von 3)"
             lines.append(
                 "!Das Flaggschiff der ZOB. Bring Raketen mit. Und jemanden, der dich vermisst."
             )
@@ -325,13 +345,13 @@ class MapWindow:
             "rückt nach."
         )
         if run.sector.kind == "final":
-            left = 4 - run.boss_siege
+            left = run.boss_countdown()
             message = (
                 f"Die Endabrechnung belagert das Hauptquartier! Noch {left} Sprünge, um sie zu stoppen."
                 if run.boss_at == run.star_map.exit
                 else (
-                    "Stoppe die Endabrechnung, bevor sie das Hauptquartier erreicht. Außenposten reparieren "
-                    "dich."
+                    f"{run.boss_position()} Springst du auf seinen Punkt, kann es nicht ausweichen. Außenposten "
+                    "reparieren dich."
                 )
             )
         if warning:

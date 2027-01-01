@@ -159,9 +159,11 @@ class Run:
             return
         if self.ship.res.fuel <= 0:
             self.count("stranded")
-        if self.sector.kind == "final":
+        elif beacon_id != self.boss_at:  # the flagship cannot slip away from under a jump
             self._move_boss()
-        else:
+            if self.over:
+                return True
+        if self.sector.kind != "final":
             self.star_map.advance_fleet(self.sector)
         if self.over:
             return
@@ -589,7 +591,7 @@ class Run:
         context = faction_context(definition.faction)
         choices = [Choice("Kampfstationen!", (out("", fight=definition.id),))]
         if self.tally.jumps <= 1:  # the campaign opens with a fight, no way around it
-            self.view = View(text, choices, definition.name, portrait, context=context)
+            self.view = View(text, choices, name, portrait, context=context)
             return
         if self.ship.level("cloaking"):
             choices.append(
@@ -654,7 +656,7 @@ class Run:
                     f"crew:{definition.faction}",
                 )
             )
-        self.view = View(text, choices, definition.name, portrait, context=context)
+        self.view = View(text, choices, name, portrait, context=context)
 
     def _ambush(self) -> None:
         self._start_fight(self.rng.choice(self.sector.factions))
@@ -744,6 +746,10 @@ class Run:
         self.battle.effects = []
         return effects, notices
 
+        name = definition.name
+        if self.sector.kind == "final":
+            name = f"Begleitschiff: {name}"
+            text += f"\n\nDas ist nicht der Endboss. {self.boss_position()}"
     def _watch_fight(self) -> None:
         """Lets losing enemies surrender or run."""
         enemy = self.battle.enemy
@@ -966,7 +972,7 @@ class Run:
             for b in self.star_map.beacons
             if b.id not in (here, base)
             and b.kind != "start"
-            and 1 <= self.star_map.distance(here, b.id) <= 3
+            and 1 <= self.star_map.distance(here, b.id) <= BOSS_RETREAT
         ]
         self.boss_at = self.rng.choice(options or [base])
         self.boss_siege = self.boss_clock = 0
@@ -1038,7 +1044,7 @@ class Run:
             far = [
                 i
                 for i, d in distances.items()
-                if 3 <= d < 99 and self.star_map.distance(start, i) >= 3
+                if 3 <= d < 99 and 2 <= self.star_map.distance(start, i) <= 4
             ]
             self.boss_at = max(
                 far or [i for i in distances if i not in (start, self.star_map.exit)],
