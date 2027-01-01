@@ -31,6 +31,7 @@ class Beacon:
     event: str = ""  # forced event id
     hazard: str = ""
     shop: dict[str, Any] | None = None
+    guard: str = ""  # boss that has to be beaten before the exit opens
 
     def to_dict(self) -> dict[str, Any]:
         return dict(self.__dict__)

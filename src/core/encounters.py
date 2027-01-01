@@ -26,6 +26,17 @@ def pick_enemy(factions: tuple[str, ...], sector: int, rng: random.Random) -> Sh
     return rng.choices(options, weights)[0]
 
 
+def build_guard(definition: ShipDef, difficulty: int, rng: random.Random) -> Ship:
+    """A guardian keeps its fixed equipment, only hull and reserves follow the difficulty."""
+    ship = Ship(definition, "enemy", rng)
+    step = 2 if definition.tier[0] < 4 else 3
+    ship.hull = ship.hull_max = definition.hull + step * (difficulty - 1)
+    ship.res.missiles, ship.res.drone_parts = 40, 6
+    ship.default_power()
+    ship.shields = ship.shield_max
+    return ship
+
+
 def build_enemy(definition: ShipDef, sector: int, difficulty: int, rng: random.Random) -> Ship:
     """Scales a blueprint. ``difficulty`` is 0 (easy), 1 or 2."""
     ship = Ship(definition, "enemy", rng)

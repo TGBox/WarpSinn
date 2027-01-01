@@ -10,7 +10,7 @@ import pygame
 
 from src.core.starmap import Beacon
 from src.data.sectors import FINAL_SECTOR, HAZARD_TEXT, SECTORS
-from src.data.ships import FACTION_NAMES
+from src.data.ships import FACTION_NAMES, GUARDS
 from src.ui import theme
 from src.ui.assets import add_glow, icon, image, scaled
 from src.ui.widgets import UI
@@ -214,7 +214,22 @@ class MapWindow:
                 theme.text(
                     target, label.upper(), (pos[0], pos[1] + 24), 17, tint, "title", "midtop", True
                 )
-        elif beacon.visited:
+        if beacon.guard:
+            add_glow(target, pos, 54 + 6 * math.sin(ui.time * 4), (120, 50, 20))
+            target.blit(
+                scaled(f"ships/{beacon.guard}.png", 104, 74, True), (pos[0] - 52, pos[1] - 78)
+            )
+            theme.text(
+                target,
+                "ZWISCHENBOSS",
+                (pos[0], pos[1] + 42),
+                17,
+                theme.ACCENT,
+                "title",
+                "midtop",
+                True,
+            )
+        elif beacon.visited and kind not in ("store", "exit", "base"):
             theme.text(target, "besucht", (pos[0], pos[1] + 14), 15, theme.DIM, "body", "midtop")
 
     def _boss(self, target: pygame.Surface, ui: UI) -> None:
@@ -244,7 +259,10 @@ class MapWindow:
             lines.append("Könnte alles sein. Vieles davon hat Zähne.")
         if kind == "hazard":
             lines.append("!" + HAZARD_TEXT.get(beacon.hazard, "Hier stirbt man an der Umgebung"))
-        if kind == "exit":
+        if beacon.guard:
+            title = f"Zwischenboss: {GUARDS[beacon.guard].name}"
+            lines.append("!Bewacht die Ausfahrt. Erst nach einem Sieg geht es weiter.")
+        elif kind == "exit":
             lines.append("Von hier geht es in den nächsten Sektor.")
         if run.sector.kind != "final" and star_map.overrun(beacon):
             lines.append("!Von der ZOB besetzt. Hier wartet ein Elitekreuzer.")

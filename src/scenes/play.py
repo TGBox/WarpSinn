@@ -254,7 +254,7 @@ class PlayScene(Scene):
 
     def _music(self) -> None:
         run = self.run
-        if run.boss_active and run.in_fight:
+        if (run.boss_active or run.guard) and run.in_fight:
             self.app.audio.music("boss", 1.0)
         else:
             self.app.audio.music(self.theme_name, 1.0 if run.in_fight else 0.0)

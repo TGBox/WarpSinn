@@ -28,7 +28,7 @@ PAGES = (
             (
                 "Reisen",
                 (
-                    "Öffne die Karte (M) und klicke auf einen verbundenen Punkt. Jeder Sprung kostet einen "
+                    "Öffne die Karte (M) und klicke auf einen verbundenen Punkt. Die Ausfahrten der Sektoren 2 und 5 bewacht ein Zwischenboss. Jeder Sprung kostet einen "
                     "Treibstoff. Die ZOB-Flotte rückt dabei nach. In roten Gebieten warten Elitekreuzer, die "
                     "keinen Schrott abwerfen."
                 ),

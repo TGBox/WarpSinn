@@ -10,7 +10,7 @@ from typing import Any
 from src.core.ai import EnemyAI
 from src.core.battle import Battle
 from src.core.crew import Crew, hire
-from src.core.encounters import build_enemy, pick_enemy
+from src.core.encounters import build_enemy, build_guard, pick_enemy
 from src.core.event_defs import Choice, Event, Outcome, opt, out
 from src.core.ship import Drone, Ship, System, Tally, Weapon
 from src.core.shop import add_augment, add_crew, add_drone, add_weapon, make_shop, roll_item
@@ -21,7 +21,7 @@ from src.data.events_species import EVENTS as SPECIAL
 from src.data.gear import AUGMENTS, DRONES
 from src.data.lexicon import CONTEXT, FACTION_LORE, POD_SURVIVAL, faction_context
 from src.data.sectors import DEFEATS, FINAL_SECTOR, SECTORS, VICTORY, SectorDef
-from src.data.ships import BOSS, ENEMIES, PLAYER_SHIPS
+from src.data.ships import BOSS, ENEMIES, GUARDS, PLAYER_SHIPS, SLAVER
 from src.data.species import FEMININE_NAMES, PLAYABLE, SPECIES
 from src.data.systems import SYSTEMS
 from src.data.weapons import WEAPONS
@@ -35,8 +35,10 @@ SCRAP_TIERS = {
 }
 START_SCRAP = (30, 15, 5)
 START_FUEL = 16
-BOSS_MOVE_EVERY = 2
-BOSS_SIEGE_JUMPS = 3
+BOSS_MOVE_EVERY = 3
+BOSS_SIEGE_JUMPS = 4
+BOSS_RETREAT = 2  # jumps the flagship gets away after a lost phase
+GUARDED_SECTORS = (2, 5)  # their exits are held by a guardian
 
 
 @dataclass
@@ -222,6 +224,9 @@ class Run:
             return
         if beacon.event and first:
             self.start_event(beacon.event)
+            return
+        if beacon.guard:
+            self._guard_fight()
             return
         if not first:
             return
@@ -672,7 +677,9 @@ class Run:
         win: Outcome | None = None,
         elite: bool = False,
     ) -> None:
-        if faction in ENEMIES:
+        if faction == SLAVER.id:
+            definition = SLAVER
+        elif faction in ENEMIES:
             definition = ENEMIES[faction]
         elif faction == "any":
             definition = pick_enemy(self.sector.factions, self.sector_index, self.rng)
@@ -906,6 +913,9 @@ class Run:
             "clerk",
         )
 
+        if enemy and self.guard:
+            self._guard_rage(enemy)
+            return
     def build_boss(self) -> Ship:
         """Creates the flagship for the current phase."""
         phase = self.boss_phase
@@ -971,7 +981,17 @@ class Run:
     # ------------------------------------------------------------------ sectors
     @property
     def at_exit(self) -> bool:
-        return self.star_map.beacon().kind == "exit" and self.sector.kind != "final"
+        beacon = self.star_map.beacon()
+        return beacon.kind == "exit" and not beacon.guard and self.sector.kind != "final"
+
+    def _post_guard(self) -> None:
+        """Puts a guardian in front of the exit of some sectors."""
+        if self.sector_index not in GUARDED_SECTORS:
+            return
+        tier = [g.id for g in GUARDS.values() if g.tier[0] == self.sector_index]
+        self.star_map.beacons[self.star_map.exit].guard = random.Random(
+            self.seed * 17 + self.sector_index
+        ).choice(tier)
 
     def sector_options(self) -> list[str]:
         """Two or three possible next sectors, stable for the current sector."""
@@ -997,6 +1017,9 @@ class Run:
         if not self.at_exit or not self.can_jump or sector_id not in self.sector_options():
             return False
         self._leave_battle()
+        if self.guard and self.ship.own_crew:
+            self._guard_defeated(result == "crew_dead")
+            return
         self.sector_index += 1
         self.sector_id = sector_id
         self.sector_path.append(sector_id)
@@ -1042,6 +1065,84 @@ class Run:
 
     def give_up(self) -> None:
         """Ends the campaign on request of the player."""
+    @property
+    def guard(self) -> str:
+        """Id of the guardian in the current fight."""
+        enemy = self.battle.enemy
+        return enemy.definition.id if enemy and enemy.definition.id in GUARDS else ""
+
+    def _guard_fight(self) -> None:
+        guard = GUARDS[self.star_map.beacon().guard]
+        self._reward_factor = 1.0
+        self._win_outcome = None
+        self._begin(build_guard(guard, self.difficulty, self.rng), None)
+        self.view = View(
+            fights.GUARD_LINES[guard.id][0],
+            [opt("Aus dem Weg!", out(""))],
+            f"Zwischenboss: {guard.name}",
+            guard.crew[0],
+            context=fights.GUARD_CONTEXT,
+        )
+
+    def _guard_rage(self, enemy: Ship) -> None:
+        """Below half hull a guardian switches to emergency power."""
+        if self._enemy_flees or enemy.hull > enemy.hull_max / 2 or enemy.hull <= 0:
+            return
+        self._enemy_flees = True
+        enemy.supershield += 2 if enemy.definition.tier[0] < 4 else 4
+        self.battle.emit("enemy_fleeing", "enemy", text=fights.GUARD_LINES[enemy.definition.id][1])
+
+    def _guard_defeated(self, captured: bool) -> None:
+        guard = self.guard
+        self.star_map.beacon().guard = ""
+        self.count("guard_win")
+        self._check_unlocks()
+        self._newcomer = None
+        results = self.apply({"scrap": "huge", "fuel": 3, "missiles": 2, "hull": 5})
+        if captured:
+            results += self.apply({"scrap": "low"})
+        self.view = View(
+            fights.GUARD_LINES[guard][2] + " Die Ausfahrt ist frei. Was nimmst du mit?",
+            [
+                opt("Die Waffenkammer ausräumen. (Waffe)", out("", weapon="random")),
+                opt("Die Brücke ausschlachten. (Erweiterung)", out("", augment="random")),
+                opt("Die Maschinen umbauen. (ein System +1 Stufe)", out("", upgrade="random")),
+            ],
+            "Zwischenboss besiegt!",
+            results=results,
+        )
+
+    @property
+    def boss_distance(self) -> int:
+        """Jumps from the player to the flagship."""
+        if self.boss_at is None:
+            return 99
+        return self.star_map.distance(self.star_map.current, self.boss_at)
+
+    def enemy_rank(self) -> str:
+        """Tells bosses and their escorts apart."""
+        if self.boss_active:
+            return f"ENDBOSS · PHASE {self.boss_phase + 1}/3"
+        if self.guard:
+            return "ZWISCHENBOSS"
+        return "BEGLEITSCHIFF" if self.sector.kind == "final" and self.battle.enemy else ""
+
+    def boss_position(self) -> str:
+        """Plain words for where the flagship is."""
+        jumps = self.boss_distance
+        where = (
+            "genau hier"
+            if jumps == 0
+            else f"{jumps} {'Sprung' if jumps == 1 else 'Sprünge'} entfernt"
+        )
+        return f"Das Flaggschiff »{BOSS.name}« ist {where}."
+
+    def boss_countdown(self) -> int:
+        """Jumps until the flagship moves on, or until the headquarters falls."""
+        if self.boss_at == self.star_map.exit:
+            return BOSS_SIEGE_JUMPS + 1 - self.boss_siege
+        return BOSS_MOVE_EVERY - self.boss_clock
+
         self._game_over(
             "Du hast aufgegeben. Der Bordcomputer steuert das Schiff in die nächste Sonne und bedankt "
             "sich für die gemeinsame Zeit."
@@ -1149,3 +1250,11 @@ class Run:
         state = data["rng"]
         run.rng.setstate((state[0], tuple(state[1]), state[2]))
         return run
+        self._post_guard()
+        text = self.sector.desc
+        guard = self.star_map.beacons[self.star_map.exit].guard
+        if guard:
+            text += f"\n\nDie Ausfahrt wird bewacht. Dort wartet ein Zwischenboss: »{GUARDS[guard].name}«."
+        way_out = data["map"]["beacons"][run.star_map.exit]
+        if "guard" not in way_out and not way_out["visited"]:  # save from before the guardians
+            run._post_guard()
