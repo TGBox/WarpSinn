@@ -10,7 +10,7 @@ from src.core import shop as trade
 from src.core.crew import Crew
 from src.core.ship import Drone, Weapon
 from src.data.gear import AUGMENTS, DRONES, MAX_AUGMENTS
-from src.data.species import SKILLS
+from src.data.species import FACES, SKILLS
 from src.data.systems import reactor_cost, upgrade_cost
 from src.data.weapons import WEAPONS, stats_text
 from src.ui import theme
@@ -222,7 +222,7 @@ class ShipWindow:
     # -------------------------------------------------------------------- crew
     def _crew(self, target: pygame.Surface, ui: UI) -> None:
         run = self.scene.run
-        members = self.scene.player_crew()
+        members, typing = self.scene.player_crew(), self.field is not None
         for i, member in enumerate(members):
             column, row = divmod(i, 4)
             rect = pygame.Rect(FRAME.x + 40 + column * 675, FRAME.y + 148 + row * 178, 660, 168)
@@ -231,6 +231,12 @@ class ShipWindow:
                 scaled(f"crew/{member.look}_portrait.png", 140, 140),
                 (rect.x + 12, rect.y + 14),
             )
+            picture = pygame.Rect(rect.x + 12, rect.y + 14, 140, 140)
+            if member.look in FACES and not typing:
+                if ui.over(picture):
+                    ui.tooltip(member.name, ["Klicken für ein anderes Gesicht"])
+                if ui.click(picture):
+                    member.next_look()
             if self.renamed is member and self.field:
                 result = self.field.draw(
                     target, ui, pygame.Rect(rect.x + 164, rect.y + 10, 300, 40)
